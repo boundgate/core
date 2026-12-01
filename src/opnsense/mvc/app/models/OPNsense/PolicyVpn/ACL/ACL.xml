@@ -1,0 +1,28 @@
+<acl>
+    <page-policyvpn>
+        <name>VPN: IPsec Tunnels</name>
+        <patterns>
+            <pattern>ui/policy_vpn</pattern>
+            <pattern>ui/policy_vpn/*</pattern>
+            <pattern>api/policy_vpn/*</pattern>
+        </patterns>
+    </page-policyvpn>
+    <!-- map only (the tunnel privilege above covers it too); menu entry in the Dashboard, so the Dashboard area;
+         its "list" / "state" read the tunnels' state and locations -->
+    <page-policyvpn-map>
+        <name>Dashboard: VPN Location Map</name>
+        <patterns>
+            <pattern>ui/policy_vpn/map</pattern>
+            <pattern>api/policy_vpn/map/*</pattern>
+        </patterns>
+    </page-policyvpn-map>
+    <!-- Dashboard > IPsec Monitor and its dashboard widget (the tunnel privilege above covers it too); Bring Up /
+         Bring Down also need VPN Read-Write ($ospWriteAlso) -->
+    <page-policyvpn-monitor>
+        <name>Dashboard: IPsec Monitor</name>
+        <patterns>
+            <pattern>ui/policy_vpn/monitor</pattern>
+            <pattern>api/policy_vpn/monitor/*</pattern>
+        </patterns>
+    </page-policyvpn-monitor>
+</acl>

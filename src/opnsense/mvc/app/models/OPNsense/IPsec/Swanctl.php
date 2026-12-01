@@ -200,6 +200,10 @@ class Swanctl extends BaseModel
                 return true;
             }
         }
+        /* os-policy: IPsec tunnels of VPN > IPsec Tunnels (own model, conf.d/ospolicy.conf) */
+        if (class_exists('OPNsense\\PolicyVpn\\Vti') && !empty(\OPNsense\PolicyVpn\Vti::devices())) {
+            return true;
+        }
         return false;
     }
 
@@ -370,6 +374,10 @@ class Swanctl extends BaseModel
                     ];
                 }
             }
+        }
+        /* os-policy: tunnel interfaces of VPN > IPsec Tunnels (may have no inner addresses) */
+        if (class_exists('OPNsense\\PolicyVpn\\Vti')) {
+            $result = array_merge($result, \OPNsense\PolicyVpn\Vti::devices());
         }
         return $result;
     }

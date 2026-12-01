@@ -35,6 +35,8 @@ import syslog
 import time
 import pathlib
 
+OSP_SESSION = '/usr/local/opnsense/scripts/policy_ovpn/session.py'
+
 
 def main(params):
     syslog.openlog('openvpn', facility=syslog.LOG_AUTH)
@@ -69,9 +71,15 @@ def main(params):
             os.environ["config_file"] = params.args[0]
         sys.exit(subprocess.run("%s/client_connect.php" % cmd_path).returncode)
     elif params.script_type == 'client-disconnect':
+        # os-policy: end the identity of the user (VPN > OpenVPN, scripts/policy_ovpn/session.py)
+        if os.path.isfile(OSP_SESSION):
+            subprocess.run([OSP_SESSION, 'disconnect', params.server])
         sys.exit(subprocess.run("%s/client_disconnect.sh" % cmd_path).returncode)
     elif params.script_type == 'learn-address':
         if os.fork() == 0:
+            # os-policy: identity of the user on its tunnel address (VPN > OpenVPN, scripts/policy_ovpn/session.py)
+            if os.path.isfile(OSP_SESSION):
+                subprocess.run([OSP_SESSION, 'learn', params.server] + params.args)
             # Highly simplified debouncer.
             # Gathers events for 2 seconds, if more are triggered in the same slot, execute the last one.
             # This moves events until we have at least 2 seconds of "silence" to process them

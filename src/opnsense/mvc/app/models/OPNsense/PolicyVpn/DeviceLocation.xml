@@ -1,0 +1,46 @@
+<model>
+    <mount>//OPNsense/PolicyLocation</mount>
+    <version>1.0.0</version>
+    <description>Location of this firewall (reference firewall: device latitude / longitude), used by VPN > VPN Location
+        Map; automatic: the country of the firewall's public address in the local IP database</description>
+    <items>
+        <mode type="OptionField">
+            <Required>Y</Required>
+            <Default>auto</Default>
+            <OptionValues>
+                <auto>Automatic</auto>
+                <manual>Specify</manual>
+            </OptionValues>
+        </mode>
+        <latitude type="NumericField">
+            <MinimumValue>-90</MinimumValue>
+            <MaximumValue>90</MaximumValue>
+            <ValidationMessage>Enter a latitude between -90 and 90 (decimal degrees, north positive, e.g. 51.5074).</ValidationMessage>
+        </latitude>
+        <longitude type="NumericField">
+            <MinimumValue>-180</MinimumValue>
+            <MaximumValue>180</MaximumValue>
+            <ValidationMessage>Enter a longitude between -180 and 180 (decimal degrees, east positive, e.g. -0.1278).</ValidationMessage>
+        </longitude>
+        <!-- background of VPN > VPN Location Map: map tiles loaded by the administrator's browser, or the bundled
+             outline map (no requests) -->
+        <tiles type="OptionField">
+            <Required>Y</Required>
+            <Default>osm</Default>
+            <OptionValues>
+                <osm>OpenStreetMap</osm>
+                <custom>Custom tile server</custom>
+                <offline>Offline outline map</offline>
+            </OptionValues>
+        </tiles>
+        <!-- custom tile server: https URL template with {z} {x} {y} (optional {s}, {r}) -->
+        <tile_url type="TextField">
+            <Mask>/^https:\/\/[A-Za-z0-9.{}-]+(:[0-9]{1,5})?\/[A-Za-z0-9._~\/{}@?&amp;=%+,:-]*$/</Mask>
+            <ValidationMessage>Enter an https URL template like https://tiles.example.com/{z}/{x}/{y}.png (no spaces or quotes).</ValidationMessage>
+        </tile_url>
+        <tile_attribution type="TextField">
+            <Mask>/^[^&lt;&gt;\r\n]{0,200}$/u</Mask>
+            <ValidationMessage>Up to 200 characters, without &lt; and &gt;.</ValidationMessage>
+        </tile_attribution>
+    </items>
+</model>

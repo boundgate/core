@@ -203,6 +203,10 @@ function ipsec_interfaces()
         $interfaces['enc0'] = $oic;
 
         $vtis = array_merge(ipsec_get_configured_vtis(), $swanctl->getVtiDevices());
+        if (class_exists('OPNsense\\PolicyVpn\\Vti')) {
+            /* os-policy: tunnel interfaces of VPN > IPsec Tunnels are assigned (optN), not registered twice */
+            $vtis = array_diff_key($vtis, \OPNsense\PolicyVpn\Vti::devices());
+        }
         foreach ($vtis as $intf => $details) {
             $interfaces[$intf] = [
                 'enable' => true,

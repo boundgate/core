@@ -1,0 +1,238 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+/* VPN: WireGuard (views/OPNsense/PolicyWireguard, js/policy_wireguard/wireguard.js) */
+
+#wg_page,
+.wg-import,
+.wg-qr-wrap {
+    --wg-good: #1e8e3e;
+    --wg-bad: #d93025;
+    --wg-warn: #e37400;
+    --wg-muted: rgba(127, 127, 127, 0.85);
+}
+
+.wg-name,
+.wg-if,
+.wg-user,
+.wg-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.wg-name-icon,
+.wg-user .fa {
+    color: var(--wg-muted);
+}
+.wg-sub {
+    color: var(--wg-muted);
+    font-size: 0.9em;
+    margin-left: 4px;
+}
+.wg-state--up .fa:first-child {
+    color: var(--wg-good);
+}
+.wg-state--down .fa:first-child {
+    color: var(--wg-bad);
+}
+.wg-state--idle .fa:first-child,
+.wg-state--warn .fa:first-child {
+    color: var(--wg-warn);
+}
+.wg-state--off {
+    color: var(--wg-muted);
+}
+.wg-act {
+    padding: 0 5px;
+    line-height: 1.4;
+    margin-left: 4px;
+    opacity: 0.75;
+}
+.wg-act:hover,
+.wg-act:focus {
+    opacity: 1;
+}
+.wg-key {
+    font-family: var(--osp-mono, monospace);
+    font-size: 0.92em;
+    word-break: break-all;
+}
+.wg-keystatus {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.wg-stored {
+    color: var(--wg-good);
+}
+.wg-inline-btn {
+    margin-left: 4px;
+}
+
+/* QR / configuration dialog */
+.wg-qr-wrap {
+    display: flex;
+    justify-content: center;
+    padding: 8px 0 12px;
+}
+.wg-qr {
+    background: #fff;
+    padding: 12px;
+    border-radius: 4px;
+    line-height: 0;
+}
+.wg-qr img {
+    image-rendering: pixelated;
+    width: 280px;
+    height: auto;
+}
+.wg-conf {
+    max-height: 260px;
+    overflow: auto;
+    white-space: pre;
+    font-size: 0.9em;
+}
+.wg-note {
+    color: var(--wg-muted);
+}
+
+/* import */
+.wg-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 14px;
+}
+.wg-field > label {
+    font-weight: 600;
+    margin: 0;
+}
+.wg-import-text {
+    font-family: var(--osp-mono, monospace);
+    font-size: 0.9em;
+}
+.wg-video {
+    max-width: 100%;
+    max-height: 320px;
+    border-radius: 4px;
+    background: #000;
+}
+.wg-import-msg {
+    min-height: 1.4em;
+}
+.wg-review {
+    border: 1px solid rgba(127, 127, 127, 0.3);
+    border-radius: 4px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+}
+.wg-review h4 {
+    margin-top: 0;
+}
+.wg-facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 2px 12px;
+    margin: 6px 0;
+}
+.wg-facts dt {
+    font-weight: normal;
+    color: var(--wg-muted);
+}
+.wg-facts dd {
+    margin: 0;
+    word-break: break-all;
+}
+.wg-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.wg-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+.wg-row-add {
+    align-self: flex-start;
+}
+.wg-field > .btn,
+.wg-field > input[type="file"] {
+    align-self: flex-start;
+}
+
+/* QR / configuration dialog: footer buttons wrap instead of being cut off */
+.wg-dialog .osp-slideout-foot {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+}
+.wg-dialog .osp-slideout-foot .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    margin: 0;
+    width: auto;
+    max-width: none;
+    white-space: nowrap;
+    overflow: visible;
+}
+
+/* account search, resolved device configuration, out-of-date flag */
+.wg-search-results {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+    max-height: 220px;
+    overflow: auto;
+}
+.wg-search-item {
+    background: none;
+    border: 0;
+    padding: 2px 4px;
+    text-align: left;
+    width: 100%;
+}
+.wg-search-item:hover,
+.wg-search-item:focus {
+    background: rgba(127, 127, 127, 0.15);
+}
+.wg-resolved .wg-res code {
+    font-size: 0.92em;
+}
+.wg-res-sum {
+    margin-top: 4px;
+    word-break: break-word;
+}
+.wg-status {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.wg-stale {
+    font-size: 0.9em;
+}

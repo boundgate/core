@@ -1,0 +1,14 @@
+<menu>
+    <!-- VPN > OpenVPN: one page with the tabs Instances / Client Overrides; the monitor is on the Dashboard with the
+         other VPN monitors -->
+    <VPN>
+        <OpenVpn order="30" VisibleName="OpenVPN" url="/ui/policy_ovpn" cssClass="fa fa-shield fa-fw">
+            <Hash url="/ui/policy_ovpn#*" visibility="hidden"/>
+            <Settings url="/ui/policy_ovpn/settings" visibility="hidden"/>
+            <Portals url="/ui/policy_ovpn/portals" visibility="hidden"/>
+        </OpenVpn>
+    </VPN>
+    <Lobby>
+        <OpenVpnMonitor order="51" VisibleName="OpenVPN Monitor" url="/ui/policy_ovpn/monitor" cssClass="fa fa-desktop fa-fw"/>
+    </Lobby>
+</menu>

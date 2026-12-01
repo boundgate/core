@@ -1,0 +1,29 @@
+<acl>
+    <!-- VPN > OpenVPN: one page (ui/policy_ovpn) with a tab per privilege; a tab is shown when its API is allowed
+         (controller IndexController). The client configuration download belongs to the instances privilege. -->
+    <page-policyovpn-instances>
+        <name>VPN: OpenVPN Instances</name>
+        <patterns>
+            <pattern>ui/policy_ovpn</pattern>
+            <pattern>ui/policy_ovpn/settings</pattern>
+            <pattern>api/policy_ovpn/instances/*</pattern>
+        </patterns>
+    </page-policyovpn-instances>
+    <page-policyovpn-overrides>
+        <name>VPN: OpenVPN Client Overrides</name>
+        <patterns>
+            <pattern>ui/policy_ovpn</pattern>
+            <pattern>ui/policy_ovpn/portals</pattern>
+            <pattern>api/policy_ovpn/overrides/*</pattern>
+            <pattern>api/policy_ovpn/instances/options</pattern>
+        </patterns>
+    </page-policyovpn-overrides>
+    <!-- Dashboard > OpenVPN Monitor; End Session / Disconnect also need VPN Read-Write ($ospWriteAlso) -->
+    <page-policyovpn-monitor>
+        <name>Dashboard: OpenVPN Monitor</name>
+        <patterns>
+            <pattern>ui/policy_ovpn/monitor</pattern>
+            <pattern>api/policy_ovpn/monitor/*</pattern>
+        </patterns>
+    </page-policyovpn-monitor>
+</acl>

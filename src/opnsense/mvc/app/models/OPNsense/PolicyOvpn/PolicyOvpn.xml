@@ -1,0 +1,308 @@
+<model>
+    <mount>//OPNsense/PolicyOvpn</mount>
+    <version>1.1.2</version>
+    <description>
+        VPN > OpenVPN: OpenVPN instances (role server / client, type remote access / site to site, device TUN / TAP)
+        and client overrides of server instances (per user, user group or certificate common name). The engine is the
+        stock OpenVPN: the apply (PolicyOvpn\Apply) keeps one managed stock instance (//OPNsense/OpenVPN/Instances),
+        one assigned interface and, for site to site peers, managed stock client specific overrides in sync.
+        Design: boundgate/docs-internal/openvpn-design.md
+    </description>
+    <items>
+        <instances>
+            <instance type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <role type="OptionField">
+                    <Default>server</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <server>Server</server>
+                        <client>Client</client>
+                    </OptionValues>
+                </role>
+                <!-- remote access: users sign in (server only); site to site: peers with certificates; provider:
+                     client to a VPN provider used like a WAN (client only) -->
+                <type type="OptionField">
+                    <Default>remote_access</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <remote_access>Remote access</remote_access>
+                        <site_to_site>Site to site</site_to_site>
+                        <provider>VPN provider (WAN)</provider>
+                    </OptionValues>
+                </type>
+                <device type="OptionField">
+                    <Default>tun</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <tun>TUN (routed)</tun>
+                        <tap>TAP (layer 2)</tap>
+                    </OptionValues>
+                </device>
+                <!-- also the description of the instance's interface -->
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z][A-Za-z0-9_-]{0,15}$/</Mask>
+                    <ValidationMessage>Up to 16 letters, digits, dashes and underscores, starting with a letter.</ValidationMessage>
+                </name>
+                <description type="DescriptionField"/>
+                <!-- server: interface keys that accept connections (Local-In rows per interface); client: the
+                     outgoing interface (parent in Network > Interfaces, first entry) -->
+                <interfaces type="TextField">
+                    <Mask>/^([a-z0-9_]{1,32})(,[a-z0-9_]{1,32})*$/</Mask>
+                    <ValidationMessage>Select the interfaces to listen on.</ValidationMessage>
+                </interfaces>
+                <protocol type="OptionField">
+                    <Default>udp</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <udp>UDP</udp>
+                        <tcp>TCP</tcp>
+                    </OptionValues>
+                </protocol>
+                <port type="IntegerField">
+                    <Default>1194</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>65535</MaximumValue>
+                    <ValidationMessage>Enter a port between 1 and 65535.</ValidationMessage>
+                </port>
+                <!-- server: name or address the clients dial (client configuration); client: the remote server(s),
+                     host or host:port, one per row -->
+                <remote type="TextField"/>
+                <!-- client certificate (site to site client, or server requiring client certificates: the CA) -->
+                <client_cert type="TextField">
+                    <Mask>/^[0-9a-f]{1,32}$/</Mask>
+                </client_cert>
+                <!-- client: certificate authority of the server (trust store refid; empty: the client certificate's CA) -->
+                <ca type="TextField">
+                    <Mask>/^[0-9a-f]{1,32}$/</Mask>
+                </ca>
+                <!-- client: stock static key (tls-auth / tls-crypt of the provider), uuid in //OPNsense/OpenVPN/StaticKeys -->
+                <tls_key type="TextField"/>
+                <!-- client: user name / password of the provider account (the password is never returned by the API) -->
+                <username type="TextField">
+                    <Mask>/^[^\r\n]{0,128}$/</Mask>
+                </username>
+                <password type="TextField">
+                    <Mask>/^[^\r\n]{0,256}$/</Mask>
+                </password>
+                <!-- client: accept routes / redirect-gateway pushed by the server (off for providers: route-nopull) -->
+                <pull_routes type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </pull_routes>
+                <!-- data channel ciphers and HMAC digest (empty: OpenVPN defaults), from an imported profile -->
+                <data_ciphers type="TextField">
+                    <Mask>/^[A-Za-z0-9:,-]{0,256}$/</Mask>
+                </data_ciphers>
+                <auth_digest type="TextField">
+                    <Mask>/^[A-Za-z0-9-]{0,32}$/</Mask>
+                </auth_digest>
+                <!-- site to site server: certificate common name of the peer, its networks (routes here) -->
+                <peer_cn type="TextField">
+                    <Mask>/^[^,\r\n\/]{0,128}$/</Mask>
+                </peer_cn>
+                <remote_networks type="TextField"/>
+                <!-- TAP without bridge: address of the firewall on the TAP network and the client range -->
+                <tap_address type="TextField">
+                    <Mask>/^[0-9.]{7,15}\/[0-9]{1,2}$/</Mask>
+                    <ValidationMessage>Enter the address with prefix, e.g. 10.255.22.1/24.</ValidationMessage>
+                </tap_address>
+                <tap_pool type="TextField">
+                    <Mask>/^[0-9.]{7,15}-[0-9.]{7,15}$/</Mask>
+                    <ValidationMessage>Enter a range, e.g. 10.255.22.100-10.255.22.150.</ValidationMessage>
+                </tap_pool>
+                <hostname type="TextField">
+                    <Mask>/^[A-Za-z0-9.:_-]{0,253}$/</Mask>
+                    <ValidationMessage>Enter a host name or an IP address.</ValidationMessage>
+                </hostname>
+                <server_cert type="TextField">
+                    <Mask>/^[0-9a-f]{1,32}$/</Mask>
+                    <ValidationMessage>Select the server certificate.</ValidationMessage>
+                </server_cert>
+                <require_client_cert type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </require_client_cert>
+                <idle_timeout type="IntegerField">
+                    <Default>300</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>259200</MaximumValue>
+                </idle_timeout>
+                <auth_timeout type="IntegerField">
+                    <Default>28800</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>60</MinimumValue>
+                    <MaximumValue>259200</MaximumValue>
+                </auth_timeout>
+                <login_attempt_limit type="IntegerField">
+                    <Default>2</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>10</MaximumValue>
+                </login_attempt_limit>
+                <login_block_time type="IntegerField">
+                    <Default>60</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>86400</MaximumValue>
+                </login_block_time>
+                <one_session type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </one_session>
+                <!-- remote access: the one user group whose users may connect (name, like the web filter / admin
+                     references): its local members by their password, otherwise the LDAP / RADIUS servers of its
+                     remote entries in order, the remote entry's group filter decides membership
+                     (PolicyUser\Authenticator, PolicyOvpn\Session::authenticate) -->
+                <!-- remote access: user name and password (Firewall Users) or single sign-on (OIDC, openvpn-auth-oauth2 in
+                     plugin mode, daemon per instance, see PolicyOvpn\Sso) -->
+                <auth_method type="OptionField">
+                    <Default>password</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <password>User name and password</password>
+                        <sso>Single sign-on (OIDC)</sso>
+                    </OptionValues>
+                </auth_method>
+                <sso_issuer type="TextField">
+                    <Mask>/^https:\/\/[^\s"']{3,250}$/</Mask>
+                    <ValidationMessage>Enter the issuer URL of the identity provider (https://...).</ValidationMessage>
+                </sso_issuer>
+                <sso_client_id type="TextField">
+                    <Mask>/^[^\s"']{0,200}$/</Mask>
+                </sso_client_id>
+                <!-- write only: never returned by the API -->
+                <sso_client_secret type="TextField">
+                    <Mask>/^[^\r\n]{0,512}$/</Mask>
+                </sso_client_secret>
+                <sso_scopes type="TextField">
+                    <Default>openid,profile,email</Default>
+                    <Mask>/^[A-Za-z0-9_.:\/-]+(,[A-Za-z0-9_.:\/-]+)*$/</Mask>
+                </sso_scopes>
+                <sso_groups_claim type="TextField">
+                    <Default>groups</Default>
+                    <Mask>/^[A-Za-z0-9_.:\/-]{1,64}$/</Mask>
+                </sso_groups_claim>
+                <!-- HTTPS port of the sign-in callback (browser of the user), on the listen interfaces -->
+                <sso_port type="IntegerField">
+                    <Default>9443</Default>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>65535</MaximumValue>
+                </sso_port>
+                <user_group type="TextField">
+                    <Mask>/^[^,\r\n]{0,64}$/</Mask>
+                </user_group>
+                <pool4 type="NetworkField">
+                    <NetMaskRequired>Y</NetMaskRequired>
+                    <AddressFamily>ipv4</AddressFamily>
+                    <WildcardEnabled>N</WildcardEnabled>
+                    <ValidationMessage>Enter an IPv4 network in CIDR notation, e.g. 10.8.0.0/24.</ValidationMessage>
+                </pool4>
+                <pool6 type="NetworkField">
+                    <NetMaskRequired>Y</NetMaskRequired>
+                    <AddressFamily>ipv6</AddressFamily>
+                    <WildcardEnabled>N</WildcardEnabled>
+                    <ValidationMessage>Enter an IPv6 network in CIDR notation, e.g. fd00:8::/64.</ValidationMessage>
+                </pool6>
+                <tunnel_mode type="OptionField">
+                    <Default>split</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <split>Split tunnel</split>
+                        <full>Full tunnel</full>
+                    </OptionValues>
+                </tunnel_mode>
+                <!-- server: networks pushed to the clients as routes (split tunnel; site to site: the local networks), address objects (host / network) or CIDRs, comma separated -->
+                <networks type="TextField"/>
+                <dns_mode type="OptionField">
+                    <Default>firewall</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <firewall>This firewall</firewall>
+                        <specify>Specify</specify>
+                        <none>None</none>
+                    </OptionValues>
+                </dns_mode>
+                <dns_servers type="NetworkField">
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <AsList>Y</AsList>
+                    <WildcardEnabled>N</WildcardEnabled>
+                    <ValidationMessage>Enter IP addresses, one per row.</ValidationMessage>
+                </dns_servers>
+                <dns_suffix type="HostnameField">
+                    <AsList>Y</AsList>
+                </dns_suffix>
+                <!-- managed objects (written by the apply) -->
+                <stock type="TextField"/>
+                <ifkey type="TextField"/>
+                <overwrite type="TextField"/>
+            </instance>
+        </instances>
+        <overrides>
+            <override type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <target_type type="OptionField">
+                    <Default>group</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <group>User group</group>
+                        <user>User</user>
+                        <cn>Certificate common name</cn>
+                    </OptionValues>
+                </target_type>
+                <target type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[^,\r\n]{1,128}$/</Mask>
+                    <ValidationMessage>Enter the user or user group.</ValidationMessage>
+                </target>
+                <!-- server instance uuids, empty: every server instance -->
+                <servers type="TextField"/>
+                <block type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </block>
+                <!-- extra networks (union with the server's) -->
+                <networks type="TextField"/>
+                <dns_mode type="OptionField">
+                    <Default>server</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <server>Same as server</server>
+                        <specify>Specify</specify>
+                    </OptionValues>
+                </dns_mode>
+                <dns_servers type="NetworkField">
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <AsList>Y</AsList>
+                    <WildcardEnabled>N</WildcardEnabled>
+                    <ValidationMessage>Enter IP addresses, one per row.</ValidationMessage>
+                </dns_servers>
+                <!-- common name overrides (site to site peers): networks behind the peer (iroute + route here) -->
+                <remote_networks type="TextField"/>
+                <!-- fixed tunnel addresses (user / common name overrides) -->
+                <address4 type="NetworkField">
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <AddressFamily>ipv4</AddressFamily>
+                    <WildcardEnabled>N</WildcardEnabled>
+                </address4>
+                <address6 type="NetworkField">
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <AddressFamily>ipv6</AddressFamily>
+                    <WildcardEnabled>N</WildcardEnabled>
+                </address6>
+                <description type="DescriptionField"/>
+                <!-- managed stock client specific override (common name overrides) -->
+                <stock type="TextField"/>
+            </override>
+        </overrides>
+    </items>
+</model>

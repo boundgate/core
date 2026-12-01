@@ -56,6 +56,12 @@ class IPsec implements IService
      */
     public function supportedAuthenticators()
     {
+        /* os-policy: IKEv1 dial-up tunnels with XAuth (VPN > IPsec Tunnels) check their users through "Firewall Users"
+           (user group and policies of the tunnel, PolicyVpn\Dialup); stock servers / groups do not apply then */
+        if (class_exists('OPNsense\\PolicyVpn\\Dialup') && ($server = \OPNsense\PolicyVpn\Dialup::xauthServer()) !== null) {
+            \OPNsense\PolicyVpn\Dialup::$pam = true;
+            return [$server];
+        }
         $result = [];
         $mdl = new \OPNsense\IPsec\IPsec();
         if (!empty((string)$mdl->general->user_source)) {
@@ -87,6 +93,10 @@ class IPsec implements IService
       */
     public function checkConstraints()
     {
+        if (class_exists('OPNsense\\PolicyVpn\\Dialup') && \OPNsense\PolicyVpn\Dialup::$pam) {
+            /* decided by the dial-up tunnels' user groups (Auth\PolicyUsers) */
+            return true;
+        }
         $mdl = new \OPNsense\IPsec\IPsec();
         if (!empty((string)$mdl->general->local_group)) {
             // Enforce group constraint when set

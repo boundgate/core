@@ -1,0 +1,20 @@
+<menu>
+    <!-- our VPN section (PolicyUi/Menu: VPN is shared, only our pages stay, the stock IPsec pages go to To Sort).
+         Later: IPsec Wizard; "VPN Tunnels" with a type column when WireGuard / OpenVPN arrive -->
+    <VPN>
+        <IpsecTunnels order="10" VisibleName="IPsec Tunnels" url="/ui/policy_vpn" cssClass="fa fa-lock fa-fw">
+            <Edit url="/ui/policy_vpn#*" visibility="hidden"/>
+        </IpsecTunnels>
+    </VPN>
+    <!-- the reference shows the tunnels' state in the Dashboard (Network > IPsec widget, expanded to a full page);
+         here a page with the other monitors of the dashboard, the widget is on Dashboard > Status (Add widget) -->
+    <Lobby>
+        <IpsecMonitor order="50" VisibleName="IPsec Monitor" url="/ui/policy_vpn/monitor" cssClass="fa fa-lock fa-fw">
+            <Filter url="/ui/policy_vpn/monitor#*" visibility="hidden"/>
+        </IpsecMonitor>
+        <!-- the VPN monitors and the map live in the Dashboard (user decision 2026-11-30) -->
+        <VpnLocationMap order="53" VisibleName="VPN Location Map" url="/ui/policy_vpn/map" cssClass="fa fa-globe fa-fw">
+            <Locate url="/ui/policy_vpn/map#*" visibility="hidden"/>
+        </VpnLocationMap>
+    </Lobby>
+</menu>

@@ -66,7 +66,13 @@ function ovpn_start($instance, $fhandle)
             }
             @mkdir($instance->csoDirectory, 0750, true);
         }
-        if (!mwexecf('/usr/local/sbin/openvpn --config %s', $instance->cnfFilename)) {
+        /* os-policy: an instance without "daemon" (VPN > OpenVPN single sign-on: the Go plugin's threads do not
+           survive OpenVPN's own daemon fork) runs in the foreground under daemon(8) */
+        $cmd = '/usr/local/sbin/openvpn --config %s';
+        if (!preg_match('/^daemon /m', (string)@file_get_contents($instance->cnfFilename))) {
+            $cmd = '/usr/sbin/daemon -f ' . $cmd;
+        }
+        if (!mwexecf($cmd, $instance->cnfFilename)) {
             $pid = waitforpid($instance->pidFilename, 10);
             if ($pid) {
                 syslog(LOG_NOTICE, "OpenVPN {$instance->role} {$instance->vpnid} instance started on PID {$pid}.");

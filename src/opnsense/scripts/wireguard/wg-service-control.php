@@ -135,6 +135,11 @@ function wg_start($server, $fhandle, $ifcfgflag = 'up', $reload = false)
         mwexecf('/sbin/route -q -n add %s %s -iface %s', [$ipprefix, $server->gateway, $server->interface]);
     }
 
+    /* os-policy: next hops of a VPN provider (upstream) interface beyond the stock IPv4 "gateway" (IPv6 host route) */
+    if (class_exists('OPNsense\\PolicyWireguard\\Apply')) {
+        \OPNsense\PolicyWireguard\Apply::upstreamRoutes((string)$server->interface);
+    }
+
     if ($reload) {
         interfaces_restart_by_device(false, [(string)$server->interface]);
     }

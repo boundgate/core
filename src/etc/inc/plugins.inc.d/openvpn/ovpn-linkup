@@ -12,6 +12,11 @@ elif [ -n "${ifconfig_local}" ]; then
 	#      Use our standard parser to request the tunnels other end. Eventually we could pass this to configd if
 	#      needed, but openvpn has elevated rights anyway at the moment.
 	ROUTERV4="-a $(/usr/local/etc/inc/plugins.inc.d/openvpn/tunnel_endpoint.php ${1})"
+	if [ "${ROUTERV4}" = "-a " -a -n "${ifconfig_netmask}" ]; then
+		# os-policy: topology subnet without pushed routes (VPN provider clients filter them): the server is the
+		# first address of the tunnel network (OpenVPN "server" directive)
+		ROUTERV4="-a $(/usr/local/bin/python3 -c 'import ipaddress,sys; print(next(ipaddress.ip_interface(sys.argv[1] + "/" + sys.argv[2]).network.hosts()))' "${ifconfig_local}" "${ifconfig_netmask}" 2>/dev/null)"
+	fi
 elif [ "${dev_type}" = "tun" -a -n "${5}" ]; then
 	ROUTERV4="-a ${5}"
 fi

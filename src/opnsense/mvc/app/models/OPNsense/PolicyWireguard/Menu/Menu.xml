@@ -1,0 +1,14 @@
+<menu>
+    <!-- our VPN section (PolicyUi/Menu: VPN is shared, the stock VPN > WireGuard pages go to To Sort) -->
+    <VPN>
+        <WireGuardPolicy order="20" VisibleName="WireGuard" url="/ui/policy_wireguard" cssClass="fa fa-shield fa-fw">
+            <Edit url="/ui/policy_wireguard#*" visibility="hidden"/>
+        </WireGuardPolicy>
+    </VPN>
+    <!-- the VPN monitors and the map live in the Dashboard (user decision 2026-11-30) -->
+    <Lobby>
+        <WireGuardMonitor order="52" VisibleName="WireGuard Monitor" url="/ui/policy_wireguard/monitor" cssClass="fa fa-shield fa-fw">
+            <Filter url="/ui/policy_wireguard/monitor#*" visibility="hidden"/>
+        </WireGuardMonitor>
+    </Lobby>
+</menu>

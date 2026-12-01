@@ -1,0 +1,231 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+/* Dashboard > IPsec Monitor (views/OPNsense/PolicyVpn/monitor.volt, js/policy_vpn/monitor.js) */
+
+#vpnm_page {
+    --vpnm-good: #1e8e3e;
+    --vpnm-bad: #d93025;
+    --vpnm-warn: #e37400;
+    --vpnm-warn2: #f2a600;
+    --vpnm-muted: rgba(127, 127, 127, 0.6);
+    --vpnm-track: rgba(127, 127, 127, 0.18);
+    --vpnm-c1: #257de0;
+    --vpnm-c2: #00a888;
+    --vpnm-c3: #6a4ce2;
+    --vpnm-c4: #1e8e3e;
+}
+
+.vpnm-notice {
+    margin-bottom: 12px;
+}
+
+/* summary: two cards like the reference's Uptime and VPN tunnel charts */
+.vpnm-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0 0 12px;
+}
+.vpnm-card {
+    flex: 0 1 420px;
+    padding: 10px 14px 12px;
+    border: 1px solid rgba(127, 127, 127, 0.25);
+    border-radius: 4px;
+}
+.vpnm-card-title {
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+.vpnm-card-body {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+}
+.vpnm-donut {
+    position: relative;
+    flex: 0 0 auto;
+    width: 104px;
+    height: 104px;
+    border-radius: 50%;
+}
+.vpnm-donut-hole {
+    position: absolute;
+    inset: 22%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--osp-surface, #fff);
+    line-height: 1.1;
+}
+.vpnm-donut-hole strong {
+    font-size: 1.4em;
+}
+.vpnm-donut-hole span {
+    font-size: 0.8em;
+    opacity: 0.7;
+}
+.vpnm-legend {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+.vpnm-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 2px 4px;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    color: inherit;
+    text-align: left;
+}
+.vpnm-legend-item:hover,
+.vpnm-legend-item:focus-visible {
+    background: rgba(127, 127, 127, 0.12);
+}
+.vpnm-dot {
+    flex: 0 0 auto;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+.vpnm-legend-label {
+    flex: 1 1 auto;
+}
+.vpnm-legend-n {
+    min-width: 1.6em;
+    padding: 0 6px;
+    border-radius: 9px;
+    background: rgba(127, 127, 127, 0.25);
+    font-size: 0.85em;
+    text-align: center;
+}
+
+/* cells */
+.vpnm-name,
+.vpnm-sel,
+.vpnm-if {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.vpnm-sels {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.vpnm-ico--up {
+    color: var(--vpnm-good);
+}
+.vpnm-ico--down {
+    color: var(--vpnm-bad);
+}
+.vpnm-ico--partial {
+    color: var(--vpnm-warn);
+}
+.vpnm-ico--off {
+    color: var(--vpnm-muted);
+}
+/* dial-up tunnel waiting for users */
+.vpnm-ico--listening {
+    color: var(--vpnm-c3);
+}
+.vpnm-users {
+    margin-left: 6px;
+}
+.vpnm-caret {
+    width: 16px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    opacity: 0.75;
+}
+.vpnm-caret:hover,
+.vpnm-caret:focus-visible {
+    opacity: 1;
+}
+.vpnm-caret-gap {
+    display: inline-block;
+    width: 16px;
+}
+.vpnm-bytes {
+    display: inline-flex;
+    gap: 12px;
+    white-space: nowrap;
+}
+.vpnm-dir {
+    margin-right: 3px;
+    opacity: 0.6;
+}
+.vpnm-sub {
+    color: var(--vpnm-muted);
+    font-size: 0.92em;
+}
+.vpnm-num {
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* expanded tunnel: its phase 2 selectors as rows */
+.vpnm-detail {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 4px 12px 8px 3.6em;
+    white-space: normal;
+    cursor: default;
+}
+.vpnm-detail-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95em;
+}
+.vpnm-detail-table th {
+    padding: 4px 8px;
+    border-bottom: 1px solid rgba(127, 127, 127, 0.3);
+    font-weight: 600;
+    white-space: nowrap;
+}
+.vpnm-detail-table td {
+    padding: 4px 8px;
+    border-bottom: 1px dashed rgba(127, 127, 127, 0.2);
+    vertical-align: top;
+}
+.vpnm-detail-table tr:last-child td {
+    border-bottom: 0;
+}
+.vpnm-act {
+    margin-left: 8px;
+    padding: 0 5px;
+    line-height: 1.4;
+}

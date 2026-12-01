@@ -1,0 +1,181 @@
+<model>
+    <mount>//OPNsense/PolicyWireguard</mount>
+    <version>1.0.0</version>
+    <description>WireGuard (VPN > WireGuard): our data beside the stock WireGuard records (//OPNsense/wireguard), keyed by
+        their uuids: parent interface and remote access defaults of an instance, user link and device settings of a
+        peer. The engine stays the stock one (library PolicyWireguard\Apply).</description>
+    <items>
+        <general>
+            <!-- interface identifiers (optN) the apply assigned for WireGuard instances, removed again with them -->
+            <managed_ifs type="TextField"/>
+            <!-- global device settings of all remote access interfaces (level 1 of 3: global, interface, peer;
+                 networks are added up, full tunnel at any level wins, DNS: the interface's if set, else these) -->
+            <client_mode type="OptionField">
+                <Required>Y</Required>
+                <Default>split</Default>
+                <OptionValues>
+                    <full>Full tunnel</full>
+                    <split>Split tunnel</split>
+                </OptionValues>
+            </client_mode>
+            <client_allowed type="TextField"/>
+            <!-- DNS of the devices, like the DHCP server's DNS option -->
+            <dns_mode type="OptionField">
+                <Required>Y</Required>
+                <Default>none</Default>
+                <OptionValues>
+                    <firewall>This firewall</firewall>
+                    <specify>Specify</specify>
+                    <none>None</none>
+                </OptionValues>
+            </dns_mode>
+            <client_dns type="TextField"/>
+        </general>
+        <instances>
+            <instance type="ArrayField">
+                <!-- stock instance uuid (//OPNsense/wireguard/server/servers/server) -->
+                <server type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/</Mask>
+                </server>
+                <!-- outgoing port: Local-In row for the listen port, nesting in Network > Interfaces, default endpoint -->
+                <interface type="TextField">
+                    <Mask>/^[a-z0-9_]{1,32}$/</Mask>
+                </interface>
+                <comments type="DescriptionField"/>
+                <!-- server: peers connect here (remote access, site to site); upstream: this firewall is the client of a
+                     VPN provider, the interface is a WAN (role wan, gateway, no routes from AllowedIPs, no listen port) -->
+                <role type="OptionField">
+                    <Required>Y</Required>
+                    <Default>server</Default>
+                    <OptionValues>
+                        <server>Server</server>
+                        <upstream>VPN provider (upstream)</upstream>
+                    </OptionValues>
+                </role>
+                <!-- upstream: next hop addresses of the gateway objects (any address inside the tunnel, routed to the
+                     interface itself); empty: derived from the tunnel address -->
+                <gateway4 type="NetworkField">
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <AddressFamily>ipv4</AddressFamily>
+                </gateway4>
+                <gateway6 type="NetworkField">
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <AddressFamily>ipv6</AddressFamily>
+                </gateway6>
+                <!-- upstream: DNS servers of the provider's configuration (information only, the firewall's resolver is
+                     not changed) -->
+                <provider_dns type="TextField"/>
+                <!-- host name or address the devices dial (default: the address of the interface) -->
+                <endpoint type="HostnameField">
+                    <IpAllowed>Y</IpAllowed>
+                </endpoint>
+                <!-- DNS of this interface's devices -->
+                    <dns_mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>global</Default>
+                    <OptionValues>
+                        <global>Same as global</global>
+                        <firewall>This firewall</firewall>
+                        <specify>Specify</specify>
+                    </OptionValues>
+                </dns_mode>
+                <!-- DNS servers: addresses or host address objects, one per entry (checked by the API) -->
+                <client_dns type="TextField"/>
+                <client_mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>full</Default>
+                    <OptionValues>
+                        <full>Full tunnel</full>
+                        <split>Split tunnel</split>
+                    </OptionValues>
+                </client_mode>
+                <!-- networks: CIDRs or address objects (subnet / host / range / groups of them), checked by the API,
+                     resolved for every device configuration -->
+                <client_allowed type="TextField"/>
+                <client_keepalive type="IntegerField">
+                    <Default>25</Default>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>65535</MaximumValue>
+                </client_keepalive>
+                <!-- user groups (names) whose members may own an active device peer of this instance; empty: any -->
+                <allowed_groups type="TextField"/>
+            </instance>
+        </instances>
+        <peers>
+            <peer type="ArrayField">
+                <!-- stock peer uuid (//OPNsense/wireguard/client/clients/client) -->
+                <client type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/</Mask>
+                </client>
+                <kind type="OptionField">
+                    <Required>Y</Required>
+                    <Default>device</Default>
+                    <OptionValues>
+                        <device>Remote access device</device>
+                        <site>Site to site</site>
+                        <provider>VPN provider</provider>
+                    </OptionValues>
+                </kind>
+                <!-- owner of the device: a local user record (user), or an account of an LDAP / AD or RADIUS
+                     authentication server (user_server + user_name, no record needed) -->
+                <user_source type="OptionField">
+                    <Required>Y</Required>
+                    <Default>local</Default>
+                    <OptionValues>
+                        <local>Local user</local>
+                        <ldap>LDAP / AD user</ldap>
+                        <radius>RADIUS user</radius>
+                    </OptionValues>
+                </user_source>
+                <!-- firewall user record (//OPNsense/PolicyUser/users/user uuid), user_source local -->
+                <user type="TextField">
+                    <Mask>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/</Mask>
+                </user>
+                <!-- authentication server name (System: authserver) and account name, user_source ldap / radius -->
+                <user_server type="TextField"/>
+                <user_name type="TextField">
+                    <Mask>/^[^\x00-\x1f",;]{1,128}$/</Mask>
+                    <ValidationMessage>Enter the account name (up to 128 characters, no quotes, commas or semicolons).</ValidationMessage>
+                </user_name>
+                <comments type="DescriptionField"/>
+                <!-- device configuration (.conf / QR); empty: the instance defaults -->
+                <!-- DNS of this device -->
+                    <dns_mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>interface</Default>
+                    <OptionValues>
+                        <interface>Same as interface</interface>
+                        <global>Same as global</global>
+                        <specify>Specify</specify>
+                    </OptionValues>
+                </dns_mode>
+                <!-- DNS servers: addresses or host address objects, one per entry (checked by the API) -->
+                <client_dns type="TextField"/>
+                <client_mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>inherit</Default>
+                    <OptionValues>
+                        <inherit>Interface default</inherit>
+                        <full>Full tunnel</full>
+                        <split>Split tunnel</split>
+                    </OptionValues>
+                </client_mode>
+                <!-- networks: CIDRs or address objects (subnet / host / range / groups of them), checked by the API,
+                     resolved for every device configuration -->
+                <client_allowed type="TextField"/>
+                <client_endpoint type="HostnameField">
+                    <IpAllowed>Y</IpAllowed>
+                </client_endpoint>
+                <!-- site to site: networks behind the peer as entered (CIDRs or address objects); resolved into the
+                     stock AllowedIPs (tunneladdress) on save and on every apply -->
+                <networks type="TextField"/>
+                <!-- hash of the device configuration last shown / downloaded (out of date detection, no secret) -->
+                <config_hash type="TextField"/>
+                <!-- managed: reason the apply disabled the stock peer (user disabled / deleted / expired / not allowed) -->
+                <suspended type="TextField"/>
+            </peer>
+        </peers>
+    </items>
+</model>

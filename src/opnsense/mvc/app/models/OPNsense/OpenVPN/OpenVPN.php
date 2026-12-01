@@ -846,6 +846,10 @@ class OpenVPN extends BaseModel
                     ];
                 }
 
+                // os-policy: options of instances managed by VPN > OpenVPN (e.g. pull-filter of VPN provider clients)
+                if (class_exists('OPNsense\\PolicyOvpn\\Apply')) {
+                    $options = \OPNsense\PolicyOvpn\Apply::extraOptions($node_uuid, $options);
+                }
                 // dump to file
                 $this->writeConfig($node->cnfFilename, $options);
             }

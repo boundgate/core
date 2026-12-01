@@ -1,0 +1,32 @@
+<metadata>
+    <!-- Dashboard > Status widget of the IPsec tunnels (os-policy, PolicyStatusIpsec.js, shared code in
+         PolicyStatusLib.js). Offered only when the user may call the endpoint (Dashboard: IPsec Monitor or
+         VPN: IPsec Tunnels). -->
+    <pdipsec>
+        <filename>PolicyStatusIpsec.js</filename>
+        <link>/ui/policy_vpn/monitor</link>
+        <endpoints>
+            <endpoint>/api/policy_vpn/monitor/list</endpoint>
+        </endpoints>
+        <translations>
+            <title>IPsec</title>
+            <none>No IPsec tunnels configured</none>
+            <tunnels>IPsec Tunnels</tunnels>
+            <summary>%s of %s tunnels up</summary>
+            <stopped>IPsec not running</stopped>
+            <tunnel>Tunnel</tunnel>
+            <state>State</state>
+            <selectors>Phase 2</selectors>
+            <in>In</in>
+            <out>Out</out>
+            <uptime>Uptime</uptime>
+            <up>up</up>
+            <partial>partly up</partial>
+            <ike>phase 1 up</ike>
+            <connecting>connecting</connecting>
+            <down>down</down>
+            <disabled>disabled</disabled>
+            <monitor>IPsec Monitor</monitor>
+        </translations>
+    </pdipsec>
+</metadata>

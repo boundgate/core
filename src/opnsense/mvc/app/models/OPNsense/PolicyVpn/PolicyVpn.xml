@@ -1,0 +1,378 @@
+<model>
+    <mount>//OPNsense/PolicyVpn</mount>
+    <version>1.1.0</version>
+    <description>VPN tunnels (reference firewall style): route-based IPsec site to site tunnels with phase 2 selectors;
+        the apply (library PolicyVpn\Apply) generates the strongSwan configuration (swanctl conf.d/ospolicy.conf) and
+        one tunnel interface (if_ipsec VTI, assigned automatically) per tunnel</description>
+    <items>
+        <general>
+            <!-- interface identifiers (optN) the apply assigned for tunnels, removed again with their tunnel -->
+            <managed_ifs type="TextField"/>
+            <!-- 1: the IPsec service was switched on by the apply (switched off again when the last tunnel goes) -->
+            <ipsec_enabled_by_us type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </ipsec_enabled_by_us>
+        </general>
+        <tunnels>
+            <tunnel type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <!-- becomes the tunnel interface name (max 15 characters like the reference) -->
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z][A-Za-z0-9_-]{0,14}$/</Mask>
+                    <ValidationMessage>Enter 1 to 15 characters: letters, digits, "_" and "-", starting with a letter.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A tunnel with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <comments type="DescriptionField"/>
+                <!-- informational, for the wizard (later); custom tunnels are "custom" -->
+                <template type="OptionField">
+                    <Required>Y</Required>
+                    <Default>custom</Default>
+                    <OptionValues>
+                        <custom>Custom</custom>
+                        <site-to-site>Site to Site</site-to-site>
+                    </OptionValues>
+                </template>
+                <!-- remote gateway: static IP address, dynamic DNS name or dial-up users (remote access: any peer, policy-based
+                     children on enc0, interface "vpn:<name>" in the firewall policies, see PolicyVpn\Dialup) -->
+                <type type="OptionField">
+                    <Required>Y</Required>
+                    <Default>static</Default>
+                    <OptionValues>
+                        <static>Static IP Address</static>
+                        <dialup>Dialup User</dialup>
+                        <ddns>Dynamic DNS</ddns>
+                    </OptionValues>
+                </type>
+                <family type="OptionField">
+                    <Required>Y</Required>
+                    <Default>inet</Default>
+                    <OptionValues>
+                        <inet>IPv4</inet>
+                        <inet6>IPv6</inet6>
+                    </OptionValues>
+                </family>
+                <remote_gateway type="TextField"/>
+                <remote_fqdn type="HostnameField"/>
+                <!-- outgoing interface key (later also "sdwan:<zone>", see the design) -->
+                <interface type="TextField">
+                    <Required>Y</Required>
+                    <ValidationMessage>Select the interface.</ValidationMessage>
+                </interface>
+                <local_gateway_mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>auto</Default>
+                    <OptionValues>
+                        <auto>Interface Address</auto>
+                        <specify>Specify</specify>
+                    </OptionValues>
+                </local_gateway_mode>
+                <local_gateway type="TextField"/>
+                <!-- strongSwan detects NAT itself and has no way to switch NAT traversal off: enable / forced -->
+                <nat_traversal type="OptionField">
+                    <Required>Y</Required>
+                    <Default>enable</Default>
+                    <OptionValues>
+                        <enable>Enable</enable>
+                        <forced>Forced</forced>
+                    </OptionValues>
+                </nat_traversal>
+                <dpd type="OptionField">
+                    <Required>Y</Required>
+                    <Default>on-demand</Default>
+                    <OptionValues>
+                        <disable>Disable</disable>
+                        <on-idle>On Idle</on-idle>
+                        <on-demand>On Demand</on-demand>
+                    </OptionValues>
+                </dpd>
+                <dpd_retrycount type="IntegerField">
+                    <Default>3</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>10</MaximumValue>
+                    <ValidationMessage>Enter a number from 1 to 10.</ValidationMessage>
+                </dpd_retrycount>
+                <dpd_retryinterval type="IntegerField">
+                    <Default>20</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>3600</MaximumValue>
+                    <ValidationMessage>Enter a number of seconds from 1 to 3600.</ValidationMessage>
+                </dpd_retryinterval>
+                <!-- routes to the remote selectors through the tunnel interface while the tunnel is up -->
+                <add_route type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </add_route>
+                <auth_method type="OptionField">
+                    <Required>Y</Required>
+                    <Default>psk</Default>
+                    <OptionValues>
+                        <psk>Pre-shared Key</psk>
+                        <signature>Signature</signature>
+                    </OptionValues>
+                </auth_method>
+                <!-- never returned by the API (empty: keep the stored key) -->
+                <psk type="UpdateOnlyTextField">
+                    <Mask>/^[^\x00-\x1f"\\]{6,128}$/</Mask>
+                    <ValidationMessage>Enter 6 to 128 characters (no quotes, backslashes or control characters).</ValidationMessage>
+                </psk>
+                <certificate type="CertificateField"/>
+                <peer_ca type="CertificateField">
+                    <type>ca</type>
+                </peer_ca>
+                <ike_version type="OptionField">
+                    <Required>Y</Required>
+                    <Default>2</Default>
+                    <OptionValues>
+                        <v1 value="1">Version 1</v1>
+                        <v2 value="2">Version 2</v2>
+                    </OptionValues>
+                </ike_version>
+                <!-- IKEv1 only (the editor shows it for Version 1, like the reference) -->
+                <ike_mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>main</Default>
+                    <OptionValues>
+                        <aggressive>Aggressive</aggressive>
+                        <main>Main (ID protection)</main>
+                    </OptionValues>
+                </ike_mode>
+                <!-- "cipher-integrity" tokens in the reference spelling, e.g. aes256-sha256,aes256gcm-prfsha384 (Algorithms) -->
+                <proposals type="TextField">
+                    <Required>Y</Required>
+                    <Default>aes128-sha256,aes256-sha256,aes128gcm-prfsha256,aes256gcm-prfsha384,chacha20poly1305-prfsha256</Default>
+                    <ValidationMessage>Add at least one proposal.</ValidationMessage>
+                </proposals>
+                <!-- DH group numbers, comma separated -->
+                <dh_groups type="TextField">
+                    <Required>Y</Required>
+                    <Default>20,21</Default>
+                    <Mask>/^[0-9]{1,2}(,[0-9]{1,2}){0,16}$/</Mask>
+                    <ValidationMessage>Select at least one Diffie-Hellman group.</ValidationMessage>
+                </dh_groups>
+                <keylife type="IntegerField">
+                    <Default>86400</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>120</MinimumValue>
+                    <MaximumValue>172800</MaximumValue>
+                    <ValidationMessage>Enter a key lifetime from 120 to 172800 seconds.</ValidationMessage>
+                </keylife>
+                <local_id type="TextField">
+                    <Mask>/^[^\s",{}=#]{1,128}$/</Mask>
+                    <ValidationMessage>Enter an IP address, a name (FQDN), user@name or a key ID without spaces.</ValidationMessage>
+                </local_id>
+                <!-- accepted peer ID, empty: any (checked per type in PolicyVpn::performValidation()) -->
+                <peer_id type="TextField">
+                    <Mask>/^[^"{}#\x00-\x1f]{1,255}$/</Mask>
+                    <ValidationMessage>Enter the peer ID (no quotes, braces or #).</ValidationMessage>
+                </peer_id>
+                <!-- IKE ID type of the accepted peer ID (strongSwan compares type and value): automatic = an IP address
+                     as such, a distinguished name as such, anything else as name (FQDN) - also "user@name", which
+                     clients like the reference vendor's send as FQDN; site to site tunnels keep strongSwan's own parsing -->
+                <peer_id_type type="OptionField">
+                    <Required>Y</Required>
+                    <Default>auto</Default>
+                    <OptionValues>
+                        <auto>Automatic</auto>
+                        <fqdn>Name (FQDN)</fqdn>
+                        <email>E-mail (user@name)</email>
+                        <keyid>Key ID</keyid>
+                        <ip>IP Address</ip>
+                        <dn>Distinguished Name</dn>
+                    </OptionValues>
+                </peer_id_type>
+                <fragmentation type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </fragmentation>
+                <mobike type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </mobike>
+                <rekey type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </rekey>
+                <reauth type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </reauth>
+                <!-- dial-up: mode config (virtual addresses from the client address ranges, DNS, split tunnel) -->
+                <mode_cfg type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </mode_cfg>
+                <!-- client address range: CIDR (10.255.30.0/24) or start-end (10.255.30.10-10.255.30.200) -->
+                <pool4 type="TextField">
+                    <Mask>/^[0-9.\/-]{0,64}$/</Mask>
+                    <ValidationMessage>Enter a subnet or a range start-end.</ValidationMessage>
+                </pool4>
+                <pool6 type="TextField">
+                    <Mask>/^[0-9a-fA-F:\/-]{0,128}$/</Mask>
+                    <ValidationMessage>Enter a subnet or a range start-end.</ValidationMessage>
+                </pool6>
+                <!-- DNS server handed to the clients: this firewall (its address on the local network) or specified ones -->
+                <dns_mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>firewall</Default>
+                    <OptionValues>
+                        <firewall>This Firewall</firewall>
+                        <specify>Specify</specify>
+                        <none>None</none>
+                    </OptionValues>
+                </dns_mode>
+                <!-- one address per row (stored comma separated) -->
+                <dns_servers type="TextField">
+                    <Mask>/^[0-9a-fA-F:.,]{0,400}$/</Mask>
+                    <ValidationMessage>Enter IP addresses, one per row.</ValidationMessage>
+                </dns_servers>
+                <!-- split tunnel: only the networks below go through the tunnel (else everything) -->
+                <split_tunnel type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </split_tunnel>
+                <!-- address object names (subnet, range, host) or CIDRs, comma separated -->
+                <split_networks type="TextField">
+                    <Mask>/^[^\x00-\x1f]{0,4096}$/</Mask>
+                </split_networks>
+                <!-- IKEv2: users sign in with EAP (MSCHAPv2 for local users, RADIUS for directory users) -->
+                <eap type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </eap>
+                <eap_identity type="OptionField">
+                    <Required>Y</Required>
+                    <Default>send-request</Default>
+                    <OptionValues>
+                        <send-request>Send EAP Identity Request</send-request>
+                        <use-id-payload>Use IKEv2 IDi Payload</use-id-payload>
+                    </OptionValues>
+                </eap_identity>
+                <!-- IKEv1: extended authentication (strongSwan XAuth: the password is checked by this firewall) -->
+                <xauth type="OptionField">
+                    <Required>Y</Required>
+                    <Default>auto</Default>
+                    <OptionValues>
+                        <disable>Disabled</disable>
+                        <pap>PAP Server</pap>
+                        <chap>CHAP Server</chap>
+                        <auto>Auto Server</auto>
+                    </OptionValues>
+                </xauth>
+                <!-- the one firewall user group of the tunnel (User & Authentication > User Groups), by name -->
+                <user_group type="TextField">
+                    <Mask>/^[A-Za-z0-9._ -]{0,64}$/</Mask>
+                </user_group>
+                <!-- if_ipsec reqid = tunnel interface ipsec<reqid>, allocated by the apply (1000 upward), stable -->
+                <reqid type="IntegerField">
+                    <MinimumValue>1000</MinimumValue>
+                    <MaximumValue>65535</MaximumValue>
+                </reqid>
+                <!-- interface identifier (optN) of the tunnel interface, set by the apply -->
+                <ifkey type="TextField"/>
+                <!-- tunnel interface addressing: edited in Network > Interfaces (tunnel interface editor), not here -->
+                <tunnel_ip type="TextField"/>
+                <tunnel_remote type="TextField"/>
+                <tunnel_ip6 type="TextField"/>
+                <tunnel_remote6 type="TextField"/>
+            </tunnel>
+        </tunnels>
+        <selectors>
+            <selector type="ArrayField">
+                <!-- uuid of the tunnel -->
+                <tunnel type="TextField">
+                    <Required>Y</Required>
+                </tunnel>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9_-]{0,34}$/</Mask>
+                    <ValidationMessage>Enter 1 to 35 characters: letters, digits, "_" and "-".</ValidationMessage>
+                </name>
+                <!-- subnet (CIDR), address range a-b or host address; 0.0.0.0/0 or ::/0 = everything -->
+                <local type="TextField">
+                    <Required>Y</Required>
+                    <Default>0.0.0.0/0</Default>
+                </local>
+                <remote type="TextField">
+                    <Required>Y</Required>
+                    <Default>0.0.0.0/0</Default>
+                </remote>
+                <protocol type="IntegerField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>255</MaximumValue>
+                </protocol>
+                <local_port type="IntegerField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>65535</MaximumValue>
+                </local_port>
+                <remote_port type="IntegerField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>65535</MaximumValue>
+                </remote_port>
+                <proposals type="TextField">
+                    <Required>Y</Required>
+                    <Default>aes128-sha1,aes256-sha1,aes128-sha256,aes256-sha256,aes128gcm,aes256gcm,chacha20poly1305</Default>
+                </proposals>
+                <pfs type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </pfs>
+                <dh_groups type="TextField">
+                    <Default>20</Default>
+                    <Mask>/^[0-9]{1,2}(,[0-9]{1,2}){0,16}$/</Mask>
+                </dh_groups>
+                <replay type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </replay>
+                <auto_negotiate type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </auto_negotiate>
+                <keepalive type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </keepalive>
+                <keylife_type type="OptionField">
+                    <Required>Y</Required>
+                    <Default>seconds</Default>
+                    <OptionValues>
+                        <seconds>Seconds</seconds>
+                        <kbytes>Kilobytes</kbytes>
+                        <both>Both</both>
+                    </OptionValues>
+                </keylife_type>
+                <keylife_seconds type="IntegerField">
+                    <Default>43200</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>120</MinimumValue>
+                    <MaximumValue>172800</MaximumValue>
+                </keylife_seconds>
+                <keylife_kbytes type="IntegerField">
+                    <Default>5120</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>5120</MinimumValue>
+                    <MaximumValue>4294967295</MaximumValue>
+                </keylife_kbytes>
+                <comments type="DescriptionField"/>
+            </selector>
+        </selectors>
+    </items>
+</model>

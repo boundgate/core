@@ -1,0 +1,20 @@
+<acl>
+    <!-- VPN > WireGuard (list, editors, import; covers the monitor too). Secrets (device private keys in the .conf / QR)
+         are only returned by write actions (Controller $ospWriteActions), so read only profiles never see them. -->
+    <page-policywireguard>
+        <name>VPN: WireGuard</name>
+        <patterns>
+            <pattern>ui/policy_wireguard</pattern>
+            <pattern>ui/policy_wireguard/*</pattern>
+            <pattern>api/policy_wireguard/*</pattern>
+        </patterns>
+    </page-policywireguard>
+    <!-- Dashboard > WireGuard Monitor; Bring Up / Bring Down also need VPN Read-Write ($ospWriteAlso) -->
+    <page-policywireguard-monitor>
+        <name>Dashboard: WireGuard Monitor</name>
+        <patterns>
+            <pattern>ui/policy_wireguard/monitor</pattern>
+            <pattern>api/policy_wireguard/monitor/*</pattern>
+        </patterns>
+    </page-policywireguard-monitor>
+</acl>

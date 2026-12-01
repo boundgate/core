@@ -49,6 +49,10 @@ function parse_auth_properties($props)
     if (!empty($props['Framed-Route']) && is_array($props['Framed-Route'])) {
         $result['local_network'] = implode(",", $props['Framed-Route']);
     }
+    if (!empty($props['ovpn_cso']) && is_array($props['ovpn_cso'])) {
+        /* os-policy: client specific settings supplied by the authenticator (VPN > OpenVPN portals) */
+        $result = array_merge($props['ovpn_cso'], $result);
+    }
     return $result;
 }
 
