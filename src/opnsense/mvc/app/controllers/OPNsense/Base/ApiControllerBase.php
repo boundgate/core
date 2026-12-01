@@ -360,6 +360,17 @@ class ApiControllerBase extends ControllerRoot
                                     'username' => $authResult['username'],
                                     'user_apitoken' => $apiKey
                                 ]);
+                                if (!$this->checkAdminProfile($dispatcher)) {
+                                    return false;
+                                }
+                                // os-policy (System: Administrators): last use of the key
+                                if (class_exists('OPNsense\\PolicyAdmin\\Access')) {
+                                    \OPNsense\PolicyAdmin\Access::apiKeyUsed(
+                                        $authResult['username'],
+                                        $apiKey,
+                                        $_SERVER['REMOTE_ADDR'] ?? null
+                                    );
+                                }
                                 return true;
                             }
                         }
@@ -409,7 +420,54 @@ class ApiControllerBase extends ControllerRoot
 
             // link username on successful login
             $this->logged_in_user = $this->session->get("Username");
+            return $this->checkAdminProfile($dispatcher);
         }
+    }
+
+    /**
+     * os-policy (System: Administrators): requests from outside the administrator's trusted hosts are refused,
+     * also for endpoints every user may call (the ACL covers the others); write actions of an area the
+     * administrator's profile grants read only access to are refused (403 with a message). Without the plugin
+     * nothing changes.
+     * @param Dispatcher $dispatcher
+     * @return bool continue
+     */
+    private function checkAdminProfile($dispatcher)
+    {
+        if (!class_exists('OPNsense\\PolicyAdmin\\Access')) {
+            return true;
+        }
+        $title = gettext('Read only access');
+        $message = null;
+        if (!\OPNsense\PolicyAdmin\Access::addressAllowed($this->logged_in_user, $_SERVER['REMOTE_ADDR'] ?? null)) {
+            $title = gettext('Forbidden');
+            $message = gettext('Not a trusted host of this administrator.');
+            $this->getLogger()->error("uri " . ($_SERVER['REQUEST_URI'] ?? '') . " refused for user " .
+                $this->logged_in_user . " from untrusted host " . ($_SERVER['REMOTE_ADDR'] ?? ''));
+        } else {
+            if (\OPNsense\PolicyAdmin\Access::retiredDenied((string)$dispatcher->getActionName(), $this) !== null) {
+                $title = gettext('Retired page');
+            }
+            $message = \OPNsense\PolicyAdmin\Access::apiDenied(
+                $this->logged_in_user,
+                $_SERVER['REQUEST_URI'] ?? '',
+                (string)$dispatcher->getActionName(),
+                $this
+            );
+        }
+        if ($message === null) {
+            return true;
+        }
+        $this->response->setStatusCode(403, "Forbidden");
+        $this->response->setContentType('application/json', 'UTF-8');
+        $this->response->setContent([
+            'status' => 403,
+            'message' => $message,
+            'errorTitle' => $title,
+            'errorMessage' => $message,
+        ]);
+        $this->response->send();
+        return false;
     }
 
     /**

@@ -29,13 +29,21 @@
 import sys
 import re
 import argparse
-import datetime
 import ipaddress
 import syslog
 import subprocess
 import time
 from select import select
 
+# os-policy: settings, never-lock-out list and lock details of System > Settings (scripts/policy/lockout.py).
+# Without it the stock behaviour applies (arguments below).
+try:
+    sys.path.insert(0, '/usr/local/opnsense/scripts/policy')
+    import lockout as policy_lockout
+except Exception:
+    policy_lockout = None
+
+# pattern => False (failed login), True (successful login, resets the counter); service of the failed logins
 all_rules = {
     '.*Web GUI authentication error.*': False,
     '.*Invalid user.*': False,
@@ -46,6 +54,29 @@ all_rules = {
     '.*Successful login.*': True,
     '.*Accepted.*': True
 }
+user_patterns = [re.compile(r"(?:[Ii]nvalid|[Ii]llegal) user '?([^'\s]+)"), re.compile(r"(?:error for|for user) '?([^'\s]+)")]
+
+
+def current_settings(inputargs):
+    """ :return: (attempts, window seconds, settings or None) """
+    if policy_lockout is not None:
+        try:
+            cfg = policy_lockout.settings()
+            return cfg['attempts'], cfg['window'], cfg
+        except Exception:
+            pass
+    # stock: locked out when more than --attempts failed logins were seen
+    return inputargs.attempts + 1, inputargs.grace_period, None
+
+
+def last_unlock(ip):
+    if policy_lockout is None:
+        return 0
+    try:
+        return policy_lockout.read_state()['unlocked'].get(str(ip), 0)
+    except Exception:
+        return 0
+
 
 if __name__ == '__main__':
     # handle parameters
@@ -55,8 +86,10 @@ if __name__ == '__main__':
     parser.add_argument('--pf_table' ,help='pf table to add failed attempts in', default='sshlockout')
     inputargs = parser.parse_args()
 
+    # ip => [receive time of each failed login], services and user names seen
     suspects = dict()
-    suspects_lastseen = dict()
+    details = dict()
+    skipped = dict()
 
     while True:
         rlist, _, _ = select([sys.stdin], [], [], 0.5)
@@ -74,37 +107,68 @@ if __name__ == '__main__':
                     except ValueError:
                         ip = None
             if ip:
-                # cleanup entries after grace period
-                for cleanup_ip in list(suspects_lastseen):
-                    if time.time() - suspects_lastseen[cleanup_ip] > inputargs.grace_period:
-                        del suspects_lastseen[cleanup_ip]
+                now = time.time()
+                attempts, window, cfg = current_settings(inputargs)
+                # forget failed logins outside the window and before the last unlock of the address
+                for cleanup_ip in list(suspects):
+                    suspects[cleanup_ip] = [t for t in suspects[cleanup_ip] if now - t <= window]
+                    if not suspects[cleanup_ip]:
                         del suspects[cleanup_ip]
+                        details.pop(cleanup_ip, None)
 
                 allowed = None
                 for rule in all_rules:
                     if re.match(rule, line):
                         allowed = all_rules[rule]
+                        service = 'gui' if 'Web GUI' in rule else 'ssh'
                         break
 
                 if allowed is True:
                     # reset counter when login was successful
-                    if ip in suspects:
-                        del suspects[ip]
-                        del suspects_lastseen[ip]
+                    suspects.pop(ip, None)
+                    details.pop(ip, None)
                 elif allowed is False:
-                    suspects_lastseen[ip] = time.time()
-                    if ip not in suspects:
-                        suspects[ip] = list()
-
-                    ts = datetime.datetime.strptime(line[line.find(':')-2:][:8], "%H:%M:%S")
-                    if len(suspects[ip]) == 0 or abs((ts - suspects[ip][-1]).total_seconds()) > 2:
+                    unlocked = last_unlock(ip)
+                    times = [t for t in suspects.get(ip, []) if t > unlocked]
+                    if len(times) == 0 or now - times[-1] > 2:
                         # a single attempt can lead to multiple log entries, suppress likely duplicates
-                        suspects[ip].append(ts)
-                    if len(suspects[ip]) > inputargs.attempts:
-                        syslog.syslog(syslog.LOG_NOTICE, "lockout %s [using table %s] after %d attempts" % (
-                            ip, inputargs.pf_table, len(suspects[ip])
+                        times.append(now)
+                    suspects[ip] = times
+                    info = details.setdefault(ip, {'services': [], 'users': []})
+                    if service not in info['services']:
+                        info['services'].append(service)
+                    user = None
+                    for pattern in user_patterns:
+                        match = pattern.search(line)
+                        if match:
+                            user = match.group(1)
+                            break
+                    if user and user[:32] not in info['users'] and len(info['users']) < 5:
+                        info['users'].append(user[:32])
+                    if len(times) >= attempts:
+                        exempt = ''
+                        if cfg is not None:
+                            try:
+                                exempt = policy_lockout.whitelisted(ip, cfg)
+                            except Exception:
+                                exempt = ''
+                        if exempt:
+                            # never locked out: logged once per window
+                            if now - skipped.get(ip, 0) > window:
+                                skipped[ip] = now
+                                syslog.syslog(syslog.LOG_NOTICE, "not locking out %s [using table %s] after %d attempts: in never-lock-out list (%s)" % (
+                                    ip, inputargs.pf_table, len(times), exempt
+                                ))
+                            continue
+                        syslog.syslog(syslog.LOG_NOTICE, "lockout %s [using table %s] after %d attempts (%s)" % (
+                            ip, inputargs.pf_table, len(times), ', '.join(info['services'])
                         ))
                         subprocess.run(['/sbin/pfctl', '-t', inputargs.pf_table, '-T', 'add', str(ip)],
                                          capture_output=True)
                         # kill active state(s) for this ip address as well.
                         subprocess.run(['/sbin/pfctl', '-k', str(ip)], capture_output=True)
+                        if policy_lockout is not None:
+                            try:
+                                policy_lockout.record_lock(ip, '/'.join(info['services']), len(times), info['users'])
+                            except Exception:
+                                pass

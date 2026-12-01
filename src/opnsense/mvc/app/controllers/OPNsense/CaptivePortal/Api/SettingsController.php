@@ -97,6 +97,10 @@ class SettingsController extends ApiMutableModelControllerBase
      */
     public function searchZonesAction()
     {
-        return $this->searchBase("zones.zone", null, "description");
+        /* os-policy: zones of the interface portals (Network > Interfaces, Security mode) are managed there */
+        $managed = class_exists('OPNsense\\PolicyPortal\\Portals') ? \OPNsense\PolicyPortal\Portals::managedZones() : [];
+        return $this->searchBase("zones.zone", null, "description", function ($record) use ($managed) {
+            return !in_array($record->getAttribute('uuid'), $managed, true);
+        });
     }
 }

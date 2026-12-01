@@ -102,6 +102,16 @@ class LDAP extends Base implements IAuthConnector
     private $useStartTLS = false;
 
     /**
+     * @var bool verify the server certificate (STARTTLS / LDAPS); false: TLS without validation (ldap_tls_verify = 0)
+     */
+    private $tlsVerify = true;
+
+    /**
+     * @var string CA bundle trusted for this server: the system trust store or one CA (ldap_caref)
+     */
+    private $tlsCaFile = '/usr/local/etc/ssl/cert.pem';
+
+    /**
      * when set, $lastAuthProperties will contain the authenticated user properties
      */
     private $ldapReadProperties = false;
@@ -305,9 +315,40 @@ class LDAP extends Base implements IAuthConnector
         if (!empty($config['caseInSensitiveUsernames'])) {
             $this->caseInSensitiveUsernames = true;
         }
+        // TLS per server: certificate verification and the trusted CA (default: system trust store)
+        $this->tlsVerify = ($config['ldap_tls_verify'] ?? '1') !== '0';
+        if (!empty($config['ldap_caref'])) {
+            $this->tlsCaFile = self::caFile($config['ldap_caref']) ?? $this->tlsCaFile;
+        }
         if (!empty($config['ldap_sync_create_local_users'])) {
             $this->ldapSyncCreateLocalUsers = true;
         }
+    }
+
+    /**
+     * PEM file of one CA of the trust store (written on demand, root only)
+     * @param string $caref refid of the CA
+     * @return string|null path, null when the CA does not exist
+     */
+    public static function caFile($caref)
+    {
+        foreach (\OPNsense\Core\Config::getInstance()->object()->ca ?? [] as $ca) {
+            if ((string)$ca->refid === (string)$caref && !empty((string)$ca->crt)) {
+                $pem = base64_decode((string)$ca->crt);
+                $dir = '/var/db/ldap_ca';
+                if (!is_dir($dir)) {
+                    @mkdir($dir, 0700, true);
+                }
+                $file = $dir . '/' . preg_replace('/[^A-Za-z0-9_-]/', '_', (string)$caref) . '.pem';
+                if (!is_file($file) || file_get_contents($file) !== $pem) {
+                    file_put_contents($file . '.tmp', $pem);
+                    chmod($file . '.tmp', 0600);
+                    rename($file . '.tmp', $file);
+                }
+                return $file;
+            }
+        }
+        return null;
     }
 
     /**
@@ -354,13 +395,17 @@ class LDAP extends Base implements IAuthConnector
         $this->closeLDAPHandle();
 
         // Note: All TLS options must be set before ldap_connect is called
+        $require = $this->ldapURLType != "standard" && $this->tlsVerify ? LDAP_OPT_X_TLS_HARD : LDAP_OPT_X_TLS_NEVER;
+        ldap_set_option(null, LDAP_OPT_X_TLS_REQUIRE_CERT, $require);
         if ($this->ldapURLType != "standard") {
-            ldap_set_option(null, LDAP_OPT_X_TLS_REQUIRE_CERT, LDAP_OPT_X_TLS_HARD);
-            ldap_set_option(null, LDAP_OPT_X_TLS_CACERTFILE, '/usr/local/etc/ssl/cert.pem');
-        } else {
-            ldap_set_option(null, LDAP_OPT_X_TLS_REQUIRE_CERT, LDAP_OPT_X_TLS_NEVER);
+            ldap_set_option(null, LDAP_OPT_X_TLS_CACERTFILE, $this->tlsCaFile);
         }
         $this->ldapHandle = @ldap_connect($bind_url);
+        if ($this->ldapHandle !== false && $this->ldapURLType != "standard") {
+            /* per connection as well (PHP creates a new TLS context for the handle), so servers do not share settings */
+            ldap_set_option($this->ldapHandle, LDAP_OPT_X_TLS_REQUIRE_CERT, $require);
+            ldap_set_option($this->ldapHandle, LDAP_OPT_X_TLS_CACERTFILE, $this->tlsCaFile);
+        }
 
         if ($this->useStartTLS) {
             ldap_set_option($this->ldapHandle, LDAP_OPT_PROTOCOL_VERSION, 3);

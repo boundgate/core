@@ -93,6 +93,13 @@ class System implements IService
       */
     public function checkConstraints()
     {
+        // os-policy (System: Administrators): REST API administrators never log in (SSH, console, su, sudo)
+        if (
+            class_exists('OPNsense\\PolicyAdmin\\Access') &&
+            !\OPNsense\PolicyAdmin\Access::loginAllowed($this->username)
+        ) {
+            return false;
+        }
          return true;
     }
 }

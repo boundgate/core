@@ -1,0 +1,227 @@
+<model>
+    <mount>//OPNsense/PolicyUser</mount>
+    <version>1.0.0</version>
+    <description>User &amp; Authentication: firewall users and user groups (separate from administrators, never a GUI / shell login) and the authentication settings; LDAP / RADIUS servers are the stock system authservers</description>
+    <items>
+        <users>
+            <user type="ArrayField">
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[a-zA-Z0-9._@-]{1,64}$/</Mask>
+                    <ValidationMessage>A name of up to 64 letters, digits and the characters . _ @ - is required.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A user with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <!-- local: password (hash) on this firewall; ldap / radius: remote user, the password is checked on the server -->
+                <type type="OptionField">
+                    <Required>Y</Required>
+                    <Default>local</Default>
+                    <OptionValues>
+                        <local>Local User</local>
+                        <ldap>Remote LDAP User</ldap>
+                        <radius>Remote RADIUS User</radius>
+                    </OptionValues>
+                </type>
+                <!-- remote users: name of the stock authentication server (system/authserver) -->
+                <server type="TextField">
+                    <Mask>/^[a-zA-Z0-9_+\-. ]{0,128}$/</Mask>
+                </server>
+                <!-- remote users: name on the server, empty: the same as name -->
+                <remote_name type="TextField">
+                    <Mask>/^[^\r\n,|]{0,128}$/u</Mask>
+                    <ValidationMessage>At most 128 characters, no line breaks, commas or |.</ValidationMessage>
+                </remote_name>
+                <!-- local users: password_hash() (Argon2id, like the stock user store), never sent to the GUI -->
+                <password type="TextField"/>
+                <!-- IPsec IKEv2 EAP-MSCHAPv2 (VPN > IPsec Tunnels, dial-up): NT hash of the password, stored only while the user is
+                     in a user group with vpn_eap on, set when the password is set; never sent to the GUI -->
+                <nt_hash type="TextField">
+                    <Mask>/^([0-9a-f]{32})?$/</Mask>
+                </nt_hash>
+                <otp_seed type="TextField">
+                    <Mask>/^[A-Z2-7=]{0,128}$/</Mask>
+                    <ValidationMessage>The OTP seed is not valid base32.</ValidationMessage>
+                </otp_seed>
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <!-- last valid day (YYYY-MM-DD), empty: never expires -->
+                <expires type="TextField">
+                    <Mask>/^(\d{4}-\d{2}-\d{2})?$/</Mask>
+                    <ValidationMessage>Enter a date (YYYY-MM-DD).</ValidationMessage>
+                </expires>
+                <email type="TextField">
+                    <Mask>/^([^@\s,]+@[^@\s,]+\.[^@\s,]+)?$/</Mask>
+                    <ValidationMessage>Enter a valid e-mail address.</ValidationMessage>
+                </email>
+                <comments type="TextField">
+                    <Mask>/^[^\r\n]{0,255}$/u</Mask>
+                    <ValidationMessage>At most 255 characters on one line.</ValidationMessage>
+                </comments>
+                <!-- guest accounts (Guest Management): created for a guest group, expire at expires_at (epoch) -->
+                <guest_group type="TextField">
+                    <Mask>/^([0-9a-f-]{36})?$/</Mask>
+                </guest_group>
+                <expires_at type="IntegerField">
+                    <MinimumValue>0</MinimumValue>
+                </expires_at>
+                <sponsor type="TextField">
+                    <Mask>/^[^\r\n]{0,64}$/u</Mask>
+                    <ValidationMessage>At most 64 characters.</ValidationMessage>
+                </sponsor>
+                <company type="TextField">
+                    <Mask>/^[^\r\n]{0,64}$/u</Mask>
+                    <ValidationMessage>At most 64 characters.</ValidationMessage>
+                </company>
+                <created type="IntegerField">
+                    <MinimumValue>0</MinimumValue>
+                </created>
+            </user>
+        </users>
+        <groups>
+            <group type="ArrayField">
+                <!-- referenced by name (web filter Authenticate / override groups) -->
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9._ -]{1,64}$/</Mask>
+                    <ValidationMessage>A name of up to 64 letters, digits, spaces and the characters . _ - is required.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A user group with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <type type="OptionField">
+                    <Required>Y</Required>
+                    <Default>firewall</Default>
+                    <OptionValues>
+                        <firewall>Firewall</firewall>
+                        <guest>Guest</guest>
+                    </OptionValues>
+                </type>
+                <members type="ModelRelationField">
+                    <Model>
+                        <users>
+                            <source>OPNsense.PolicyUser.PolicyUser</source>
+                            <items>users.user</items>
+                            <display>name</display>
+                        </users>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                </members>
+                <!-- remote servers, one per row: "<server>" (every user of the server) or "<server>|<group>"
+                     (members of a directory group: LDAP memberOf DN or its CN, RADIUS Class) -->
+                <remote type="TextField">
+                    <Mask>/^[^\x00-\x09\x0b-\x1f]{0,8192}$/u</Mask>
+                    <ValidationMessage>Invalid remote server entries.</ValidationMessage>
+                </remote>
+                <comments type="TextField">
+                    <Mask>/^[^\r\n]{0,255}$/u</Mask>
+                    <ValidationMessage>At most 255 characters on one line.</ValidationMessage>
+                </comments>
+                <!-- members may sign in to IPsec IKEv2 dial-up tunnels with EAP-MSCHAPv2: an NT hash of their password is
+                     stored when it is set (opt-in, see users.user.nt_hash) -->
+                <vpn_eap type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </vpn_eap>
+                <!-- guest groups: how accounts are generated -->
+                <guest_user_id type="OptionField">
+                    <Required>Y</Required>
+                    <Default>auto</Default>
+                    <OptionValues>
+                        <auto>Auto-generate</auto>
+                        <email>E-mail address</email>
+                        <specify>Specify</specify>
+                    </OptionValues>
+                </guest_user_id>
+                <guest_password type="OptionField">
+                    <Required>Y</Required>
+                    <Default>auto</Default>
+                    <OptionValues>
+                        <auto>Auto-generate</auto>
+                        <specify>Specify</specify>
+                    </OptionValues>
+                </guest_password>
+                <!-- account lifetime in minutes after creation -->
+                <guest_expire type="IntegerField">
+                    <Required>Y</Required>
+                    <Default>240</Default>
+                    <MinimumValue>5</MinimumValue>
+                    <MaximumValue>525600</MaximumValue>
+                    <ValidationMessage>Enter between 5 minutes and 365 days.</ValidationMessage>
+                </guest_expire>
+                <guest_prefix type="TextField">
+                    <Default>guest</Default>
+                    <Mask>/^[a-z0-9._-]{1,16}$/</Mask>
+                    <ValidationMessage>Up to 16 lower case letters, digits and . _ -</ValidationMessage>
+                </guest_prefix>
+                <guest_sponsor type="OptionField">
+                    <Required>Y</Required>
+                    <Default>optional</Default>
+                    <OptionValues>
+                        <disabled>Disabled</disabled>
+                        <optional>Optional</optional>
+                        <mandatory>Mandatory</mandatory>
+                    </OptionValues>
+                </guest_sponsor>
+                <guest_max type="IntegerField">
+                    <Required>Y</Required>
+                    <Default>0</Default>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>10000</MaximumValue>
+                </guest_max>
+            </group>
+        </groups>
+        <settings>
+            <!-- identities of firewall users (login prompt, later sources without their own lifetime) -->
+            <auth_timeout type="IntegerField">
+                <Required>Y</Required>
+                <Default>5</Default>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>4320</MaximumValue>
+                <ValidationMessage>Enter between 1 and 4320 minutes.</ValidationMessage>
+            </auth_timeout>
+            <timeout_type type="OptionField">
+                <Required>Y</Required>
+                <Default>idle</Default>
+                <OptionValues>
+                    <idle>Idle timeout</idle>
+                    <hard>Hard timeout</hard>
+                    <new_session>New session</new_session>
+                </OptionValues>
+            </timeout_type>
+            <!-- login prompt for unidentified users on policies with a User/group (with the policy field, later) -->
+            <prompt type="OptionField">
+                <Required>Y</Required>
+                <Default>off</Default>
+                <OptionValues>
+                    <off>Off</off>
+                    <needed>When needed</needed>
+                    <always>Always</always>
+                </OptionValues>
+            </prompt>
+            <certificate type="CertificateField">
+                <ValidationMessage>Select a certificate.</ValidationMessage>
+            </certificate>
+            <lockout_threshold type="IntegerField">
+                <Required>Y</Required>
+                <Default>5</Default>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>100</MaximumValue>
+            </lockout_threshold>
+            <lockout_duration type="IntegerField">
+                <Required>Y</Required>
+                <Default>300</Default>
+                <MinimumValue>30</MinimumValue>
+                <MaximumValue>86400</MaximumValue>
+            </lockout_duration>
+        </settings>
+    </items>
+</model>

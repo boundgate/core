@@ -32,6 +32,14 @@ class GroupController extends \OPNsense\Base\IndexController
 {
     public function indexAction()
     {
+        // os-policy: replaced by System > Administrators / Admin Profiles and User & Authentication; redirects only
+        // while the stock pages are retired (PolicyAdmin\Access::RETIRE_STOCK_ACCESS)
+        if (
+            class_exists('OPNsense\\PolicyUser\\PolicyUser') && class_exists('OPNsense\\PolicyAdmin\\Access') &&
+            \OPNsense\PolicyAdmin\Access::RETIRE_STOCK_ACCESS
+        ) {
+            return $this->response->redirect('/ui/policy_user/groups', true);
+        }
         $this->view->formDialogEditGroup = $this->getForm("dialogGroup");
         $this->view->formGridGroup = $this->getFormGrid("dialogGroup");
         $this->view->pick('OPNsense/Auth/group');

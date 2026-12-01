@@ -1,0 +1,12 @@
+<menu>
+    <!--
+        System > Certificates (reference firewall: System > Certificates), the last group of System. One page for
+        the whole trust store: CAs, certificates, signing requests, CRLs, trust settings and Let's Encrypt. The stock
+        System > Trust section is removed from the menu (PolicyUi/Menu/Menu.xml), its pages redirect here.
+    -->
+    <System>
+        <Certificates order="40" VisibleName="Certificates" url="/ui/policy_cert" cssClass="fa fa-certificate fa-fw">
+            <Hash url="/ui/policy_cert#*" visibility="hidden"/>
+        </Certificates>
+    </System>
+</menu>

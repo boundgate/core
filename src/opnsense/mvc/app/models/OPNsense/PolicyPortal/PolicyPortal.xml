@@ -1,0 +1,122 @@
+<model>
+    <mount>//OPNsense/PolicyPortal</mount>
+    <version>1.0.0</version>
+    <description>Captive portal per interface (Network > Interfaces, Security mode), applied through the stock captive portal</description>
+    <items>
+        <portals>
+            <portal type="ArrayField">
+                <ifkey type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[a-z0-9_]{1,32}$/i</Mask>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>Only one entry per interface is allowed.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </ifkey>
+                <!-- reference "Security mode: Captive Portal" -->
+                <enabled type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <!-- reference "Authentication portal": local page of the firewall or an external web server -->
+                <auth_portal type="OptionField">
+                    <Required>Y</Required>
+                    <Default>local</Default>
+                    <OptionValues>
+                        <local>Local</local>
+                        <external>External</external>
+                    </OptionValues>
+                </auth_portal>
+                <external_url type="UrlField">
+                    <ValidationMessage>Enter a URL like https://portal.example.com/login.</ValidationMessage>
+                </external_url>
+                <!-- reference "User access": Restricted to Groups / Allow all -->
+                <user_access type="OptionField">
+                    <Required>Y</Required>
+                    <Default>all</Default>
+                    <OptionValues>
+                        <groups>Restricted to Groups</groups>
+                        <all>Allow all</all>
+                    </OptionValues>
+                </user_access>
+                <!-- user group names, one per line (checked by the controller) -->
+                <groups type="TextField">
+                    <Mask>/^[^\r&lt;&gt;"']{0,4096}$/u</Mask>
+                </groups>
+                <!-- reference "Redirect after Captive Portal" -->
+                <redirect type="OptionField">
+                    <Required>Y</Required>
+                    <Default>original</Default>
+                    <OptionValues>
+                        <original>Original Request</original>
+                        <specific>Specific URL</specific>
+                    </OptionValues>
+                </redirect>
+                <redirect_url type="UrlField">
+                    <ValidationMessage>Enter a URL like https://www.example.com/.</ValidationMessage>
+                </redirect_url>
+                <!-- reference "Network Exemptions": JSON list [{source: [], destination: [], services: []}] -->
+                <exemptions type="TextField">
+                    <Mask>/^[^\r\n]{0,16384}$/u</Mask>
+                </exemptions>
+                <timeout_mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>settings</Default>
+                    <OptionValues>
+                        <settings>Authentication settings</settings>
+                        <specify>Specify</specify>
+                    </OptionValues>
+                </timeout_mode>
+                <idle_timeout type="IntegerField">
+                    <Required>Y</Required>
+                    <Default>0</Default>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>10080</MaximumValue>
+                    <ValidationMessage>Enter between 0 (none) and 10080 minutes.</ValidationMessage>
+                </idle_timeout>
+                <hard_timeout type="IntegerField">
+                    <Required>Y</Required>
+                    <Default>0</Default>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>10080</MaximumValue>
+                    <ValidationMessage>Enter between 0 (none) and 10080 minutes.</ValidationMessage>
+                </hard_timeout>
+                <concurrent type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </concurrent>
+                <!-- login page (local portal) -->
+                <title type="TextField">
+                    <Mask>/^[^\r\n&lt;&gt;]{0,80}$/u</Mask>
+                    <ValidationMessage>Up to 80 characters, no angle brackets.</ValidationMessage>
+                </title>
+                <message type="TextField">
+                    <Mask>/^[^&lt;&gt;]{0,4000}$/u</Mask>
+                    <ValidationMessage>Up to 4000 characters of plain text (no HTML).</ValidationMessage>
+                </message>
+                <disclaimer type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </disclaimer>
+                <!-- login page over HTTPS (port 8000 + zone; HTTP redirects to it), certificate: empty = the GUI certificate -->
+                <https type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </https>
+                <certificate type="CertificateField">
+                    <ValidationMessage>Choose a certificate.</ValidationMessage>
+                </certificate>
+                <!-- host name in the portal links (must be in the certificate and resolve to the interface address) -->
+                <hostname type="HostnameField">
+                    <IpAllowed>N</IpAllowed>
+                    <ValidationMessage>Enter a host name like portal.example.com.</ValidationMessage>
+                </hostname>
+                <!-- managed stock objects (OPNsense/captiveportal zone and template uuids) -->
+                <zone type="TextField"/>
+                <template type="TextField"/>
+            </portal>
+        </portals>
+    </items>
+</model>

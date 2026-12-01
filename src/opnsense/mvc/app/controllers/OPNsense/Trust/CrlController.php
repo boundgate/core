@@ -32,6 +32,10 @@ class CrlController extends \OPNsense\Base\IndexController
 {
     public function indexAction()
     {
+        // os-policy: merged into System > Certificates (PolicyCert), which uses the same records and API
+        if (class_exists('OPNsense\\PolicyCert\\TrustStore')) {
+            return $this->response->redirect('/ui/policy_cert#crl', true);
+        }
         $this->view->formDialogCrl = $this->getForm("dialogCrl");
         $this->view->pick('OPNsense/Trust/crl');
     }

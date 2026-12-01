@@ -1,0 +1,56 @@
+<model>
+    <mount>//OPNsense/PolicyCert</mount>
+    <version>1.0.0</version>
+    <description>ACME (Let's Encrypt) settings (System > Settings, section ACME / Let's Encrypt) for System > Certificates; the certificates, accounts and validations live in the os-acme-client model</description>
+    <items>
+        <acme>
+            <!-- interfaces that answer the HTTP-01 challenge (port 80 redirected to the challenge responder while a validation runs) -->
+            <interfaces type="InterfaceField">
+                <Multiple>Y</Multiple>
+                <Default>wan</Default>
+                <Required>N</Required>
+                <Filters>
+                    <if>/^(?!lo0$).*/</if>
+                    <type>/(?s)^((?!group).)*$/</type>
+                </Filters>
+            </interfaces>
+            <email type="EmailField">
+                <Required>N</Required>
+                <ValidationMessage>Enter a valid email address.</ValidationMessage>
+            </email>
+            <ca type="OptionField">
+                <Default>letsencrypt</Default>
+                <Required>Y</Required>
+                <OptionValues>
+                    <letsencrypt>Let's Encrypt</letsencrypt>
+                    <letsencrypt_test>Let's Encrypt staging (test certificates)</letsencrypt_test>
+                </OptionValues>
+            </ca>
+            <!-- renewal window: renew this many days before the certificate expires -->
+            <renew_days type="IntegerField">
+                <Default>30</Default>
+                <Required>Y</Required>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>60</MaximumValue>
+                <ValidationMessage>Enter a number of days between 1 and 60.</ValidationMessage>
+            </renew_days>
+            <!-- key type preselected for new Let's Encrypt certificates (os-acme-client keyLength values) -->
+            <key_type type="OptionField">
+                <Default>key_ec256</Default>
+                <Required>Y</Required>
+                <OptionValues>
+                    <key_ec256>ECDSA P-256</key_ec256>
+                    <key_ec384>ECDSA P-384</key_ec384>
+                    <key_2048>RSA 2048</key_2048>
+                    <key_3072>RSA 3072</key_3072>
+                    <key_4096>RSA 4096</key_4096>
+                </OptionValues>
+            </key_type>
+            <!-- ACME certificate (os-acme-client uuid) the web GUI switches to once it is issued -->
+            <gui_cert type="TextField">
+                <Required>N</Required>
+                <Mask>/^[0-9a-f-]{36}$/</Mask>
+            </gui_cert>
+        </acme>
+    </items>
+</model>

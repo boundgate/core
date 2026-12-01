@@ -63,6 +63,13 @@ class WebGui implements IService
         } else {
             $result[] = 'Local Database';
         }
+        // os-policy (System: Administrators): remote administrators after the configured servers (local first)
+        if (class_exists('OPNsense\\PolicyAdmin\\Access')) {
+            $remote = \OPNsense\PolicyAdmin\Access::remoteLoginServer();
+            if ($remote !== null && !in_array($remote, $result, true)) {
+                $result[] = $remote;
+            }
+        }
         return $result;
     }
 
@@ -95,6 +102,16 @@ class WebGui implements IService
             if (!empty($installer)) {
                 return !$installer->scope->isEqual('system');
             }
+        }
+
+        // os-policy (System: Administrators): trusted hosts of the administrator, no REST API administrators
+        if (
+            class_exists('OPNsense\\PolicyAdmin\\Access') && (
+                !\OPNsense\PolicyAdmin\Access::addressAllowed($user, $_SERVER['REMOTE_ADDR'] ?? null) ||
+                !\OPNsense\PolicyAdmin\Access::loginAllowed($user)
+            )
+        ) {
+            return false;
         }
 
         // no constraints

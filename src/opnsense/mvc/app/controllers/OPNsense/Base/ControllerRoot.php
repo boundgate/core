@@ -164,6 +164,22 @@ class ControllerRoot extends Controller
             $this->response->redirect($redirect_uri, true);
             $this->setLang();
             return false;
+        } elseif (
+            class_exists('OPNsense\\PolicyAdmin\\Sessions') &&
+            !\OPNsense\PolicyAdmin\Sessions::userActive($this->session->get("Username"))
+        ) {
+            // os-policy (System: Administrators): the account was deleted, disabled or expired after the login
+            $this->getLogger('audit')->notice(sprintf(
+                "session ended, account deleted, disabled or expired (%s @ %s)",
+                $this->session->get("Username"),
+                $_SERVER['REMOTE_ADDR']
+            ));
+            $this->session->remove("Username");
+            $this->session->remove("last_access");
+            \OPNsense\PolicyAdmin\Sessions::destroyCurrent();
+            $this->response->redirect($redirect_uri, true);
+            $this->setLang();
+            return false;
         }
 
         $this->setLang();

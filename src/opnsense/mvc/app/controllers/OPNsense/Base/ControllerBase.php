@@ -474,6 +474,12 @@ class ControllerBase extends ControllerRoot
         // append ACL object to view
         $this->view->acl = new \OPNsense\Core\ACL();
 
+        // os-policy (System: Administrators): read only flag of this page for the layout (window.OSPolicyAccess)
+        $this->view->ospAccess = class_exists('OPNsense\\PolicyAdmin\\Access') ? json_encode(
+            \OPNsense\PolicyAdmin\Access::pageFlags($this->logged_in_user, $rewrite_uri),
+            JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+        ) : 'null';
+
         // Javascript includes
         $this->view->javascript_files = $this->templateJSIncludes();
         $this->view->css_files = $this->templateCSSIncludes();

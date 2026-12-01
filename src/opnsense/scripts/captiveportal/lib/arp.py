@@ -83,6 +83,34 @@ class ARP(object):
             if not ip in self._table:
                 self._table[ip] = entry
 
+        self.merge_live()
+
+    def merge_live(self):
+        """ os-policy: add the live ARP / NDP entries (addresses the firewall talks to right now, e.g. a client's new IPv6
+            address that host discovery has not reported yet), so roaming covers every address of a device at once
+        """
+        for cmd in (['/usr/sbin/arp', '-an'], ['/usr/sbin/ndp', '-an']):
+            try:
+                out = subprocess.run(cmd, capture_output=True, text=True, timeout=10).stdout
+            except (OSError, subprocess.SubprocessError):
+                continue
+            for line in out.splitlines():
+                parts = line.split()
+                if cmd[0].endswith('/arp'):
+                    # ? (192.0.2.131) at 02:00:00:00:00:10 on vtnet0 expires in ... [ethernet]
+                    if len(parts) < 6 or parts[2] != 'at' or ':' not in parts[3]:
+                        continue
+                    ip, mac, intf = parts[1].strip('()'), parts[3], parts[5]
+                else:
+                    # 2001:db8:...::12fd  02:00:00:00:00:10 vtnet0 23h59m56s S
+                    if len(parts) < 3 or parts[0] == 'Neighbor' or parts[1].count(':') != 5:
+                        continue
+                    ip, mac, intf = parts[0].split('%')[0], parts[1], parts[2]
+                    if ip.lower().startswith('fe80:'):
+                        continue
+                if ip not in self._table:
+                    self._table[ip] = {'intf': intf, 'mac': mac.lower()}
+
     def get_by_ipaddress(self, address):
         return self._table.get(address, None)
 

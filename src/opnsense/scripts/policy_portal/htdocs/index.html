@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Sign in</title>
+    <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+    <header class="cp-head"><span class="cp-mark" aria-hidden="true"></span><span id="cp-title">Network access</span></header>
+    <main class="cp-main">
+        <section class="cp-card" id="cp-card">
+            <h1 id="cp-heading">Sign in</h1>
+            <div class="cp-message" id="cp-message" hidden></div>
+            <form id="cp-login" hidden autocomplete="off" novalidate>
+                <label for="cp-user">Username</label>
+                <input type="text" id="cp-user" name="user" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+                <label for="cp-pass">Password</label>
+                <input type="password" id="cp-pass" name="password" autocomplete="current-password" required>
+                <label class="cp-accept" id="cp-accept-row" hidden><input type="checkbox" id="cp-accept"> <span>I accept the terms above</span></label>
+                <button type="submit" id="cp-submit">Sign in</button>
+            </form>
+            <div id="cp-signedin" hidden>
+                <p>You are signed in<span id="cp-who"></span>.</p>
+                <button type="button" id="cp-continue" class="cp-secondary" hidden>Continue</button>
+                <button type="button" id="cp-logout" class="cp-secondary">Sign out</button>
+            </div>
+            <div class="cp-alert" id="cp-alert" role="alert" hidden></div>
+        </section>
+    </main>
+    <script src="portal.js"></script>
+</body>
+</html>

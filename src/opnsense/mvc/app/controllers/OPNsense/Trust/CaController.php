@@ -39,6 +39,10 @@ class CaController extends \OPNsense\Base\IndexController
 
     public function indexAction()
     {
+        // os-policy: merged into System > Certificates (PolicyCert), which uses the same records and API
+        if (class_exists('OPNsense\\PolicyCert\\TrustStore')) {
+            return $this->response->redirect('/ui/policy_cert', true);
+        }
         $this->view->formDialogEditCa = $this->getForm('dialogCa');
         $this->view->formGridCa = $this->getFormGrid('dialogCa');
         $this->view->pick('OPNsense/Trust/ca');

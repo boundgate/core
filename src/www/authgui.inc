@@ -235,9 +235,18 @@ function session_auth()
         }
     }
 
+    /* os-policy (System: Administrators): the account was deleted, disabled or expired after the login */
+    $ospEnded = !isset($_GET['logout']) && class_exists('OPNsense\\PolicyAdmin\\Sessions') &&
+        !\OPNsense\PolicyAdmin\Sessions::userActive($_SESSION['Username']);
+    if ($ospEnded) {
+        $_GET['logout'] = true;
+    }
+
     /* user hit the logout button */
     if (isset($_GET['logout'])) {
-        if (isset($_SESSION['Logout'])) {
+        if ($ospEnded) {
+            auth_log(sprintf("Session ended for user '%s' from: %s (account deleted, disabled or expired)", $_SESSION['Username'], $_SERVER['REMOTE_ADDR']), LOG_NOTICE);
+        } elseif (isset($_SESSION['Logout'])) {
             auth_log(sprintf("Session timed out for user '%s' from: %s", $_SESSION['Username'], $_SERVER['REMOTE_ADDR']), LOG_NOTICE);
         } else {
             auth_log(sprintf("User logged out for user '%s' from: %s", $_SESSION['Username'], $_SERVER['REMOTE_ADDR']), LOG_NOTICE);

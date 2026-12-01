@@ -1,0 +1,26 @@
+<acl>
+    <!-- System area of the admin profiles: other administrators may view, only super_admin changes (API check) -->
+    <page-policyadmin-admins>
+        <name>System: Administrators</name>
+        <patterns>
+            <pattern>ui/policy_admin/admins</pattern>
+            <pattern>ui/policy_admin/admins/*</pattern>
+            <pattern>api/policy_admin/admins/*</pattern>
+        </patterns>
+    </page-policyadmin-admins>
+    <page-policyadmin-profiles>
+        <name>System: Admin Profiles</name>
+        <patterns>
+            <pattern>ui/policy_admin/profiles</pattern>
+            <pattern>ui/policy_admin/profiles/*</pattern>
+            <pattern>api/policy_admin/profiles/*</pattern>
+        </patterns>
+    </page-policyadmin-profiles>
+    <!-- every administrator (Areas::ALWAYS): own access for the header menus -->
+    <page-policyadmin-self>
+        <name>System: Administrators: own access (header menus)</name>
+        <patterns>
+            <pattern>api/policy_admin/self/*</pattern>
+        </patterns>
+    </page-policyadmin-self>
+</acl>

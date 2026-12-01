@@ -344,6 +344,13 @@ class AccessController extends ApiControllerBase
                                 );
                             }
                         }
+                        // os-policy: firewall users (identity store, user / group policies, Firewall User Monitor)
+                        if (
+                            $CPsession != null && array_key_exists('sessionId', $CPsession) && $authServer != null &&
+                            method_exists($authServer, 'sessionStarted')
+                        ) {
+                            $authServer->sessionStarted((string)$cpZone->zoneid, $CPsession['sessionId']);
+                        }
                         if ($CPsession != null) {
                             // only return session if configd return a valid json response, otherwise fallback to
                             // returning "UNKNOWN"

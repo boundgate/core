@@ -1,0 +1,13 @@
+<acl>
+    <page-policy-cert>
+        <name>System: Certificates (CAs, certificates, signing requests, CRLs, trust settings and Let's Encrypt)</name>
+        <patterns>
+            <pattern>ui/policy_cert/*</pattern>
+            <pattern>api/policy_cert/*</pattern>
+            <!-- the page creates, imports, signs and exports through the stock trust store API; the stock
+                 System > Trust pages redirect to this page -->
+            <pattern>ui/trust/*</pattern>
+            <pattern>api/trust/*</pattern>
+        </patterns>
+    </page-policy-cert>
+</acl>

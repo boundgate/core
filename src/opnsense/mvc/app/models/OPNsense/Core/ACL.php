@@ -265,6 +265,21 @@ class ACL
     }
 
     /**
+     * os-policy (System: Administrators): an administrator restricted to trusted hosts has no privileges
+     * from other addresses (existing sessions, API keys); without the plugin every address is trusted
+     * @param string $username user name
+     * @param string|null $remote_addr client address
+     * @return bool
+     */
+    private function trustedHost($username, $remote_addr)
+    {
+        if (empty($remote_addr) || !class_exists('OPNsense\\PolicyAdmin\\Access')) {
+            return true;
+        }
+        return \OPNsense\PolicyAdmin\Access::addressAllowed($username, $remote_addr);
+    }
+
+    /**
      * return a list of locations for a user combined with source networks
      * @param string $username user name
      */
@@ -294,7 +309,7 @@ class ACL
     {
         /* address of the connecting client */
         $remote_addr = !empty($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : null;
-        if (array_key_exists($username, $this->userDatabase)) {
+        if (array_key_exists($username, $this->userDatabase) && $this->trustedHost($username, $remote_addr)) {
             // fetch masks from user privs
             foreach ($this->userDatabase[$username]["priv"] as $privset) {
                 foreach ($privset as $urlmask) {
@@ -361,7 +376,7 @@ class ACL
     public function hasPrivilege($username, $reqpriv)
     {
         $remote_addr = !empty($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : null;
-        if (isset($this->userDatabase[$username])) {
+        if (isset($this->userDatabase[$username]) && $this->trustedHost($username, $remote_addr)) {
             if (isset($this->userDatabase[$username]['priv'][$reqpriv])) {
                 return true;
             }
@@ -465,6 +480,13 @@ class ACL
             // default behaviour, find first accessible location from configured privileges, but prefer /
             if ($this->isPageAccessible($username, '/')) {
                 return "index.php";
+            }
+            // os-policy (System: Administrators): first reachable page in menu order (Dashboard first)
+            if (class_exists('OPNsense\\PolicyAdmin\\Access')) {
+                $page = \OPNsense\PolicyAdmin\Access::landingPage($username, $this);
+                if ($page !== null) {
+                    return $page;
+                }
             }
             foreach ($this->urlMasks($username) as $pattern) {
                 if (str_starts_with($pattern, 'api') || $pattern == '*') {

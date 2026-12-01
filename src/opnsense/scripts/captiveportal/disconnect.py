@@ -32,6 +32,7 @@ import argparse
 import ujson
 from lib.db import DB
 from lib.pf import PF
+from lib.ipfw import IPFW
 
 parser = argparse.ArgumentParser()
 parser.add_argument('session', help='session id to delete', type=str)
@@ -39,10 +40,19 @@ parser.add_argument('reason', help='optional disconnect reason', type=str)
 args = parser.parse_args()
 
 response = {'terminateCause': 'UNKNOWN'}
-client_session_info = DB().del_client(None, args.session, args.reason)
+db = DB()
+# os-policy: every address of the session (primary + roaming IPv6) leaves the zone at once, not only the primary
+row = db._connection.execute(
+    'SELECT zoneid FROM cp_clients WHERE sessionid = ? AND deleted = 0', (args.session,)
+).fetchone()
+session_ips = db.list_session_ips(row[0], args.session) if row is not None else set()
+client_session_info = db.del_client(None, args.session, args.reason)
 if client_session_info is not None:
     if client_session_info['ip_address']:
-        PF.remove_from_table(client_session_info['zoneid'], client_session_info['ip_address'])
+        session_ips.add(client_session_info['ip_address'])
+    for address in session_ips:
+        PF.remove_from_table(client_session_info['zoneid'], address)
+        IPFW.del_accounting(client_session_info['zoneid'], address)
     client_session_info['terminateCause'] = args.reason
     response = client_session_info
 

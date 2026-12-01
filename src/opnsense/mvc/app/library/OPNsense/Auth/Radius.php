@@ -640,7 +640,10 @@ class Radius extends Base implements IAuthConnector
                                 case RADIUS_CLASS:
                                     if (!$this->syncMemberOf) {
                                         break;
-                                    } elseif (!empty($this->lastAuthProperties['class'])) {
+                                    }
+                                    /* every value on its own: binary values (e.g. the session Class of NPS) may contain newlines */
+                                    $this->lastAuthProperties['class_values'][] = $resa['data'];
+                                    if (!empty($this->lastAuthProperties['class'])) {
                                         $this->lastAuthProperties['class'] .= "\n" . $resa['data'];
                                     } else {
                                         $this->lastAuthProperties['class'] = $resa['data'];

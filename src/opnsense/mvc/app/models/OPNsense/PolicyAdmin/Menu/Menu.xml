@@ -1,0 +1,11 @@
+<menu>
+    <!-- reference firewall: System > Administrators, Admin Profiles, Firmware & Registration, Settings (first group) -->
+    <System>
+        <Administrators order="2" VisibleName="Administrators" url="/ui/policy_admin/admins" cssClass="fa fa-user-secret fa-fw">
+            <Hash url="/ui/policy_admin/admins#*" visibility="hidden"/>
+        </Administrators>
+        <AdminProfiles order="3" VisibleName="Admin Profiles" url="/ui/policy_admin/profiles" cssClass="fa fa-id-card-o fa-fw">
+            <Hash url="/ui/policy_admin/profiles#*" visibility="hidden"/>
+        </AdminProfiles>
+    </System>
+</menu>

@@ -1,0 +1,163 @@
+<model>
+    <mount>//OPNsense/PolicyUserLogon</mount>
+    <version>1.0.0</version>
+    <description>User &amp; Authentication > LDAP Servers (Windows Active Directory): logged-on user detection, the logon events of the domain controllers (read over WinRM, nothing installed on Windows) map users to their addresses</description>
+    <items>
+        <!-- one entry per LDAP server (stock authserver, by refid) with detection settings; the LDAP server also
+             resolves the groups of the detected users -->
+        <sources>
+            <source type="ArrayField">
+                <!-- refid of the LDAP server (system/authserver) -->
+                <server type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[0-9a-zA-Z]{1,32}$/</Mask>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>This LDAP server has detection settings already.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </server>
+                <enabled type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <!-- domain controllers read (one host name per line), empty: the host of the LDAP server -->
+                <dcs type="TextField">
+                    <Mask>/^[a-zA-Z0-9.:_\n-]{0,4096}$/</Mask>
+                    <ValidationMessage>Enter host names or addresses of domain controllers, one per row.</ValidationMessage>
+                </dcs>
+                <!-- bind: the LDAP server's bind account; separate: username / password below -->
+                <credentials type="OptionField">
+                    <Required>Y</Required>
+                    <Default>separate</Default>
+                    <OptionValues>
+                        <bind>Use the bind account</bind>
+                        <separate>Separate account</separate>
+                    </OptionValues>
+                </credentials>
+                <!-- DOMAIN\account or account@domain -->
+                <username type="TextField">
+                    <Mask>/^[^\r\n,:"]{0,256}$/u</Mask>
+                    <ValidationMessage>Enter the account (DOMAIN\name or name@domain).</ValidationMessage>
+                </username>
+                <!-- never sent to the GUI -->
+                <password type="TextField"/>
+                <!-- WinRM authentication: kerberos (ticket of the account from the domain controllers, mutual
+                     authentication, domain controllers by FQDN) or ntlm. Existing settings stay on ntlm. -->
+                <auth type="OptionField">
+                    <Required>Y</Required>
+                    <Default>ntlm</Default>
+                    <OptionValues>
+                        <kerberos>Kerberos</kerberos>
+                        <ntlm>NTLM</ntlm>
+                    </OptionValues>
+                </auth>
+                <!-- Kerberos: use NTLM when no Kerberos logon is possible (no ticket, no service principal) -->
+                <ntlm_fallback type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </ntlm_fallback>
+                <!-- WinRM transport: https (5986, certificate verified) or http (5985, NTLM or Kerberos message
+                     encryption; only Kerberos authenticates the domain controller there) -->
+                <protocol type="OptionField">
+                    <Required>Y</Required>
+                    <Default>https</Default>
+                    <OptionValues>
+                        <https>HTTPS</https>
+                        <http>HTTP</http>
+                    </OptionValues>
+                </protocol>
+                <!-- WinRM port, empty: 5986 (HTTPS) / 5985 (HTTP) -->
+                <port type="IntegerField">
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>65535</MaximumValue>
+                    <ValidationMessage>Enter a port between 1 and 65535, or leave it empty.</ValidationMessage>
+                </port>
+                <!-- WinRM over HTTPS: verify the certificate of the domain controllers -->
+                <verify type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </verify>
+                <!-- refid of a CA of System > Trust, empty: the CA of the LDAP connection, else the system trust store -->
+                <caref type="TextField">
+                    <Mask>/^[0-9a-zA-Z]{0,32}$/</Mask>
+                </caref>
+                <!-- seconds between two reads of a domain controller's Security log (reference: polling frequency 10 s) -->
+                <poll_interval type="IntegerField">
+                    <Default>10</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>5</MinimumValue>
+                    <MaximumValue>300</MaximumValue>
+                    <ValidationMessage>Enter between 5 and 300 seconds.</ValidationMessage>
+                </poll_interval>
+                <!-- minutes a mapping stays without new logon activity of the user on that address (reference: 480) -->
+                <idle_timeout type="IntegerField">
+                    <Default>480</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>5</MinimumValue>
+                    <MaximumValue>2880</MaximumValue>
+                    <ValidationMessage>Enter between 5 and 2880 minutes.</ValidationMessage>
+                </idle_timeout>
+                <!-- hours of events read when a domain controller is read for the first time (reference: logon history 8 h) -->
+                <logon_history type="IntegerField">
+                    <Default>8</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>48</MaximumValue>
+                    <ValidationMessage>Enter between 0 and 48 hours.</ValidationMessage>
+                </logon_history>
+                <!-- account names never mapped: one regular expression per line (case insensitive, full match) -->
+                <ignore_users type="TextField">
+                    <Default>.*\$
+ANONYMOUS LOGON
+(SYSTEM|LOCAL SERVICE|NETWORK SERVICE)
+(DWM|UMFD)-\d+
+svc-.*
+krbtgt</Default>
+                    <Mask>/^[^\r]{0,4096}$/u</Mask>
+                    <ValidationMessage>At most 4096 characters.</ValidationMessage>
+                </ignore_users>
+                <!-- source addresses never mapped (one network per line), besides the firewall's own addresses -->
+                <ignore_addresses type="TextField">
+                    <Mask>/^[0-9a-fA-F:.\/\n]{0,4096}$/</Mask>
+                    <ValidationMessage>Enter networks or addresses, one per row.</ValidationMessage>
+                </ignore_addresses>
+                <!-- multi-user hosts (terminal servers): networks or address object names, one per line; never
+                     mapped to one user, recorded as "(multiple users)" -->
+                <multiuser_hosts type="TextField">
+                    <Mask>/^[a-zA-Z0-9_.:\/\n]{0,4096}$/</Mask>
+                    <ValidationMessage>Enter networks or address objects, one per row.</ValidationMessage>
+                </multiuser_hosts>
+                <!-- member servers whose own Security log is read (interactive sessions: RDP / console), one host
+                     name, address or address object per line -->
+                <member_servers type="TextField">
+                    <Mask>/^[a-zA-Z0-9.:_\n-]{0,4096}$/</Mask>
+                    <ValidationMessage>Enter host names, addresses or address objects, one per row.</ValidationMessage>
+                </member_servers>
+                <!-- workstation check: ask the host of a mapped client address who is signed in there (its own
+                     Security log over WinRM) before the mapping is used, and every check_interval minutes -->
+                <workstation_check type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </workstation_check>
+                <check_interval type="IntegerField">
+                    <Default>5</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>120</MaximumValue>
+                    <ValidationMessage>Enter between 1 and 120 minutes.</ValidationMessage>
+                </check_interval>
+                <!-- mappings whose host could not be asked (no WinRM, no rights): keep (marked unverified) or drop -->
+                <unverified type="OptionField">
+                    <Required>Y</Required>
+                    <Default>keep</Default>
+                    <OptionValues>
+                        <keep>Keep (marked unverified)</keep>
+                        <drop>Drop</drop>
+                    </OptionValues>
+                </unverified>
+            </source>
+        </sources>
+    </items>
+</model>

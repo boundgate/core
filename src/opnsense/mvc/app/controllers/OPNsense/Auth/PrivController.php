@@ -32,6 +32,14 @@ class PrivController extends \OPNsense\Base\IndexController
 {
     public function indexAction()
     {
+        // os-policy: replaced by System > Administrators / Admin Profiles and User & Authentication; redirects only
+        // while the stock pages are retired (PolicyAdmin\Access::RETIRE_STOCK_ACCESS)
+        if (
+            class_exists('OPNsense\\PolicyUser\\PolicyUser') && class_exists('OPNsense\\PolicyAdmin\\Access') &&
+            \OPNsense\PolicyAdmin\Access::RETIRE_STOCK_ACCESS
+        ) {
+            return $this->response->redirect('/ui/policy_admin/profiles', true);
+        }
         $this->view->formDialogEditPriv = $this->getForm("dialogPriv");
         $this->view->formGridPriv = $this->getFormGrid("dialogPriv");
         $this->view->pick('OPNsense/Auth/priv');

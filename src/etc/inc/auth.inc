@@ -356,7 +356,10 @@ function local_user_set(&$user, $userattrs = null)
         $user_home = '/root'; /* share a home between all UID 0 accounts */
     } else {
         $is_admin = userIsAdmin($user['name']);
-        $user_shell = $is_admin && !empty($user['shell']) ? $user['shell'] : '/usr/sbin/nologin';
+        /* os-policy (System: Administrators): admin profiles that permit the shell, without wheel */
+        $may_shell = $is_admin || (class_exists('OPNsense\\PolicyAdmin\\Access') &&
+            \OPNsense\PolicyAdmin\Access::shellAllowed($user['name']));
+        $user_shell = $may_shell && !empty($user['shell']) ? $user['shell'] : '/usr/sbin/nologin';
         $user_group = $is_admin ? 'wheel' : 'nobody';
         $user_home = "/home/{$user_name}";
     }

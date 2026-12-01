@@ -1,0 +1,53 @@
+<acl>
+    <!-- User & Authentication area of the admin profiles (menu pages under UserAuth) -->
+    <page-policyuser-users>
+        <name>User &amp; Authentication: User Definition</name>
+        <patterns>
+            <pattern>ui/policy_user/users</pattern>
+            <pattern>ui/policy_user/users/*</pattern>
+            <pattern>api/policy_user/users/*</pattern>
+        </patterns>
+    </page-policyuser-users>
+    <page-policyuser-groups>
+        <name>User &amp; Authentication: User Groups</name>
+        <patterns>
+            <pattern>ui/policy_user/groups</pattern>
+            <pattern>ui/policy_user/groups/*</pattern>
+            <pattern>api/policy_user/groups/*</pattern>
+        </patterns>
+    </page-policyuser-groups>
+    <page-policyuser-guests>
+        <name>User &amp; Authentication: Guest Management</name>
+        <patterns>
+            <pattern>ui/policy_user/guests</pattern>
+            <pattern>ui/policy_user/guests/*</pattern>
+            <pattern>api/policy_user/guests/*</pattern>
+        </patterns>
+    </page-policyuser-guests>
+    <page-policyuser-servers>
+        <name>User &amp; Authentication: LDAP / RADIUS Servers</name>
+        <patterns>
+            <pattern>ui/policy_user/ldap</pattern>
+            <pattern>ui/policy_user/ldap/*</pattern>
+            <pattern>ui/policy_user/radius</pattern>
+            <pattern>ui/policy_user/radius/*</pattern>
+            <pattern>api/policy_user/servers/*</pattern>
+        </patterns>
+    </page-policyuser-servers>
+    <page-policyuser-settings>
+        <name>User &amp; Authentication: Authentication Settings</name>
+        <patterns>
+            <pattern>ui/policy_user/settings</pattern>
+            <pattern>ui/policy_user/settings/*</pattern>
+            <pattern>api/policy_user/settings/*</pattern>
+        </patterns>
+    </page-policyuser-settings>
+    <page-policyuser-monitor>
+        <name>User &amp; Authentication: Firewall User Monitor</name>
+        <patterns>
+            <pattern>ui/policy_user/monitor</pattern>
+            <pattern>ui/policy_user/monitor/*</pattern>
+            <pattern>api/policy_user/monitor/*</pattern>
+        </patterns>
+    </page-policyuser-monitor>
+</acl>

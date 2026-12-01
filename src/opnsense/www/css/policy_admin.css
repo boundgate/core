@@ -1,0 +1,163 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved. (BSD 2-clause, see the other ospolicy files)
+ *
+ * System > Administrators and Admin Profiles
+ */
+
+.adm-access {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.adm-chip {
+    display: inline-block;
+    padding: 0 6px;
+    border: 1px solid #c9d3dd;
+    border-radius: 3px;
+    font-size: 12px;
+    line-height: 18px;
+    background: #f4f7fa;
+}
+
+.adm-you {
+    margin-left: 4px;
+    font-size: 12px;
+}
+
+.adm-otp-row {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+}
+
+.adm-qr:empty {
+    display: none;
+}
+
+.adm-qr {
+    padding: 6px;
+    background: #fff;
+    border: 1px solid #dde3ea;
+}
+
+.adm-seed {
+    display: inline-block;
+    margin: 4px 0 8px;
+    word-break: break-all;
+}
+
+.adm-note {
+    margin-bottom: 8px;
+    padding: 6px 10px;
+}
+
+.prof-level--none { color: #8a96a3; }
+.prof-level--read { color: #31708f; }
+.prof-level--rw { color: #3c763d; }
+
+.prof-summary {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+}
+
+.prof-setall {
+    display: inline-flex;
+    gap: 6px;
+}
+
+/* REST API administrators: create menu caret, key list, key dialog */
+.ospl-create .adm-caret {
+    margin-left: 6px;
+}
+
+.adm-keys-table {
+    width: auto;
+    margin-bottom: 8px;
+}
+
+.adm-keys-table td,
+.adm-keys-table th {
+    vertical-align: middle !important;
+    white-space: nowrap;
+}
+
+.adm-keys-actions {
+    white-space: nowrap;
+    text-align: right;
+}
+
+.adm-keys-actions .btn + .btn {
+    margin-left: 4px;
+}
+
+.adm-key-row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    margin-bottom: 8px;
+}
+
+.adm-key-label {
+    flex: 0 0 80px;
+    padding-top: 5px;
+    font-weight: 600;
+}
+
+.adm-key-value {
+    flex: 1 1 auto;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    min-width: 0;
+}
+
+.adm-key-code {
+    flex: 1 1 auto;
+    display: block;
+    padding: 5px 8px;
+    word-break: break-all;
+    white-space: pre-wrap;
+    user-select: all;
+    color: #263340;
+    background: #f4f7fa;
+    border: 1px solid #dde3ea;
+}
+
+.adm-key-curl {
+    font-size: 12px;
+}
+
+.adm-key-sub {
+    margin: 12px 0 6px;
+    color: #5c6b7a;
+}
+
+.adm-copy {
+    flex: 0 0 auto;
+}
+
+.adm-copy-area {
+    position: fixed;
+    left: -9999px;
+    top: 0;
+}
+
+/* stock users / groups differ from the administrators (Sync::drift) */
+.adm-drift {
+    margin: 0 0 10px;
+    padding: 8px 12px;
+}
+
+.adm-drift-list {
+    margin: 4px 0 4px 18px;
+    padding: 0;
+}
+
+.adm-drift-help {
+    color: #6b5a2a;
+    margin-bottom: 6px;
+}

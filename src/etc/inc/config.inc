@@ -209,6 +209,13 @@ function write_config($desc = '', $backup = true)
                 return false;
             }
         }
+        /* os-policy (System: Administrators): the page belongs to an area the profile only reads */
+        if (
+            !empty($_SESSION['Username']) && class_exists('OPNsense\\PolicyAdmin\\Access') &&
+            \OPNsense\PolicyAdmin\Access::legacyWriteDenied($_SESSION['Username'], $_SERVER['REQUEST_URI'] ?? '')
+        ) {
+            return false;
+        }
     }
 
     /* XXX temporary workaround for legacy interface creation */

@@ -51,6 +51,14 @@ class UserController extends \OPNsense\Base\IndexController
 
     public function indexAction()
     {
+        // os-policy: replaced by System > Administrators / Admin Profiles and User & Authentication; redirects only
+        // while the stock pages are retired (PolicyAdmin\Access::RETIRE_STOCK_ACCESS)
+        if (
+            class_exists('OPNsense\\PolicyUser\\PolicyUser') && class_exists('OPNsense\\PolicyAdmin\\Access') &&
+            \OPNsense\PolicyAdmin\Access::RETIRE_STOCK_ACCESS
+        ) {
+            return $this->response->redirect('/ui/policy_admin/admins', true);
+        }
         $this->view->formDialogEditUser = $this->getForm("dialogUser");
         $this->view->formGridUser = $this->getFormGrid("dialogUser");
         $this->view->formDialogEditApiKey = $this->getForm("dialogApiKey");

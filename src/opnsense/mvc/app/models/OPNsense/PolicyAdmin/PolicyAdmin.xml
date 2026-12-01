@@ -1,0 +1,190 @@
+<model>
+    <mount>//OPNsense/PolicyAdmin</mount>
+    <version>1.2.0</version>
+    <description>System: Administrators and Admin Profiles (reference firewall layout): administrators are stock users with a profile, profiles grant None / Read / Read-Write per menu area</description>
+    <items>
+        <profiles>
+            <profile type="ArrayField">
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[a-zA-Z0-9_.-]{1,35}$/</Mask>
+                    <ValidationMessage>A name of up to 35 letters, digits and the characters _ . - is required.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>An admin profile with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <comments type="TextField">
+                    <Mask>/^[^\r\n]{0,255}$/u</Mask>
+                    <ValidationMessage>At most 255 characters on one line.</ValidationMessage>
+                </comments>
+                <!-- super_admin, prof_admin, read_only: created by the migration, not deletable, super_admin not editable -->
+                <builtin type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </builtin>
+                <!-- access per area (PolicyAdmin\Areas::AREAS), the reference default of a new profile is Read/Write -->
+                <dashboard type="OptionField">
+                    <Required>Y</Required>
+                    <Default>rw</Default>
+                    <OptionValues>
+                        <none>None</none>
+                        <read>Read</read>
+                        <rw>Read/Write</rw>
+                    </OptionValues>
+                </dashboard>
+                <network type="OptionField">
+                    <Required>Y</Required>
+                    <Default>rw</Default>
+                    <OptionValues>
+                        <none>None</none>
+                        <read>Read</read>
+                        <rw>Read/Write</rw>
+                    </OptionValues>
+                </network>
+                <policy type="OptionField">
+                    <Required>Y</Required>
+                    <Default>rw</Default>
+                    <OptionValues>
+                        <none>None</none>
+                        <read>Read</read>
+                        <rw>Read/Write</rw>
+                    </OptionValues>
+                </policy>
+                <security type="OptionField">
+                    <Required>Y</Required>
+                    <Default>rw</Default>
+                    <OptionValues>
+                        <none>None</none>
+                        <read>Read</read>
+                        <rw>Read/Write</rw>
+                    </OptionValues>
+                </security>
+                <vpn type="OptionField">
+                    <Required>Y</Required>
+                    <Default>rw</Default>
+                    <OptionValues>
+                        <none>None</none>
+                        <read>Read</read>
+                        <rw>Read/Write</rw>
+                    </OptionValues>
+                </vpn>
+                <userauth type="OptionField">
+                    <Required>Y</Required>
+                    <Default>rw</Default>
+                    <OptionValues>
+                        <none>None</none>
+                        <read>Read</read>
+                        <rw>Read/Write</rw>
+                    </OptionValues>
+                </userauth>
+                <system type="OptionField">
+                    <Required>Y</Required>
+                    <Default>rw</Default>
+                    <OptionValues>
+                        <none>None</none>
+                        <read>Read</read>
+                        <rw>Read/Write</rw>
+                    </OptionValues>
+                </system>
+                <logreport type="OptionField">
+                    <Required>Y</Required>
+                    <Default>rw</Default>
+                    <OptionValues>
+                        <none>None</none>
+                        <read>Read</read>
+                        <rw>Read/Write</rw>
+                    </OptionValues>
+                </logreport>
+                <tosort type="OptionField">
+                    <Required>Y</Required>
+                    <Default>rw</Default>
+                    <OptionValues>
+                        <none>None</none>
+                        <read>Read</read>
+                        <rw>Read/Write</rw>
+                    </OptionValues>
+                </tosort>
+                <!-- SSH / console shell (stock login shell) for administrators with this profile -->
+                <shell type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </shell>
+                <!-- derived on every save (PolicyAdmin\Sync::profilePrivileges), stock privilege names -->
+                <privs_rw type="TextField"/>
+                <privs_read type="TextField"/>
+            </profile>
+        </profiles>
+        <admins>
+            <!-- the account itself (password, keys, OTP seed, disabled, expiry, comment) is the stock user -->
+            <admin type="ArrayField">
+                <username type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[a-zA-Z0-9\.\-_]{1,32}$/</Mask>
+                    <ValidationMessage>A valid user name is required.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>This user is already an administrator.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </username>
+                <profile type="ModelRelationField">
+                    <Model>
+                        <profiles>
+                            <source>OPNsense.PolicyAdmin.PolicyAdmin</source>
+                            <items>profiles.profile</items>
+                            <display>name</display>
+                        </profiles>
+                    </Model>
+                    <Required>Y</Required>
+                    <ValidationMessage>Select an admin profile.</ValidationMessage>
+                </profile>
+                <!-- addresses, networks (IPv4 / IPv6) and address objects; empty: any address -->
+                <trusted_hosts type="OPNsense\Policy\FieldTypes\PolicyIpField">
+                    <IpKind>network</IpKind>
+                    <IpSeparator>,</IpSeparator>
+                    <Mask>/^[A-Za-z0-9_.:\/,-]{0,4096}$/</Mask>
+                    <ValidationMessage>Only addresses, networks and address objects can be entered.</ValidationMessage>
+                </trusted_hosts>
+                <!-- local: GUI / SSH administrator; api: REST API administrator (API keys only, no GUI, SSH or console
+                     login: unusable random password, no shell, refused by Access::loginAllowed);
+                     remote: "match a user on a remote server group" (GUI login, password checked by the LDAP / RADIUS
+                     servers of remote_group, unusable local password, no shell);
+                     wildcard: "match all users in a remote server group" (a template: every member of remote_group
+                     logs in to the GUI with this profile; on first login a remote record with via = this uuid is
+                     created for the user; the template itself never logs in) -->
+                <type type="OptionField">
+                    <Required>Y</Required>
+                    <Default>local</Default>
+                    <OptionValues>
+                        <local>Local</local>
+                        <api>REST API Admin</api>
+                        <remote>Match a user on a remote server group</remote>
+                        <wildcard>Match all users in a remote server group</wildcard>
+                    </OptionValues>
+                </type>
+                <!-- remote / wildcard: user group of User & Authentication (its LDAP / RADIUS remote entries) -->
+                <remote_group type="TextField">
+                    <Mask>/^([0-9a-f-]{36})?$/</Mask>
+                </remote_group>
+                <!-- wildcard: server attribute naming the admin profile per user (recorded, not applied yet) -->
+                <profile_attr type="TextField">
+                    <Mask>/^[A-Za-z0-9_.-]{0,64}$/</Mask>
+                    <ValidationMessage>An attribute name (letters, digits, _ . -).</ValidationMessage>
+                </profile_attr>
+                <!-- remote records created by a wildcard login: uuid of that wildcard administrator -->
+                <via type="TextField">
+                    <Mask>/^([0-9a-f-]{36})?$/</Mask>
+                </via>
+                <!-- SSH / console shell for this administrator, effective when the profile permits it -->
+                <shell type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </shell>
+            </admin>
+        </admins>
+    </items>
+</model>

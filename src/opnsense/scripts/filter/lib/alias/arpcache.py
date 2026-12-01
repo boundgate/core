@@ -35,6 +35,7 @@ class ArpCache(BaseContentParser):
     """ Static arp cache which lives for the duration of a script
     """
     _cache_filename = "/tmp/alias_filter_arp.cache"
+    _window_filename = "/usr/local/etc/policy_assets_window"
     _address_ttl = 43200
     _data = dict()
     _now = time.time()
@@ -71,9 +72,20 @@ class ArpCache(BaseContentParser):
         """ fetch current arp+ndp items
         """
         current_macs = dict()
-        # collect hosts, use hostwatch daemon when enabled, otherwise use arp+ndp
+        # collect hosts, use hostwatch daemon when enabled, otherwise use arp+ndp.
+        # Addresses not seen within the window of the Asset Identity Center (policy_assets_window, seconds) are left
+        # out: host discovery never forgets an address, a MAC alias would otherwise keep matching addresses the
+        # device gave up long ago (rotated IPv6 temporary addresses, old DHCP leases) after they were reassigned.
+        cmd = ['/usr/local/opnsense/scripts/interfaces/list_hosts.py', '-n']
+        try:
+            with open(cls._window_filename) as handle:
+                window = int(handle.read().strip())
+            if window > 0:
+                cmd += ['--last-seen-window', str(window)]
+        except (OSError, ValueError):
+            pass
         sp = subprocess.run(
-            ['/usr/local/opnsense/scripts/interfaces/list_hosts.py', '-n'],
+            cmd,
             capture_output=True,
             text=True
         )

@@ -1,0 +1,284 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved. (BSD 2-clause, see the other ospolicy files)
+ *
+ * User & Authentication pages (js/policy_user/*.js)
+ */
+
+/* Create New user: type step (reference wizard) */
+.ua-wizard {
+    max-width: 760px;
+    padding: 16px 20px;
+}
+
+.ua-wizard-title {
+    font-size: 18px;
+    margin: 0 0 14px;
+}
+
+.ua-steps {
+    display: flex;
+    gap: 4px;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 16px;
+}
+
+.ua-steps li {
+    padding: 4px 14px 4px 8px;
+    background: #e7ebef;
+    color: #5b6670;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%, 8px 50%);
+}
+
+.ua-steps li.is-current {
+    background: var(--osp-accent, #3c7a54);
+    color: #fff;
+}
+
+.ua-step-no {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    margin-right: 6px;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    text-align: center;
+    font-size: 11px;
+    line-height: 16px;
+}
+
+.ua-types {
+    display: flex;
+    flex-direction: column;
+    width: 260px;
+    border: 1px solid #c9d3dd;
+    border-radius: 3px;
+}
+
+.ua-type {
+    text-align: left;
+    padding: 6px 10px;
+    border: 0;
+    border-bottom: 1px solid #e1e6eb;
+    background: #fff;
+}
+
+.ua-type:last-child {
+    border-bottom: 0;
+}
+
+.ua-type.is-active {
+    background: var(--osp-accent, #3c7a54);
+    color: #fff;
+}
+
+.ua-wizard-buttons {
+    display: flex;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+/* User Groups: remote servers */
+.ua-remote-table {
+    margin-bottom: 6px;
+    max-width: 720px;
+}
+
+.ua-remote-table td:last-child {
+    width: 32px;
+}
+
+/* LDAP / RADIUS test buttons */
+.ua-test-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 6px;
+    max-width: 640px;
+}
+
+.ua-test-row input {
+    max-width: 180px;
+}
+
+.ua-test-result .alert {
+    margin: 6px 0;
+}
+
+.ua-browse ul {
+    max-height: 180px;
+    overflow: auto;
+    padding-left: 18px;
+}
+
+/* Guest Management */
+.ua-guest-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+}
+
+.ua-guest-bar select {
+    max-width: 280px;
+}
+
+.ua-empty {
+    padding: 60px 20px;
+    text-align: center;
+}
+
+.ua-empty-title {
+    font-size: 16px;
+}
+
+.ua-remote-table select.form-control,
+.ua-remote-table input.form-control {
+    height: 30px;
+    padding: 4px 8px;
+    min-width: 170px;
+}
+
+/* User Groups: remote group rows and the Browse slide-out */
+.ua-remote-group {
+    min-width: 260px;
+}
+
+.ua-remote-dn {
+    line-height: 1.3;
+}
+
+.ua-remote-edit {
+    padding: 0 4px;
+}
+
+.ua-remote-actions {
+    white-space: nowrap;
+}
+
+.ua-dir-dn {
+    font-size: 11px;
+    color: var(--ospl-muted, #6b7785);
+    word-break: break-all;
+}
+
+.ua-dir-desc,
+.ua-dir-note {
+    font-size: 11px;
+}
+
+.ua-dir-search {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 10px;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.ua-dir-label {
+    margin: 0;
+    font-weight: normal;
+}
+
+.ua-dir-query {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 6px;
+}
+
+.ua-dir-status {
+    margin: 4px 0 6px;
+}
+
+.ua-dir-sub {
+    margin: 14px 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.ua-dir-table > tbody > tr {
+    cursor: pointer;
+}
+
+.ua-dir-table > tbody > tr.is-selected {
+    background: rgba(60, 122, 84, 0.10);
+}
+
+.ua-dir-table > tbody > tr.is-added,
+.ua-dir-table > tbody > tr.is-unselectable {
+    cursor: default;
+    opacity: 0.65;
+}
+
+.ua-dir-check {
+    width: 28px;
+}
+
+.ua-dir-kind,
+.ua-dir-members {
+    white-space: nowrap;
+}
+
+.ua-dir-members {
+    text-align: right;
+}
+
+.ua-dir-badge {
+    margin-left: 6px;
+    font-weight: normal;
+}
+
+/* LDAP server editor, logged-on user detection: state of the domain controllers */
+.ua-logon-table {
+    margin: 0;
+    width: auto;
+    min-width: 60%;
+}
+
+.ua-logon-table th,
+.ua-logon-table td {
+    padding-right: 1.5em !important;
+    white-space: nowrap;
+}
+
+/* last error of a domain controller: own row, full table width, wraps as a sentence */
+.ua-logon-table tr.ua-logon-haserror td {
+    border-bottom: 0;
+}
+
+.ua-logon-table tr.ua-logon-error td {
+    white-space: normal;
+    border-top: 0 !important;
+    padding-top: 0 !important;
+}
+
+/* User Definition: members of a group allowing IPsec IKEv2 EAP without the password hash EAP needs */
+.ua-name-flags {
+    display: inline-flex;
+    align-items: baseline;
+    gap: .6em;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.ua-name-flags > .ospo-name {
+    flex: 0 0 auto;
+}
+
+.ua-eap-flag {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .92em;
+    font-weight: 400;
+    color: inherit;
+}
+
+.ua-eap-flag > .fa {
+    color: var(--osp-warn, #D39E00);
+}
+
+.ua-eap-note-help {
+    margin-top: 4px;
+}

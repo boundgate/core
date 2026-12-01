@@ -1,0 +1,26 @@
+<menu>
+    <!-- reference firewall: User Definition, User Groups, Guest Management | LDAP Servers, RADIUS Servers,
+         Authentication Settings (separator groups: PolicyUi/Menu/Menu.php) -->
+    <UserAuth>
+        <Users order="10" VisibleName="User Definition" url="/ui/policy_user/users" cssClass="fa fa-user fa-fw">
+            <Hash url="/ui/policy_user/users#*" visibility="hidden"/>
+        </Users>
+        <Groups order="20" VisibleName="User Groups" url="/ui/policy_user/groups" cssClass="fa fa-users fa-fw">
+            <Hash url="/ui/policy_user/groups#*" visibility="hidden"/>
+        </Groups>
+        <Guests order="30" VisibleName="Guest Management" url="/ui/policy_user/guests" cssClass="fa fa-id-badge fa-fw">
+            <Hash url="/ui/policy_user/guests#*" visibility="hidden"/>
+        </Guests>
+        <LdapServers order="40" VisibleName="LDAP Servers" url="/ui/policy_user/ldap" cssClass="fa fa-sitemap fa-fw">
+            <Hash url="/ui/policy_user/ldap#*" visibility="hidden"/>
+        </LdapServers>
+        <RadiusServers order="50" VisibleName="RADIUS Servers" url="/ui/policy_user/radius" cssClass="fa fa-server fa-fw">
+            <Hash url="/ui/policy_user/radius#*" visibility="hidden"/>
+        </RadiusServers>
+        <AuthSettings order="60" VisibleName="Authentication Settings" url="/ui/policy_user/settings" cssClass="fa fa-cog fa-fw"/>
+    </UserAuth>
+    <!-- live monitor: with the other monitors of the dashboard (reference: Dashboard > Users & Devices) -->
+    <Lobby>
+        <UserMonitor order="30" VisibleName="Firewall User Monitor" url="/ui/policy_user/monitor" cssClass="fa fa-eye fa-fw"/>
+    </Lobby>
+</menu>
