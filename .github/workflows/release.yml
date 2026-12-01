@@ -109,7 +109,7 @@ jobs:
     needs: [prepare, ci]
     if: needs.prepare.outputs.release == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 200
     permissions:
       contents: write
       issues: write
@@ -179,7 +179,8 @@ jobs:
           set -eu
           ch=latest; [ "$PRERELEASE" = true ] && ch=testing
           url="https://pkg.boundgate.org/$ABI/$SERIES/$ch/packagesite.pkg"
-          for i in $(seq 1 30); do
+          # GitHub starts scheduled runs late at times: allow up to 3 hours
+          for i in $(seq 1 90); do
             dir=$(mktemp -d)
             if curl -sSf -o "$dir/p.pkg" "$url" 2>/dev/null && tar -xf "$dir/p.pkg" -C "$dir" packagesite.yaml 2>/dev/null \
                && jq -e --arg v "$VERSION" 'select(.name == "boundgate" and .version == $v)' "$dir/packagesite.yaml" > /dev/null; then
@@ -187,9 +188,9 @@ jobs:
               exit 0
             fi
             rm -rf "$dir"
-            sleep 60
+            sleep 120
           done
-          echo "::error::boundgate $VERSION did not appear in $url within 30 minutes (see the publish workflow of $PKG_REPOSITORY)"
+          echo "::error::boundgate $VERSION did not appear in $url within 3 hours (see the publish workflow of $PKG_REPOSITORY)"
           exit 1
 
       - name: Close the issues this release resolves

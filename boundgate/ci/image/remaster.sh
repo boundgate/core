@@ -13,7 +13,7 @@
 #     packages of PKGDIR, installed as repository "Boundgate" (later updates come from pkg.boundgate.org);
 #   * the factory configuration is the one of the Boundgate package, with the console settings upstream's
 #     image build adds per type; boot loader settings are generated again (Boundgate brand and logo);
-#   * the installer's title reads "Boundgate Installer" (see BRANDING below);
+#   * the installer screens are titled "Boundgate Setup" (see BRANDING below);
 #   * volume labels Boundgate_Install / BOUNDGATE_INSTALL / Boundgate_Nano, new entropy, new file list for
 #     the installer's verification.
 # BG_IMAGE_TYPES limits the run to some of serial, vga (also builds dvd), nano (also builds vm).
@@ -222,13 +222,32 @@ CONF
 	esac
 	grep -q '^loader_brand="boundgate"' "${R}/boot/loader.conf" || { echo "loader.conf: no Boundgate brand" >&2; exit 1; }
 
-	# BRANDING: the installer (package opnsense-installer, /usr/libexec/bsdinstall/opnsense*) titles every
-	# screen "OPNsense Installer"; the product name and version it shows come from opnsense-version
+	# BRANDING: the installer (package opnsense-installer, /usr/libexec/bsdinstall/opnsense*, and the partition
+	# editor binaries partedit / scriptedpart of the upstream base set) titles every screen "OPNsense
+	# Installer". Exactly that string becomes "Boundgate Setup" (in the binaries NUL-padded to the same
+	# length, so the C string just ends earlier); the product name and version on the screens come from
+	# opnsense-version. Nothing else of the installer changes.
 	step "${TYPE}: installer title"
-	for F in "${R}"/usr/libexec/bsdinstall/opnsense*; do
-		sed -i '' -e 's/"OPNsense Installer"/"Boundgate Installer"/g' "${F}"
-	done
-	! grep -l 'OPNsense Installer' "${R}"/usr/libexec/bsdinstall/* || { echo "installer title not replaced" >&2; exit 1; }
+	in_root "${R}" "\$(ls /usr/local/bin/python3.* | grep -E 'python3[.][0-9]+\$' | head -n 1) -I -c '
+import os
+d = \"/usr/libexec/bsdinstall\"
+old, new = b\"OPNsense Installer\", b\"Boundgate Setup\"
+for n in sorted(os.listdir(d)):
+    p = os.path.join(d, n)
+    if os.path.islink(p) or not os.path.isfile(p):
+        continue
+    data = open(p, \"rb\").read()
+    if old not in data:
+        continue
+    binary = data.startswith(b\"\\x7fELF\")
+    data = data.replace(old, new + b\"\\0\" * (len(old) - len(new)) if binary else new)
+    st = os.stat(p)
+    open(p, \"wb\").write(data)
+    os.chmod(p, st.st_mode)
+    print(\"installer title:\", n, \"(binary)\" if binary else \"\")
+'"
+	! grep -rl 'OPNsense Installer' "${R}/usr/libexec/bsdinstall/" || { echo "installer title not replaced" >&2; exit 1; }
+	grep -rl 'OPNsense' "${R}/usr/libexec/bsdinstall/" | sed 's/^/installer: still names the upstream project (not shown as a title): /' || true
 
 	step "${TYPE}: clean up"
 	leave "${R}"
@@ -253,13 +272,17 @@ mtree_list()
 
 efiboot()
 {
-	# FAT image with the UEFI loader (opnsense/tools setup_efiboot)
-	IMG=${1} LOADER=${2} SIZE=${3:-33292} BITS=${4:-32}
-	rm -rf "${IMG}" "${IMG}.d"
-	mkdir -p "${IMG}.d/efi/boot"
-	cp "${LOADER}" "${IMG}.d/efi/boot/bootx64.efi"
-	makefs -t msdos -o fat_type="${BITS}" -o sectors_per_cluster=1 -o volume_label=EFISYS -s "${SIZE}k" "${IMG}" "${IMG}.d"
-	rm -rf "${IMG}.d"
+	# FAT image with the UEFI loader (opnsense/tools setup_efiboot); own variable names, the callers' IMG stays
+	EFI_IMG=${1}
+	EFI_LOADER=${2}
+	EFI_SIZE=${3:-33292}
+	EFI_BITS=${4:-32}
+	rm -rf "${EFI_IMG}" "${EFI_IMG}.d"
+	mkdir -p "${EFI_IMG}.d/efi/boot"
+	cp "${EFI_LOADER}" "${EFI_IMG}.d/efi/boot/bootx64.efi"
+	makefs -t msdos -o fat_type="${EFI_BITS}" -o sectors_per_cluster=1 -o volume_label=EFISYS -s "${EFI_SIZE}k" \
+	    "${EFI_IMG}" "${EFI_IMG}.d"
+	rm -rf "${EFI_IMG}.d"
 }
 
 memstick()

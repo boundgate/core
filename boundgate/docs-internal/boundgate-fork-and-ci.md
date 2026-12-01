@@ -477,9 +477,11 @@ root file system is copied and, in a chroot:
    NAT), with the console settings upstream's image build adds per type (opnsense/tools
    `config/26.7/extras.conf`); `/boot/loader.conf` is generated again (`loader_brand` / `loader_logo`
    `boundgate` from `rc.loader.d/20-brand`);
-4. installer title: the upstream `opnsense-installer` package titles every dialog "OPNsense Installer"; the
-   image build replaces exactly that string with "Boundgate Installer" in `/usr/libexec/bsdinstall/opnsense*`
-   (the only change to the installer; product name and version on its screens come from `opnsense-version`);
+4. installer title: the upstream `opnsense-installer` scripts (`/usr/libexec/bsdinstall/opnsense*`) and the
+   partition editor binaries of the upstream base set (`partedit`, `scriptedpart`) title every dialog
+   "OPNsense Installer"; the image build replaces exactly that string with "Boundgate Setup" (in the binaries
+   NUL-padded to the same length). That is the only change to the installer; product name and version on
+   its screens come from `opnsense-version`;
 5. volume labels `Boundgate_Install` (USB), `BOUNDGATE_INSTALL` (ISO), `Boundgate_Nano`; new entropy files;
    a new `/etc/installed_filesystem.mtree` (the installer verifies the copied system against it).
 

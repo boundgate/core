@@ -46,6 +46,13 @@ while tag_exists "${VERSION}"; do
 	TRY=$((TRY + 1))
 	VERSION=$(date -u +%Y.%m.%d%H%M)
 done
+# versions must only ever increase: refuse a version that is not newer than the highest release tag
+# (guards against a wrong clock on the build machine; the version is always UTC)
+HIGHEST=$(git tag -l 'v[0-9]*' | sed 's/^v//' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)
+if [ -n "${HIGHEST}" ] && { [ "$(printf '%s\n%s\n' "${HIGHEST}" "${VERSION}" | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)" != "${VERSION}" ] || [ "${HIGHEST}" = "${VERSION}" ]; }; then
+	echo "::error::version ${VERSION} (UTC) is not newer than the latest release ${HIGHEST}; check the build machine's clock"
+	exit 1
+fi
 
 {
 	echo "release=${RELEASE}"

@@ -35,6 +35,9 @@ T=${BG_TEST_DIR:-/tmp/bgimagetest}
 LOGS=${BG_LOGS:-${T}/logs/${SCENARIO}}
 export BG_MEM=${BG_MEM:-4096}
 P=${IMGDIR}/Boundgate-${VERSION}
+# the factory LAN address (the product's config.xml.sample, interface lan)
+LAN=$(sed -n '/<lan>/,/<\/lan>/s/.*<ipaddr>\([0-9.]*\)<\/ipaddr>.*/\1/p' "${CI}/../../src/etc/config.xml.sample" | head -n 1)
+[ -n "${LAN}" ] || { echo "no factory LAN address in src/etc/config.xml.sample" >&2; exit 1; }
 mkdir -p "${T}" "${LOGS}"
 LOGS=$(cd "${LOGS}" && pwd)
 
@@ -133,7 +136,7 @@ serial)
 	MEDIA=$(unpack "${P}-serial-amd64.img.bz2")
 	rm -f "${T}/installed-serial.qcow2"
 	python3 -u "${HERE}/imagetest.py" install --media "${MEDIA}" --kind serial \
-	    --disk "${T}/installed-serial.qcow2" --out "${LOGS}"
+	    --disk "${T}/installed-serial.qcow2" --lan "${LAN}" --out "${LOGS}"
 	rm -f "${MEDIA}"
 	step "installed system"
 	export BG_IMAGE="${T}/installed-serial.qcow2"
@@ -144,27 +147,27 @@ dvd)
 	MEDIA=$(unpack "${P}-dvd-amd64.iso.bz2")
 	rm -f "${T}/installed-dvd.qcow2"
 	python3 -u "${HERE}/imagetest.py" install --media "${MEDIA}" --kind dvd \
-	    --disk "${T}/installed-dvd.qcow2" --out "${LOGS}"
+	    --disk "${T}/installed-dvd.qcow2" --lan "${LAN}" --out "${LOGS}"
 	step "installed system (VGA console, factory configuration)"
-	python3 -u "${HERE}/imagetest.py" boot --disk "${T}/installed-dvd.qcow2" --name installed-dvd \
-	    --https --out "${LOGS}/installed"
+	python3 -u "${HERE}/imagetest.py" boot --disk "${T}/installed-dvd.qcow2" --name installed-dvd --port 10543 \
+	    --https --lan "${LAN}" --out "${LOGS}/installed"
 	if [ -e /usr/share/OVMF/OVMF_CODE_4M.fd ] || [ -e /usr/share/OVMF/OVMF_CODE.fd ]; then
 		step "dvd under UEFI: loader and live system"
-		python3 -u "${HERE}/imagetest.py" boot --disk "${MEDIA}" --cdrom --uefi --name dvd-uefi \
-		    --out "${LOGS}/uefi"
+		python3 -u "${HERE}/imagetest.py" boot --disk "${MEDIA}" --cdrom --uefi --name dvd-uefi --port 10543 \
+		    --lan "${LAN}" --out "${LOGS}/uefi"
 	fi
 	rm -f "${MEDIA}" "${T}/installed-dvd.qcow2"
 	;;
 vga)
 	step "vga installer: live system"
 	MEDIA=$(unpack "${P}-vga-amd64.img.bz2")
-	python3 -u "${HERE}/imagetest.py" boot --disk "${MEDIA}" --usb --name vga --out "${LOGS}"
+	python3 -u "${HERE}/imagetest.py" boot --disk "${MEDIA}" --usb --name vga --port 10544 --lan "${LAN}" --out "${LOGS}"
 	rm -f "${MEDIA}"
 	;;
 vm)
 	step "vm disk (UEFI)"
 	cp "${P}-vm-amd64.qcow2" "${T}/vm.qcow2"
-	python3 -u "${HERE}/imagetest.py" boot --disk "${T}/vm.qcow2" --uefi --https --name vm --out "${LOGS}"
+	python3 -u "${HERE}/imagetest.py" boot --disk "${T}/vm.qcow2" --uefi --https --name vm --port 10545 --lan "${LAN}" --out "${LOGS}"
 	rm -f "${T}/vm.qcow2"
 	;;
 *)

@@ -7,7 +7,8 @@
         the virtio disk TARGET, power off. Saves the console transcript and the installer screens.
   imagetest.py boot --disk FILE [--cdrom] [--usb] [--uefi] --out DIR [--https]
         boot an image with a VGA display, wait for the console login prompt, take VGA screenshots;
-        --https: the factory configuration's web GUI (LAN 192.0.2.1) must show the Boundgate login page
+        --https: the factory configuration's web GUI (LAN address --lan, from the factory config.xml) must show
+        the Boundgate login page
         and accept the factory login.
   imagetest.py text FILE...
         brand check of console transcripts and OCR texts: no "OPNsense" except the licence credit.
@@ -281,6 +282,12 @@ def brand_findings(text):
     return found
 
 
+def lan_net(lan):
+    """ QEMU user network for the factory LAN address a.b.c.d/24: (network, host address, firewall address) """
+    a, b, c, d = lan.split(".")
+    return "%s.%s.%s.0/24" % (a, b, c), "%s.%s.%s.%d" % (a, b, c, 2 if d != "2" else 3), lan
+
+
 # ------------------------------------------------------------------------------------------- install
 def loader_to_serial(vm):
     """ stop the VGA loader menu's countdown and boot with serial + VGA console """
@@ -315,9 +322,10 @@ def do_install(args):
     if not os.path.exists(args.disk):
         subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", args.disk, "20G"], check=True)
     vm = Vm(args.out, "install-" + args.kind)
+    net, host, _ = lan_net(args.lan)
     qargs = ["-drive", "if=none,id=tgt,file=%s,format=qcow2,cache=unsafe" % args.disk,
              "-device", "virtio-blk-pci,drive=tgt,bootindex=2",
-             "-netdev", "user,id=lan,net=192.0.2.0/24,host=192.0.2.2,ipv6=off,restrict=on",
+             "-netdev", "user,id=lan,net=%s,host=%s,ipv6=off,restrict=on" % (net, host),
              "-device", "virtio-net-pci,netdev=lan",
              "-netdev", "user,id=wan,ipv6=off", "-device", "virtio-net-pci,netdev=wan"]
     if args.kind == "dvd":
@@ -446,8 +454,9 @@ def do_boot(args):
     vm = Vm(args.out, args.name)
     disk = args.disk
     fmt = "qcow2" if disk.endswith(".qcow2") else "raw"
-    qargs = ["-netdev", "user,id=lan,net=192.0.2.0/24,host=192.0.2.2,ipv6=off,restrict=on,"
-                        "hostfwd=tcp:127.0.0.1:%d-192.0.2.1:443" % args.port,
+    net, host, lan = lan_net(args.lan)
+    qargs = ["-netdev", "user,id=lan,net=%s,host=%s,ipv6=off,restrict=on,hostfwd=tcp:127.0.0.1:%d-%s:443"
+             % (net, host, args.port, lan),
              "-device", "virtio-net-pci,netdev=lan",
              "-netdev", "user,id=wan,ipv6=off", "-device", "virtio-net-pci,netdev=wan"]
     if args.cdrom:
@@ -524,6 +533,7 @@ def main():
     p.add_argument("--kind", choices=["serial", "dvd"], required=True)
     p.add_argument("--disk", required=True)
     p.add_argument("--out", required=True)
+    p.add_argument("--lan", required=True, help="factory LAN address of the firewall")
     p = sub.add_parser("boot")
     p.add_argument("--disk", required=True)
     p.add_argument("--name", default="boot")
@@ -532,6 +542,7 @@ def main():
     p.add_argument("--uefi", action="store_true")
     p.add_argument("--https", action="store_true")
     p.add_argument("--port", type=int, default=10543)
+    p.add_argument("--lan", required=True, help="factory LAN address of the firewall")
     p.add_argument("--out", required=True)
     p = sub.add_parser("text")
     p.add_argument("files", nargs="+")

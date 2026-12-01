@@ -173,7 +173,7 @@ literals, links and artwork.
 | C6 | `src/etc/rc.subr.d/livemode:85` | "Welcome! OPNsense is running in live mode" | RENAME | automatic via V2 (`product->name()`) | 2 |
 | C7 | `src/sbin/opnsense-shell`, `opnsense-version`, `opnsense-importer`, `opnsense-installer`, `opnsense-log`, `opnsense-crypt`, `opnsense-beep` | command names | KEEP | used by scripts, upstream packages and documentation; not presented as the product | - |
 | C8 | `src/man/man8/opnsense-*.8` (7 pages) | `.Nd OPNsense ... utility`, "first appeared in OPNsense x" | KEEP | historical and factual; optional wording change later | low |
-| C9 | package `opnsense-installer` (`/usr/libexec/bsdinstall/opnsense*`, separate upstream repository) | `bsddialog --backtitle "OPNsense Installer"` (about 15 places) | RENAME at image build | `boundgate/ci/image/remaster.sh` replaces exactly the string `"OPNsense Installer"` with `"Boundgate Installer"` in the installer scripts of our images (no installer fork; product name and version on the screens come from `opnsense-version`); the installed package keeps upstream's text, only the live media show the installer (fork design 2.6) | 0 |
+| C9 | package `opnsense-installer` (`/usr/libexec/bsdinstall/opnsense*`, separate upstream repository) | `bsddialog --backtitle "OPNsense Installer"` (about 15 places) | RENAME at image build | `boundgate/ci/image/remaster.sh` replaces exactly the string `"OPNsense Installer"` with `"Boundgate Setup"` in the installer scripts and the partition editor binaries (`partedit`, `scriptedpart`, NUL-padded) of our images (no installer fork; product name and version on the screens come from `opnsense-version`); the installed package keeps upstream's text, only the live media show the installer (fork design 2.6) | 0 |
 | C10 | image names and volume labels (`OPNsense-26.7-dvd-amd64.iso`, `OPNsense_Install`, `OPNsense_Nano`) | upstream images | RENAME | own images `Boundgate-<version>-{dvd,vga,serial,nano}-amd64.{iso,img}.bz2` and `-vm-amd64.qcow2`, labels `Boundgate_Install` / `BOUNDGATE_INSTALL` / `Boundgate_Nano` (fork design 2.6) | 0 |
 | C11 | kernel ident (`uname -v`: `stable/26.7-n284337-...`), also LLDP and SNMP sysDescr default | upstream kernel build string | KEEP | base and kernel stay upstream sets | n/a |
 
@@ -437,7 +437,7 @@ applies for a PEN, D9 remove links where no docs page exists, D10 empty, D11 rem
 | D10 | HTTP `Server:` header of GUI and portal | `Boundgate` / empty | empty (less fingerprinting) |
 | D11 | Help menu "Commercial Support" | remove / point to boundgate.org/support | remove until support exists |
 | D12 | Self-signed certificate subject | drop C/ST/L / let the user set them | drop them; O= product name |
-| D13 | Own installer images and installer branding | now / later (install upstream, then switch) | now: own images with every release, installer title replaced at image build, no switch from OPNsense (fork design 2.6) |
+| D13 | Own installer images and installer branding | now / later (install upstream, then switch) | now: own images with every release, installer title "Boundgate Setup" set at image build, no switch from OPNsense (fork design 2.6) |
 
 ---
 
