@@ -76,4 +76,5 @@ if [ "${THEMES}" != "slate" ]; then
 fi
 
 echo ">>> Packaging files for ${NAME}"
+mkdir -p "${PKGDIR}"
 PORTSDIR="${CORE}" pkg create -v -m "${WRKSRC}" -r "${WRKSRC}" -p "${WRKSRC}/plist" -o "${PKGDIR}"

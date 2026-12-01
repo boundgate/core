@@ -113,7 +113,11 @@ DEPS_FROM_REPO=1 sh boundgate/package/build.sh \
     CORE_VERSION="${VERSION}" CORE_ABI="${SERIES}" CORE_SERIES="${SERIES}" \
     CORE_PHP="${CORE_PHP}" CORE_PYTHON="${CORE_PYTHON}" CORE_ARCH=amd64 \
     CORE_HASH="${CORE_HASH}" CORE_TREE="${CORE_TREE}" CORE_UPSTREAM_VERSION="${CORE_UPSTREAM_VERSION}"
-cp work/pkg/boundgate-"${VERSION}".pkg "${OUT}/"
+ls -l work/pkg
+CORE_PKG=$(find work/pkg -name 'boundgate-[0-9]*.pkg' | head -n 1)
+[ -n "${CORE_PKG}" ] || { echo "no core package in work/pkg" >&2; exit 1; }
+[ "$(basename "${CORE_PKG}")" = "boundgate-${VERSION}.pkg" ] || { echo "unexpected core package ${CORE_PKG}" >&2; exit 1; }
+cp "${CORE_PKG}" "${OUT}/"
 rm -f /usr/local/etc/pkg/repos/BoundgateBuild.conf
 rm -rf "${LOCAL}"
 
