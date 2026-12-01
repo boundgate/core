@@ -3,7 +3,7 @@
 Every upstream file the fork edits, with the reason, so upstream merges can be checked file by file.
 Files that only Boundgate adds (our modules, `boundgate/`, the slate theme) are not listed.
 
-## Rebrand (os-policy/docs/boundgate-rebrand-inventory.md)
+## Rebrand (boundgate/docs-internal/boundgate-rebrand-inventory.md)
 
 | File | Change | Inventory |
 |---|---|---|

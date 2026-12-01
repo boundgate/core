@@ -425,9 +425,12 @@ class PolicyController extends FilterBaseController
             }
             if ($resolved === null) {
                 $unusable = $family === null || $destination === '' || !Util::isDomain($destination);
+                $local = !$unusable && class_exists('OPNsense\\PolicyDiag\\Tracer') &&
+                    \OPNsense\PolicyDiag\Tracer::localZone($destination) !== null;
                 $errors['match.destination'] = $unusable ?
-                    gettext('Enter an IPv4 or IPv6 address or a hostname.') :
-                    sprintf(gettext('%s has no %s address.'), $destination, $family == 'inet' ? 'IPv4' : 'IPv6');
+                    gettext('Enter an IPv4 or IPv6 address or a hostname.') : ($local ?
+                    \OPNsense\PolicyDiag\Tracer::unresolvedMessage($destination) :
+                    sprintf(gettext('%s has no %s address.'), $destination, $family == 'inet' ? 'IPv4' : 'IPv6'));
             } else {
                 $destination = $resolved;
             }

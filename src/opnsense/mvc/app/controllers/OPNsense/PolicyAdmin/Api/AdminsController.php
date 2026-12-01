@@ -294,7 +294,7 @@ class AdminsController extends ApiControllerBase
         $out = json_decode((new Backend())->configdRun('policyadmin sync'), true);
         Access::reset();
         $this->getLogger('audit')->notice(sprintf(
-            'administrators re-synced to the stock users by %s (changed: %s)',
+            'administrators re-synced to the system user accounts by %s (changed: %s)',
             $this->getUserName(),
             implode(', ', $out['users'] ?? []) ?: '-'
         ));

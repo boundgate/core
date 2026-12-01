@@ -26,7 +26,10 @@
     POSSIBILITY OF SUCH DAMAGE.
 
     --------------------------------------------------------------------------------------
-    Most recent alert / drop events of the inspection instances (newest first).
+    Most recent alert / drop events of the inspection instances (newest first), Intrusion Prevention only: the
+    signatures generated for the other engines running in the instances (web filter, AntiVirus, File Filter,
+    Application Control, certificate inspection; message prefix "OSPOLICY") are left out, their verdicts are shown
+    by Log & Report with the engine and profile (policylogd).
     usage: events.py --port <port|all> --limit <n>
 """
 import argparse
@@ -56,6 +59,12 @@ def tail_lines(filename, count, block=65536):
         return []
 
 
+def severity(alert):
+    """ severity of the signature (metadata signature_severity like the signature catalogue), else 'unknown' """
+    value = str(((alert.get('metadata') or {}).get('signature_severity') or [''])[0]).lower()
+    return value if value in ipslib.SEVERITIES else 'unknown'
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', default='all')
@@ -73,7 +82,7 @@ if __name__ == '__main__':
                 except ValueError:
                     continue
                 alert = rec.get('alert')
-                if not alert:
+                if not alert or str(alert.get('signature') or '').startswith('OSPOLICY'):
                     continue
                 events.append({
                     'timestamp': rec.get('timestamp'),
@@ -86,9 +95,18 @@ if __name__ == '__main__':
                     'sid': alert.get('signature_id'),
                     'signature': alert.get('signature'),
                     'category': alert.get('category'),
-                    'severity': (alert.get('metadata') or {}).get('signature_severity', [''])[0],
+                    'severity': severity(alert),
                     'hostname': (rec.get('tls') or {}).get('sni') or (rec.get('http') or {}).get('hostname')
                         or (rec.get('quic') or {}).get('sni'),
                 })
+    # the same signature can come without its metadata (e.g. from an instance whose profile overrides its action):
+    # use the severity another alert of the signature carried
+    known = {}
+    for event in events:
+        if event['severity'] != 'unknown':
+            known.setdefault(event['sid'], event['severity'])
+    for event in events:
+        if event['severity'] == 'unknown' and event['sid'] in known:
+            event['severity'] = known[event['sid']]
     events.sort(key=lambda x: x['timestamp'] or '', reverse=True)
     print(json.dumps({'rows': events[:limit]}))

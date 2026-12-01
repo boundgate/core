@@ -129,8 +129,8 @@
 
 <div id="geoip_missing" class="alert alert-warning" style="display: none;">
     <strong>{{ lang._('No GeoIP database configured.') }}</strong>
-    {{ lang._('Geography objects stay empty until a database URL is set under') }}
-    <a href="/ui/firewall/alias#geoip">{{ lang._('Firewall: Aliases, GeoIP settings') }}</a>.
+    {{ lang._('Geography objects stay empty until a GeoIP source is set under') }}
+    <a href="/ui/policy_updates#settings-geoip">{{ lang._('System: Firmware & Updates: Update Settings') }}</a>.
     {{ lang._('Supported sources, both include IPv4 and IPv6 networks:') }}
     <ul>
         <li>
@@ -142,11 +142,11 @@
             <code>https://ipinfo.io/data/ipinfo_lite.csv.gz?token=TOKEN</code>
         </li>
     </ul>
-    {{ lang._('The database is refreshed daily by the alias updater.') }}
+    {{ lang._('The database is refreshed at the interval set with the source.') }}
 </div>
 <div id="geoip_empty" class="alert alert-warning" style="display: none;">
     {{ lang._('A GeoIP database URL is configured but no networks are loaded yet. Changes are applied on save, check the system log if this persists.') }}
-    <a href="/ui/firewall/alias#geoip">{{ lang._('GeoIP settings') }}</a>
+    <a href="/ui/policy_updates#settings-geoip">{{ lang._('GeoIP settings') }}</a>
 </div>
 <div class="alert alert-info" style="display: none;">
     <span id="geoip_status"></span>

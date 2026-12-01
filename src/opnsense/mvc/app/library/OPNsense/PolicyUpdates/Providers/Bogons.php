@@ -147,9 +147,9 @@ class Bogons extends Provider
     public function stockSchedule(): string
     {
         return [
-            'daily' => gettext('Daily at 03:01 (stock)'),
-            'weekly' => gettext('Weekly, Sunday 03:01 (stock)'),
-            'monthly' => gettext('Monthly, 1st at 03:01 (stock)'),
+            'daily' => gettext('Daily at 03:01 (built-in)'),
+            'weekly' => gettext('Weekly, Sunday 03:01 (built-in)'),
+            'monthly' => gettext('Monthly, 1st at 03:01 (built-in)'),
         ][$this->interval()];
     }
 

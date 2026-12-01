@@ -524,7 +524,7 @@
             return;
         }
         const sel = instanceSelect(instance);
-        const nets = rowInputs('192.168.10.0/24');
+        const nets = rowInputs('192.0.2.0/24');
         const layer = OSP.Slideout.open({
             title: t('pair', 'Pair a firewall'),
             subtitle: 'The other firewall imports this code (Import), then shows its own code for this firewall. No private key leaves a firewall.',
@@ -1107,7 +1107,7 @@
                 {id: 'psk', label: 'Pre-shared Key', inputType: 'password', maxlength: 44, visibleWhen: {field: 'psk_mode', is: 'set'}}
             ]},
             {id: 'addresses', title: 'Addresses', fields: [
-                {id: 'tunnel', type: 'multitext', label: t('tunnelAddress', 'Tunnel Addresses'), ip: 'host', hint: '10.255.10.2',
+                {id: 'tunnel', type: 'multitext', label: t('tunnelAddress', 'Tunnel Addresses'), ip: 'host', hint: '198.51.100.2',
                     help: 'The peer\'s own addresses inside the tunnel (IPv4 and/or IPv6, one per row, single addresses).'},
                 {id: 'next_free', type: 'static', noLabel: true, visibleWhen: () => !ro,
                     render: () => el('button', {type: 'button', class: 'btn btn-default btn-sm', on: {click: () => fillNext(true)}},
@@ -1356,7 +1356,7 @@
                 {id: 'interface', type: 'select', label: 'Interface', options: portOptions, required: true,
                     help: 'Outgoing interface: the peers reach the listen port here (Local-In), the WireGuard interface is shown below it in Network > Interfaces, and its address is the default endpoint for devices.'},
                 {id: 'port', type: 'number', label: t('listenPort', 'Listen Port'), hint: '51820 (VPN provider: empty = random)'},
-                {id: 'tunnel', type: 'multitext', label: 'Tunnel Addresses', ip: 'cidr', hint: '10.255.10.1/24',
+                {id: 'tunnel', type: 'multitext', label: 'Tunnel Addresses', ip: 'cidr', hint: '198.51.100.1/24',
                     help: 'This firewall\'s addresses inside the tunnel with prefix length (IPv4 and/or IPv6, one per row). Device addresses are taken from these subnets.'},
                 {id: 'gateway4', label: 'IPv4 Gateway', maxlength: 45, hint: 'derived from the tunnel address', visibleWhen: {field: 'role', is: 'upstream'},
                     help: 'Next hop of the gateway object <NAME>_TUNNELV4 (any address inside the tunnel; routed to the interface itself).'},

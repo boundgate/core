@@ -45,7 +45,7 @@
                 <ValidationMessage>Enter a size between 1 and 200 MB.</ValidationMessage>
             </av_max_size>
             <!--
-                malware hash feed of the shared AntiVirus database (scripts/policy_ips/malware.py, System > Settings > AntiVirus Database): MalwareBazaar
+                malware hash feed of the shared AntiVirus database (scripts/policy_ips/malware.py, System > Firmware & Updates > Update Settings): MalwareBazaar
                 "recent additions" export, needs the administrator's own Auth-Key (abuse.ch account)
             -->
             <av_feed type="BooleanField">

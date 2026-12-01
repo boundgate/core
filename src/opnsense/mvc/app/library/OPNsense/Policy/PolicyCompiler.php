@@ -114,7 +114,11 @@ class PolicyCompiler
     /* loaded rulesets (rule number => label), newest last, for mapping filter log records */
     const GENERATIONS_FILE = '/var/db/policy_generations.json';
     const GENERATIONS_KEEP = 32;
-    /* NAT64: route-to on the af-to rule; off: on FreeBSD 15.1 pf does not steer af-to packets with it (lab 2026-11-29, see afRules()) */
+    /*
+     * NAT64 to a plain interface: route-to on the af-to rule; off (lab 2026-11-29: not steered, see afRules()). NAT64
+     * through SD-WAN members always carries route-to to the translating member (demo 2026-12-01, FreeBSD 15.1-p1:
+     * af-to with route-to leaves on the member while the kernel default route stays on a dead one)
+     */
     const AFTO_ROUTE_TO = false;
 
     /**
@@ -164,6 +168,12 @@ class PolicyCompiler
      * @var array SD-WAN admission sub-anchors of this compile: name => context (see admissionRules())
      */
     private static $sdwanAnchors = [];
+
+    /**
+     * @var array NAT64 policies of this compile translating towards SD-WAN members: policy uuid => ['candidates' =>
+     *            outgoing interface keys, 'member' => interface key translating] (see afRules(), decide.php)
+     */
+    private static $sdwanAf = [];
 
     /**
      * @var array|null policy routes of this compile (module PolicyRoute): ['rows' => enabled routes, 'hop' => callable],
@@ -273,6 +283,7 @@ class PolicyCompiler
         self::$devices = [];
         self::$sdwan = null;
         self::$sdwanAnchors = [];
+        self::$sdwanAf = [];
         self::$policyRoutes = null;
         self::$policyRouteAnchors = [];
         if (class_exists('OPNsense\\PolicyNet\\Zones')) {
@@ -560,6 +571,8 @@ class PolicyCompiler
             'user_tables' => class_exists('OPNsense\\PolicyUser\\PolicyTables') ? \OPNsense\PolicyUser\PolicyTables::spec() : [],
             /* SD-WAN admission sub-anchors, loaded as "ospolicy/<name>" before this ruleset (see policy_firewall()) */
             'sdwan' => self::$sdwanAnchors,
+            /* NAT64 policies through SD-WAN members (policy_sdwan_loaded(), the prober reloads when the member changes) */
+            'sdwan_af' => self::$sdwanAf,
             /* policy route sub-anchors, loaded as "ospolicy/<name>" before this ruleset (see policy_firewall_forward()) */
             'policy_routes' => self::$policyRouteAnchors,
             /* traffic shaping: dummynet objects and reverse direction sub-anchors (ShapingCompiler::apply()) */
@@ -1422,7 +1435,7 @@ class PolicyCompiler
         if (self::$sdwan !== null) {
             return self::$sdwan;
         }
-        self::$sdwan = ['zones' => [], 'members' => [], 'rules' => [], 'decisions' => ['rules' => [], 'implicit' => []]];
+        self::$sdwan = ['zones' => [], 'members' => [], 'rules' => [], 'decisions' => ['rules' => [], 'implicit' => []], 'state' => []];
         if (!class_exists('OPNsense\\PolicySdwan\\Compiler')) {
             return self::$sdwan;
         }
@@ -1443,10 +1456,11 @@ class PolicyCompiler
             }
             self::$sdwan['members'] = $members;
             self::$sdwan['rules'] = \OPNsense\PolicySdwan\Compiler::rules($mdl);
+            self::$sdwan['state'] = \OPNsense\PolicySdwan\State::read();
             self::$sdwan['decisions'] = \OPNsense\PolicySdwan\Compiler::decideAll(
                 $mdl,
                 $members,
-                \OPNsense\PolicySdwan\State::read(),
+                self::$sdwan['state'],
                 \OPNsense\PolicySdwan\State::decisions()
             );
         } catch (\Throwable $e) {
@@ -1548,18 +1562,26 @@ class PolicyCompiler
     }
 
     /**
-     * @param string $ifkey interface key
-     * @param string $family inet / inet6
-     * @return bool the SD-WAN member on this interface has the default route gateway of the family (configured)
+     * NAT64 through SD-WAN members: the member translating (\OPNsense\PolicySdwan\Compiler::afMember(), the holder
+     * of the kernel IPv4 default route among the outgoing interfaces), recorded for the prober (self::$sdwanAf).
+     * @param string $uuid policy uuid
+     * @param array $candidates outgoing interface keys of the policy
+     * @return string|null interface key, null when no outgoing interface is an SD-WAN member
      */
-    private static function sdwanUpstream(string $ifkey, string $family): bool
+    private static function sdwanAfMember(string $uuid, array $candidates): ?string
     {
-        foreach (self::sdwan()['members'] as $member) {
-            if ($member['interface'] === $ifkey && $member['enabled'] && !empty($member['gateways'][$family]['upstream'])) {
-                return true;
-            }
+        $sd = self::sdwan();
+        if (empty($sd['members']) || !class_exists('OPNsense\\PolicySdwan\\Compiler')) {
+            return null;
         }
-        return false;
+        if (!array_key_exists('kernel', self::$sdwan)) {
+            self::$sdwan['kernel'] = \OPNsense\PolicySdwan\DefaultRoute::kernelGateway('inet');
+        }
+        $member = \OPNsense\PolicySdwan\Compiler::afMember($candidates, $sd['members'], $sd['state'], self::$sdwan['kernel']);
+        if ($member !== null) {
+            self::$sdwanAf[$uuid] = ['candidates' => $candidates, 'member' => $member];
+        }
+        return $member;
     }
 
     /**
@@ -2615,15 +2637,17 @@ class PolicyCompiler
      *    "af-to inet from <source>" (the IPv4 server is taken from the destination, RFC 6052, or from the VIP);
      *    the translated packet follows the IPv4 routing table: route-to on the af-to rule makes pf drop it on
      *    FreeBSD 15.1 (AFTO_ROUTE_TO, lab 2026-11-29), so the outgoing interface should hold the default route (an
-     *    SD-WAN zone: its member with the default gateway is used),
+     *    SD-WAN zone: the member holding the kernel IPv4 default route translates, see sdwanAfMember()),
      *  - NAT46 (IPv4 clients to IPv6 servers): IPv4 sources to IPv4 virtual IPs mapping to an IPv6 address
      *    (VIP46), "af-to inet6 from <source> to <mapped>" (an IPv6 /96 pool embeds the client address); routed by
      *    the IPv6 routing table (pf ignores route-to on af-to inet6).
      * Source of the translation: policy-based NAT: the outgoing interface address or the policy's IPv4 pool with
      * NAT64 / IPv6 pool with NAT46; central NAT: the central SNAT NAT46 / NAT64 rules covering the interfaces in
-     * table order, then the outgoing interface address. One outgoing interface is used (the first; for NAT64 the
-     * SD-WAN member with the IPv4 default gateway), pf can not choose among several for af-to. Security profiles
-     * do not apply.
+     * table order, then the outgoing interface address. One outgoing interface is used (the first; for NAT64 through
+     * SD-WAN members the one holding the kernel IPv4 default route or, when it is dead, the next alive one, with
+     * route-to to it, so the translated source matches the interface the packet leaves on; the prober reloads the
+     * policies when the member changes, see scripts/policy_sdwan/decide.php), pf can not choose among several for
+     * af-to. Security profiles do not apply.
      * @param object $policy policy node
      * @param string $srcintf incoming interface key
      * @param array $ifmap interface mapping (gateways)
@@ -2643,27 +2667,28 @@ class PolicyCompiler
         }
         /*
          * one outgoing interface: pf routes the translated packet by the routing table (route-to with af-to drops it
-         * on FreeBSD 15.1, lab 2026-11-29), so for NAT64 the SD-WAN member holding the IPv4 default route is taken
+         * on FreeBSD 15.1, lab 2026-11-29), so for NAT64 through SD-WAN members the member holding the kernel IPv4
+         * default route translates (sdwanAfMember(), the next alive one when it is dead) and route-to sends the
+         * translated packets to it; the prober reloads the policies when that member changes
          */
-        $dstintf = null;
+        $candidates = [];
         foreach (self::expandInterfaces($policy->dstintf->getValues()) as $candidate) {
-            if (!isset(self::$devices[$candidate]) || $candidate === $srcintf) {
-                continue;
-            }
-            if ($dstintf === null || ($mode === 'nat64' && self::sdwanUpstream($candidate, 'inet'))) {
-                $dstintf = $candidate;
+            if (isset(self::$devices[$candidate]) && $candidate !== $srcintf) {
+                $candidates[] = $candidate;
             }
         }
-        if ($dstintf === null) {
+        if (empty($candidates)) {
             return [];
         }
+        $member = $mode === 'nat64' ? self::sdwanAfMember($uuid, $candidates) : null;
+        $dstintf = $member ?? $candidates[0];
         $device = self::$devices[$srcintf];
         $outdev = self::$devices[$dstintf];
-        $gwip = $ifmap[$dstintf][$to == 'inet' ? 'gateway' : 'gatewayv6'] ?? null;
+        $gwip = $member !== null ? null : ($ifmap[$dstintf][$to == 'inet' ? 'gateway' : 'gatewayv6'] ?? null);
         if (!Util::isIpAddress((string)$gwip)) {
             $gwip = self::sdwanMemberGateway($dstintf, $to);
         }
-        $route = self::AFTO_ROUTE_TO && $mode === 'nat64' && $gwip !== null ? "route-to ( {$outdev} {$gwip} ) " : '';
+        $route = (self::AFTO_ROUTE_TO || $member !== null) && $mode === 'nat64' && $gwip !== null ? "route-to ( {$outdev} {$gwip} ) " : '';
         $tagged = sprintf('tagged %1$s%2$s tag %1$s%2$s', self::TAG_PREFIX, $srcintf);
         $services = ServiceResolver::expand($policy->services->getValues());
         $srcEntries = $policy->source->getValues() ?: ['any'];

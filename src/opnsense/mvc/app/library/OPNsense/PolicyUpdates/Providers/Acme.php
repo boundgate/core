@@ -68,7 +68,7 @@ class Acme extends Provider
 
     public function installHint(): string
     {
-        return gettext('Install the os-acme-client plugin (System: Firmware: Plugins).');
+        return gettext('Install the os-acme-client plugin (System: Firmware & Updates: Firmware, Plugins).');
     }
 
     /** @return array ACME certificate rows of System > Certificates */
@@ -240,6 +240,6 @@ class Acme extends Provider
 
     public function linkLabel(): string
     {
-        return $this->installed() ? gettext('System: Certificates') : gettext('System: Firmware: Plugins');
+        return $this->installed() ? gettext('System: Certificates') : gettext('System: Firmware & Updates: Firmware');
     }
 }

@@ -369,6 +369,24 @@
         node.hidden = lines.length === 0 && infos.length === 0;
     }
 
+    /* display name of a blocking list id (category id, the profile's own blocked domains, a rating override) */
+    function listLabel(id, withProvider) {
+        const cat = byId[id];
+        if (cat) {
+            return withProvider ? cat.name + ' (' + cat.provider + ')' : cat.name;
+        }
+        if (id === 'custom') {
+            return tr.ownList;
+        }
+        if (id === 'safesearch') {
+            return tr.sectionSafeSearch;
+        }
+        if (typeof id === 'string' && id.indexOf('rating:') === 0) {
+            return fmt(tr.ratingList, {c: id.slice(7)});
+        }
+        return id || '';
+    }
+
     function buildBlocked() {
         const root = document.getElementById('pdns_blocked');
         const info = el('div', {class: 'pdns-notice', hidden: true});
@@ -393,14 +411,13 @@
                     tbody.appendChild(el('tr', {}, el('td', {colspan: 6, class: 'ospl-muted', text: tr.emptyBlocked})));
                 }
                 rows.forEach(function (r) {
-                    const cat = byId[r.category];
                     tbody.appendChild(el('tr', {}, [
                         el('td', {text: new Date(r.time * 1000).toLocaleString()}),
                         el('td', {text: r.client}),
                         el('td', {text: r.domain}),
                         el('td', {text: r.type}),
                         el('td', {text: r.profile_name}),
-                        el('td', {text: cat ? cat.name + ' (' + cat.provider + ')' : r.category})
+                        el('td', {text: listLabel(r.category, true)})
                     ]));
                 });
             });
@@ -412,7 +429,7 @@
     /* "which answer does a client get" slide-out */
     function openTest() {
         const domain = el('input', {type: 'text', class: 'form-control', placeholder: 'example.com', spellcheck: 'false'});
-        const client = el('input', {type: 'text', class: 'form-control', placeholder: '192.0.2.10'});
+        const client = el('input', {type: 'text', class: 'form-control', placeholder: tr.clientPlaceholder});
         const out = el('div', {class: 'pdns-test-result'});
         const run = function () {
             out.textContent = '…';
@@ -422,13 +439,12 @@
                     out.appendChild(el('div', {class: 'text-danger', text: (res && res.message) || tr.applyFailed}));
                     return;
                 }
-                const cat = byId[res.category];
                 let text = tr.testPass;
                 let cls = 'pdns-test-pass';
                 if (res.kind === 'safesearch') {
                     text = fmt(tr.testSafe, {a: res.answer, p: res.profile_name});
                 } else if (res.blocked) {
-                    text = fmt(tr.testBlocked, {p: res.profile_name, c: cat ? cat.name : res.category});
+                    text = fmt(tr.testBlocked, {p: res.profile_name, c: listLabel(res.category, false)});
                     cls = 'pdns-test-block';
                 }
                 out.appendChild(el('div', {class: cls}, [icon(cls === 'pdns-test-block' ? 'fa-ban' : 'fa-check'), el('span', {text: ' ' + text})]));

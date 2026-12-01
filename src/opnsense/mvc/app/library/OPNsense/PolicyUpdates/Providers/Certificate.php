@@ -153,6 +153,6 @@ class Certificate extends Provider
 
     public function linkLabel(): string
     {
-        return $this->kind === 'webgui' ? gettext('System: Trust: Certificates') : gettext('Security Profiles: SSL/SSH Inspection');
+        return $this->kind === 'webgui' ? gettext('System: Certificates') : gettext('Security Profiles: SSL/SSH Inspection');
     }
 }

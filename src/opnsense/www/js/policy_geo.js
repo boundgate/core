@@ -177,7 +177,7 @@
             }
             clear(node);
             node.appendChild(el('div', {}, [icon('fa-exclamation-triangle'), el('span', {text: ' ' + tr.noDatabase + ' '}),
-                el('a', {href: '/ui/policy_threat/geoip', text: tr.databaseLink})]));
+                el('a', {href: '/ui/policy_updates#settings-geoip', text: tr.databaseLink})]));
             node.hidden = false;
         });
     }
@@ -237,7 +237,7 @@
                     links: [
                         {href: '/ui/policy/policy', icon: 'fa-list', text: tr.linkPolicies},
                         {href: '/ui/policy/local_in', icon: 'fa-sign-in', text: tr.linkLocalIn},
-                        {href: '/ui/policy_threat/geoip', icon: 'fa-database', text: tr.databaseLink},
+                        {href: '/ui/policy_updates#settings-geoip', icon: 'fa-database', text: tr.databaseLink},
                         {href: '/ui/policy/address', icon: 'fa-flag', text: tr.linkAddresses}
                     ]
                 });

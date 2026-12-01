@@ -325,8 +325,8 @@ class Access
         if (!self::isWriteAction($action, $controller) && !in_array($action, ['upload'], true)) {
             return null;
         }
-        syslog(LOG_WARNING, sprintf('policyadmin: retired stock endpoint %s::%s refused', get_class($controller), $action));
-        return sprintf(gettext('This stock page is retired. Use %s.'), self::RETIRED[get_class($controller)]);
+        syslog(LOG_WARNING, sprintf('policyadmin: retired legacy endpoint %s::%s refused', get_class($controller), $action));
+        return sprintf(gettext('This legacy page is retired. Use %s.'), self::RETIRED[get_class($controller)]);
     }
 
     /**

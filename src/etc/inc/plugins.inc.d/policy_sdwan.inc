@@ -178,9 +178,19 @@ function policy_sdwan_load_text($path, $text)
  * After the policy anchor loaded: flush the sub-anchors it no longer calls, keep the contexts for decide.php.
  * @param string $anchor policy anchor
  * @param array $anchors name => context
+ * @param array $af NAT64 policies through SD-WAN members (PolicyCompiler::compile() 'sdwan_af'): decide.php
+ *                  reloads the policies when the member holding the IPv4 default route is another one
  */
-function policy_sdwan_loaded($anchor, array $anchors)
+function policy_sdwan_loaded($anchor, array $anchors, array $af = [])
 {
+    $afFile = \OPNsense\PolicySdwan\Compiler::AF_FILE;
+    if (empty($af)) {
+        @unlink($afFile);
+    } else {
+        @mkdir(dirname($afFile), 0750, true);
+        @file_put_contents($afFile . '.tmp', json_encode(['policies' => $af, 'loaded' => time()]));
+        @rename($afFile . '.tmp', $afFile);
+    }
     $file = '/var/db/policy_sdwan/anchors.json';
     $previous = is_file($file) ? json_decode((string)@file_get_contents($file), true) : [];
     foreach (array_keys(is_array($previous) ? $previous : []) as $name) {

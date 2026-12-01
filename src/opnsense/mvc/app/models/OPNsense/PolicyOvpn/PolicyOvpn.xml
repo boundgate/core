@@ -1,6 +1,6 @@
 <model>
     <mount>//OPNsense/PolicyOvpn</mount>
-    <version>1.1.2</version>
+    <version>1.1.3</version>
     <description>
         VPN > OpenVPN: OpenVPN instances (role server / client, type remote access / site to site, device TUN / TAP)
         and client overrides of server instances (per user, user group or certificate common name). The engine is the
@@ -73,6 +73,12 @@
                 <!-- server: name or address the clients dial (client configuration); client: the remote server(s),
                      host or host:port, one per row -->
                 <remote type="TextField"/>
+                <!-- server: host name or address the clients connect to (client configuration, single sign-on redirect
+                     URI); empty: the dynamic DNS name or address of the first listen interface (PolicyOvpn::serverAddress) -->
+                <server_address type="TextField">
+                    <Mask>/^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\.?|[0-9a-fA-F:.]+)$/</Mask>
+                    <ValidationMessage>Enter a host name or an IP address.</ValidationMessage>
+                </server_address>
                 <!-- client certificate (site to site client, or server requiring client certificates: the CA) -->
                 <client_cert type="TextField">
                     <Mask>/^[0-9a-f]{1,32}$/</Mask>
@@ -110,11 +116,11 @@
                 <!-- TAP without bridge: address of the firewall on the TAP network and the client range -->
                 <tap_address type="TextField">
                     <Mask>/^[0-9.]{7,15}\/[0-9]{1,2}$/</Mask>
-                    <ValidationMessage>Enter the address with prefix, e.g. 10.255.22.1/24.</ValidationMessage>
+                    <ValidationMessage>Enter the address with prefix, e.g. 198.51.100.1/24.</ValidationMessage>
                 </tap_address>
                 <tap_pool type="TextField">
                     <Mask>/^[0-9.]{7,15}-[0-9.]{7,15}$/</Mask>
-                    <ValidationMessage>Enter a range, e.g. 10.255.22.100-10.255.22.150.</ValidationMessage>
+                    <ValidationMessage>Enter a range, e.g. 198.51.100.100-198.51.100.150.</ValidationMessage>
                 </tap_pool>
                 <hostname type="TextField">
                     <Mask>/^[A-Za-z0-9.:_-]{0,253}$/</Mask>
@@ -202,13 +208,13 @@
                     <NetMaskRequired>Y</NetMaskRequired>
                     <AddressFamily>ipv4</AddressFamily>
                     <WildcardEnabled>N</WildcardEnabled>
-                    <ValidationMessage>Enter an IPv4 network in CIDR notation, e.g. 10.8.0.0/24.</ValidationMessage>
+                    <ValidationMessage>Enter an IPv4 network in CIDR notation, e.g. 198.51.100.0/24.</ValidationMessage>
                 </pool4>
                 <pool6 type="NetworkField">
                     <NetMaskRequired>Y</NetMaskRequired>
                     <AddressFamily>ipv6</AddressFamily>
                     <WildcardEnabled>N</WildcardEnabled>
-                    <ValidationMessage>Enter an IPv6 network in CIDR notation, e.g. fd00:8::/64.</ValidationMessage>
+                    <ValidationMessage>Enter an IPv6 network in CIDR notation, e.g. 2001:db8:8::/64.</ValidationMessage>
                 </pool6>
                 <tunnel_mode type="OptionField">
                     <Default>split</Default>

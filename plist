@@ -592,7 +592,6 @@
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyOvpn/Api/OverridesController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyOvpn/IndexController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyOvpn/MonitorController.php
-/usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyOvpn/PortalsController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyOvpn/SettingsController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyOvpn/TabRedirect.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyPortal/Api/PortalController.php
@@ -1385,6 +1384,7 @@
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyGeo/PolicyGeo.php
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyGeo/PolicyGeo.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyIps/ACL/ACL.xml
+/usr/local/opnsense/mvc/app/models/OPNsense/PolicyIps/Menu/Menu.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyIps/Migrations/M1_0_0.php
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyIps/PolicyIps.php
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyIps/PolicyIps.xml
@@ -1426,6 +1426,7 @@
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyOvpn/Migrations/M1_0_0.php
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyOvpn/Migrations/M1_1_0.php
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyOvpn/Migrations/M1_1_1.php
+/usr/local/opnsense/mvc/app/models/OPNsense/PolicyOvpn/Migrations/M1_1_3.php
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyOvpn/PolicyOvpn.php
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyOvpn/PolicyOvpn.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyPortal/PolicyPortal.php
@@ -1710,7 +1711,6 @@
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyRoute/monitor.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyRoute/policy.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicySdwan/index.volt
-/usr/local/opnsense/mvc/app/views/OPNsense/PolicySecurity/app_control.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicySecurity/diagnostics.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicySecurity/overview.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyShaper/index.volt

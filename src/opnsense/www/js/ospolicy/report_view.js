@@ -32,7 +32,7 @@
  *   field:a,b   is (any of)          !field:a    not
  *   field~text  contains             field^text  starts with
  *   field>n     greater than         field<n     less than
- *   field:2001:db8:0:5000::/56    in subnet (address fields)
+ *   field:2001:db8:5000::/56        in subnet (address fields)
  * Values with spaces, commas or quotes are quoted: policy:"Web Access". The URL hash holds the query text.
  */
 const PolicyReportView = (function () {
@@ -1054,7 +1054,8 @@ const PolicyReportView = (function () {
             {id: 'message', sort: null, show: true, prio: 1, filter: 'message', cell: r => [val(null, null,
                 repeatHtml(r) + esc(r.message))]},
             {id: 'logdesc', sort: 'logdesc', show: t => ['', 'system', 'router'].includes(t), prio: 3, w: 15,
-                cell: r => [val('logdesc', r.logdesc)]}
+                cell: r => [val('logdesc', r.logdesc)]},
+            {id: 'reason', sort: 'reason', show: t => t === 'user', prio: 2, w: 14, cell: r => [val('reason', r.reason)]}
         ]
     };
 
@@ -1566,7 +1567,7 @@ const PolicyReportView = (function () {
     const DETAIL_SECTIONS = [
         {id: 'general', keys: ['time', 'start_time', 'end_time', 'duration', 'status', 'action', 'sec_summary', 'kind',
             'policy_name', 'policy_seq', 'policy_uuid', 'rule_label', 'type', 'category', 'subtype', 'severity', 'logdesc',
-            'object', 'user', 'message', 'repeat', 'last_time',
+            'reason', 'object', 'user', 'message', 'repeat', 'last_time',
             'ipver', 'proto', 'profile_name', 'profile_uuid', 'session_id']},
         {id: 'source', keys: ['src_ip', 'src_port', 'src_device', 'src_mac', 'src_country', 'in_intf', 'interface', 'client',
             'client_ip', 'user', 'user_groups', 'user_source']},
@@ -1583,7 +1584,7 @@ const PolicyReportView = (function () {
         dst_country: 'dstcountry', src_mac: 'srcmac', category: 'category', severity: 'severity',
         signature: 'signature', user: 'user', subtype: 'subtype', interface: 'intf', status: 'status',
         profile_name: 'profile', sec_action: 'secaction', application: 'application', app_category: 'appcat',
-        client_ip: 'client', type: 'type', object: 'object', logdesc: 'logdesc'
+        client_ip: 'client', type: 'type', object: 'object', logdesc: 'logdesc', reason: 'reason'
     };
     /* record keys with a hover card */
     const KEY_CARDS = {

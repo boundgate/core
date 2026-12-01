@@ -62,6 +62,85 @@ class PolicyOvpn extends BaseModel
         return $result;
     }
 
+    /**
+     * Address clients connect to, per listen interface: the host name of an enabled dynamic DNS account of the
+     * interface, else its static IPv4 address, else its current IPv4 address (DHCP, PPPoE), else its static or current
+     * global IPv6 address.
+     * @param array|null $only interface keys to resolve (null: every listen interface)
+     * @return array interface key => host name or address ('' when the interface has none)
+     */
+    public static function interfaceAddresses(?array $only = null): array
+    {
+        $cfg = Config::getInstance()->object();
+        $ddns = [];
+        foreach ($cfg->xpath('//OPNsense/DynDNS/accounts/account') ?: [] as $acc) {
+            $host = trim(explode(',', (string)$acc->hostnames)[0]);
+            $if = (string)$acc->interface;
+            if (!empty((string)$acc->enabled) && $host !== '' && $if !== '' && !isset($ddns[$if]) &&
+                    strpos($host, '*') === false) {
+                $ddns[$if] = $host;
+            }
+        }
+        $ifconfig = null;
+        $result = [];
+        foreach (self::listenInterfaces() as $key => $info) {
+            if ($only !== null && !in_array($key, $only, true)) {
+                continue;
+            }
+            $node = $cfg->interfaces->$key;
+            $addr = $ddns[$key] ?? '';
+            if ($addr === '' && filter_var((string)$node->ipaddr, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+                $addr = (string)$node->ipaddr;
+            }
+            if ($addr === '') {
+                if ($ifconfig === null) {
+                    $ifconfig = json_decode((new \OPNsense\Core\Backend())->configdRun('interface list ifconfig'), true) ?? [];
+                }
+                $live = $ifconfig[$info['device']] ?? [];
+                foreach ($live['ipv4'] ?? [] as $a) {
+                    if (!empty($a['ipaddr']) && empty($a['vhid'])) {
+                        $addr = $a['ipaddr'];
+                        break;
+                    }
+                }
+                if ($addr === '' && filter_var((string)$node->ipaddrv6, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+                    $addr = (string)$node->ipaddrv6;
+                }
+                foreach ($addr === '' ? ($live['ipv6'] ?? []) : [] as $a) {
+                    $ip = $a['ipaddr'] ?? '';
+                    if ($ip !== '' && empty($a['link-local']) && empty($a['tentative']) && empty($a['deprecated']) &&
+                            stripos($ip, 'fe80:') !== 0 && filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+                        $addr = $ip;
+                        break;
+                    }
+                }
+            }
+            $result[$key] = $addr;
+        }
+        return $result;
+    }
+
+    /**
+     * Address the clients of a server instance connect to: the configured server address, else the dynamic DNS name
+     * or address of the first listen interface that has one (see interfaceAddresses()), else that of the WAN.
+     * @return string host name or address, '' when none is known
+     */
+    public static function serverAddress($n): string
+    {
+        $host = trim((string)$n->server_address);
+        if ($host !== '') {
+            return $host;
+        }
+        $listen = array_values(array_filter(explode(',', (string)$n->interfaces)));
+        $addrs = self::interfaceAddresses(array_merge($listen, ['wan']));
+        foreach (array_merge($listen, ['wan']) as $ifkey) {
+            if (($addrs[$ifkey] ?? '') !== '') {
+                return $addrs[$ifkey];
+            }
+        }
+        return '';
+    }
+
     /** @return array user group names of User & Authentication */
     public static function userGroups(): array
     {
@@ -389,6 +468,10 @@ class PolicyOvpn extends BaseModel
                 }
             }
             if ($server) {
+                $addr = trim((string)$n->server_address);
+                if (strpos($addr, ':') !== false && !filter_var($addr, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+                    $msg('server_address', gettext('Enter a host name or an IP address.'));
+                }
                 if ((string)$n->server_cert === '' || !isset($certs[(string)$n->server_cert])) {
                     $msg('server_cert', gettext('Select a certificate with a private key.'));
                 }

@@ -79,7 +79,7 @@ class M1_0_0 extends BaseModelMigration
             $srv->addChild('refid', uniqid());
             $srv->addChild('type', 'policyuser');
             $srv->addChild('name', 'Firewall Users');
-            $report[] = 'created authentication server "Firewall Users" (type policyuser) for stock services';
+            $report[] = 'created authentication server "Firewall Users" (type policyuser) for the system services';
         }
         $names = [];
         foreach ($cfg->OPNsense->PolicyProxy->webfilters->webfilter ?? [] as $wf) {
@@ -125,7 +125,7 @@ class M1_0_0 extends BaseModelMigration
             $group = $model->groups->group->Add();
             $group->name = $name;
             $group->type = 'firewall';
-            $group->comments = 'Migrated from the stock group used by the web filter';
+            $group->comments = 'Migrated from the group used by the web filter';
             $members = [];
             $copied = [];
             $skipped = [];

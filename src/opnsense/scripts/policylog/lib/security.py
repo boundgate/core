@@ -60,6 +60,8 @@ APP_SID = (9700000, 9799999)
 # flow-based web filter (scripts/policy_ips/webfilter.py SID_BASE .. SID_MAX), its host index names the category bits
 WEBFILTER_SID = (9600000, 9699999)
 WEBFILTER_INDEX = '/var/db/policy_ips/webfilter/index.json'
+# web filter category catalogue: codes after the index's categories (scripts/policy_ips/webfilter.py code_categories)
+WEBFILTER_CATALOG = '/usr/local/opnsense/scripts/policy_proxy/categories.json'
 # flow-based AntiVirus and File Filter (scripts/policy_ips/filerules.py SID_AV / SID_FF)
 AV_SID = (9500000, 9549999)
 FILEFILTER_SID = (9550000, 9599999)
@@ -172,6 +174,23 @@ def app_text(appinfo, profile_name, event=None):
             label, ' %s' % port if port else '', profile_name or '-')
     verdict = {'block': 'blocked', 'reset': 'reset', 'monitor': 'monitored', 'allow': 'allowed'}.get(appinfo['act'], appinfo['act'])
     return "Application: %s %s by Application Control '%s'" % (label, verdict, profile_name or '-')
+
+
+def cert_text(signature):
+    """ readable text of a generated certificate inspection signature (scripts/policy_ips/configure.py
+        write_cert_rules: "OSPOLICY SNI block|monitor <host>[ (QUIC)]", "OSPOLICY CERT <check>"), others unchanged """
+    text = str(signature or '')
+    if not text.startswith('OSPOLICY'):
+        return text
+    parts = text.split(' ', 3)
+    if len(parts) == 4 and parts[1] == 'SNI' and parts[2] in ('block', 'monitor'):
+        host, quic = parts[3], ''
+        if host.endswith(' (QUIC)'):
+            host, quic = host[:-7], ' (QUIC)'
+        return 'server name %s (%s list)%s' % (host, parts[2], quic)
+    if len(parts) >= 3 and parts[1] == 'CERT':
+        return text.split(' ', 2)[2]
+    return text[len('OSPOLICY'):].lstrip(' .')
 
 
 def stronger(action, other):
@@ -401,9 +420,14 @@ class Profiles:
             stamp = os.path.getmtime(WEBFILTER_INDEX)
         except OSError:
             stamp = None
-        if stamp != self.wf_stamp:
+        if stamp != self.wf_stamp or not self.wf_categories:
             self.wf_stamp = stamp
-            self.wf_categories = self._json(WEBFILTER_INDEX).get('categories') or []
+            # same order as webfilter.py code_categories(): index categories, then the catalogue's others
+            categories = list(self._json(WEBFILTER_INDEX).get('categories') or [])
+            for cat in self._json(WEBFILTER_CATALOG).get('categories') or []:
+                if isinstance(cat, dict) and cat.get('id') and cat['id'] not in categories:
+                    categories.append(cat['id'])
+            self.wf_categories = categories[:127]
         ints = ((event.get('metadata') or {}).get('flowints') or {})
         verdict = ints.get('ospwf_v')
         offset = sid - WEBFILTER_SID[0]

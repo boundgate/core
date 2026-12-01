@@ -85,7 +85,7 @@
     };
 
     function showTab(hash) {
-        const legacy = {settings: 'instances', portals: 'overrides'};
+        const legacy = {settings: 'instances'};
         hash = legacy[hash] || hash;
         if (String(hash || '') === 'monitor') {
             window.location.replace(PAGE + '/monitor');
@@ -296,6 +296,20 @@
             const sso = (v) => ra(v) && v.auth_method === 'sso' && v.device === 'tun';
             const s2s = (v) => (v.role === 'client' && v.client_type !== 'provider') || (v.role === 'server' && v.type === 'site_to_site');
             const rows = (list, type) => (list || []).map((r) => Object.assign({type: type}, r));
+            /* default server address: dynamic DNS name or address of the first listen interface that has one */
+            const defaultAddress = function (v) {
+                const ifs = Array.isArray(v.interfaces) ? v.interfaces : String(v.interfaces || '').split(',');
+                const addrs = opt.server_addresses || {};
+                const key = ifs.concat(['wan']).find((k) => k && addrs[k]);
+                return key ? addrs[key] : '';
+            };
+            const addressHint = function (f) {
+                const w = f.fieldset.widgets.server_address;
+                if (w && w.node) {
+                    const d = defaultAddress(f.fieldset.values);
+                    w.node.placeholder = d ? d + ' (default)' : 'vpn.example.com';
+                }
+            };
             const form = new OSP.Form('#ovpn_editor', {
                 modelKey: 'instance',
                 getUrl: API + 'instances/get_instance/',
@@ -306,6 +320,9 @@
                 returnUrl: PAGE + '#instances',
                 title: (f) => (f.isNew ? 'New OpenVPN Instance' : 'Edit OpenVPN Instance'),
                 onChange: function (id, value, f) {
+                    if (id === 'interfaces') {
+                        addressHint(f);
+                    }
                     /* new instance: UDP 443 for remote access, else 1194 or the next free port */
                     if (f.isNew && ['role', 'type'].indexOf(id) !== -1 && opt.ports) {
                         const v = f.fieldset.values;
@@ -334,6 +351,7 @@
                     if (f.record && f.record.password_set === '1' && f.fieldset.widgets.password && f.fieldset.widgets.password.node) {
                         f.fieldset.widgets.password.node.placeholder = 'Stored, leave empty to keep';
                     }
+                    addressHint(f);
                     f.fieldset.updateVisibility();
                     f.initial = f.fieldset.snapshot();
                     f._paintDirty();
@@ -364,6 +382,8 @@
                         {id: 'protocol', type: 'toggle', label: 'Protocol', options: [{value: 'udp', label: 'UDP'}, {value: 'tcp', label: 'TCP'}],
                             help: 'UDP is faster. TCP passes networks that allow only web traffic (e.g. TCP 443 on a WAN).'},
                         {id: 'port', type: 'number', label: 'Port', help: 'Server: port to listen on. Client: port of the server when the entries below have none.'},
+                        {id: 'server_address', type: 'text', label: 'Server address', hint: 'vpn.example.com', visibleWhen: server, maxlength: 253,
+                            help: 'Host name or IP address the clients connect to: written into the client configuration and the single sign-on redirect URI. Optional; empty: the dynamic DNS name or the address of the first listen interface (else of the WAN).'},
                         {id: 'remote', type: 'multitext', label: 'Remote server', hint: 'vpn.example.com:1194', visibleWhen: (v) => !server(v),
                             help: 'Server to connect to, host or host:port; more rows are tried in order.'},
 
@@ -411,13 +431,13 @@
                             help: 'Users who may connect: its local members (their password), and users of the LDAP / Active Directory and RADIUS servers in its remote entries (checked in order; a remote entry with a group admits only that group). Edit the group in User & Authentication > User Groups.'}
                     ]},
                     {id: 'tunnel', title: 'Tunnel', visibleWhen: server, fields: [
-                        {id: 'pool4', type: 'text', label: 'IPv4 tunnel network', hint: '10.8.0.0/24', visibleWhen: (v) => server(v) && v.device === 'tun',
+                        {id: 'pool4', type: 'text', label: 'IPv4 tunnel network', hint: '198.51.100.0/24', visibleWhen: (v) => server(v) && v.device === 'tun',
                             help: 'Clients get their tunnel address from it (the firewall takes the first address). Must not overlap a local network.'},
-                        {id: 'pool6', type: 'text', label: 'IPv6 tunnel network', hint: 'fd00:8::/64', visibleWhen: (v) => server(v) && v.device === 'tun',
+                        {id: 'pool6', type: 'text', label: 'IPv6 tunnel network', hint: '2001:db8:8::/64', visibleWhen: (v) => server(v) && v.device === 'tun',
                             help: '/64 to /124. Empty: no IPv6 in the tunnel.'},
-                        {id: 'tap_address', type: 'text', label: 'Firewall address', hint: '10.8.1.1/24', visibleWhen: (v) => server(v) && v.device === 'tap',
+                        {id: 'tap_address', type: 'text', label: 'Firewall address', hint: '198.51.100.1/24', visibleWhen: (v) => server(v) && v.device === 'tap',
                             help: 'Address of the firewall on the TAP network; clients get addresses from the range below. Empty: the interface is bridged into another network (Network > Interfaces > Bridge) and clients use its DHCP.'},
-                        {id: 'tap_pool', type: 'text', label: 'Client address range', hint: '10.8.1.100-10.8.1.150', visibleWhen: (v) => server(v) && v.device === 'tap'}
+                        {id: 'tap_pool', type: 'text', label: 'Client address range', hint: '198.51.100.100-198.51.100.150', visibleWhen: (v) => server(v) && v.device === 'tap'}
                     ]},
                     {id: 'nets', title: 'Networks', fields: [
                         {id: 'tunnel_mode', type: 'toggle', label: 'Client traffic', visibleWhen: (v) => ra(v) && v.device === 'tun', options: [
@@ -442,7 +462,7 @@
                 ],
                 aside: (frm, node) => {
                     const help = [
-                        'Every instance is a stock OpenVPN instance managed from here, with its own interface named after it: policies, routes and Local-In use that interface. Saving applies at once.',
+                        'Every instance has its own interface named after it: policies, routes and Local-In use that interface. Saving applies at once.',
                         'Remote access users are identified in the Firewall User Monitor (source OpenVPN): policies with users or user groups as source match them.'
                     ];
                     const res = O.infoAside(frm, node, {
@@ -467,7 +487,10 @@
                             warn.hidden = !row || row.policies !== 0;
                         });
                         if (v.auth_method === 'sso') {
-                            const host = (v.remote && v.remote[0]) || '<server address>';
+                            let host = String(v.server_address || '').trim() || defaultAddress(v) || '<server address>';
+                            if (host.indexOf(':') !== -1) {
+                                host = '[' + host + ']';
+                            }
                             node.insertBefore(el('div', {class: 'osp-aside-block'}, [
                                 el('h4', {class: 'osp-aside-title', text: 'Single sign-on'}),
                                 el('p', {text: 'Redirect URI to register at the identity provider:'}),
@@ -577,7 +600,7 @@
                         ]},
                         {id: 'dns_servers', type: 'multitext', label: 'DNS servers', hint: '192.0.2.1', clearWhenHidden: true,
                             visibleWhen: (v) => notBlocked(v) && v.target_type !== 'cn' && v.dns_mode === 'specify', help: 'One address per row (up to 4).'},
-                        {id: 'address4', type: 'text', label: 'Fixed IPv4 tunnel address', hint: '10.8.0.50', clearWhenHidden: true,
+                        {id: 'address4', type: 'text', label: 'Fixed IPv4 tunnel address', hint: '198.51.100.50', clearWhenHidden: true,
                             visibleWhen: (v) => notBlocked(v) && v.target_type !== 'group', help: 'An address of the instance\'s tunnel network that is not handed out otherwise.'},
                         {id: 'address6', type: 'text', label: 'Fixed IPv6 tunnel address', clearWhenHidden: true,
                             visibleWhen: (v) => notBlocked(v) && v.target_type === 'user'}
@@ -605,7 +628,7 @@
                     apiUrl: (f) => (f.isNew ? API + 'overrides/add_override' : API + 'overrides/set_override/' + f.uuid),
                     blocks: [el('div', {class: 'osp-aside-block'}, [el('h4', {class: 'osp-aside-title', text: 'How it works'}),
                         el('p', {text: 'Users and groups: applied at every sign-in of a remote access user (all matching overrides; networks add up, the first DNS setting wins). A change reaches a user at the next connection.'}),
-                        el('p', {text: 'Certificate names: client specific overrides of the stock OpenVPN for site to site peers, applied when saved.'})])],
+                        el('p', {text: 'Certificate names: client specific overrides for site to site peers, applied when saved.'})])],
                     links: [{href: PAGE + '#instances', icon: 'fa-shield', text: 'Instances'}]
                 })
             });

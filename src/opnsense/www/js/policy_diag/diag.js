@@ -156,7 +156,7 @@
         run: 'Run',
         recordType: 'Record type',
         dnsServer: 'DNS server',
-        dnsServerHint: 'Empty: the firewall\'s resolver',
+        dnsServerHint: 'Empty: the DNS servers this firewall uses for its own lookups',
         answers: 'Answers',
         noAnswers: 'No answer records.',
         queryTime: '%s ms, server %s',
@@ -773,6 +773,9 @@
                 fill: function (p) {
                     ['source', 'source_port', 'destination', 'destination_port'].forEach((k) => fs.set(k, p[k] || ''));
                     fs.set('protocol', ['tcp', 'udp', 'icmp'].indexOf(p.protocol) !== -1 ? p.protocol : 'tcp');
+                    if (p.icmptype) {
+                        fs.set('icmptype', p.icmptype);
+                    }
                     fs.set('srcintf', p.srcintf || '');
                     setMode('trace');
                     run();
@@ -829,13 +832,20 @@
                 }
             }
             function parseTuple(row) {
-                const m = /^([0-9a-fA-F:.]+?)\.(\d+) > ([0-9a-fA-F:.]+?)\.(\d+): (Flags|UDP)?/.exec(row.packet) ||
-                    /^([0-9a-fA-F:.]+) > ([0-9a-fA-F:.]+): (ICMP)/.exec(row.packet);
+                /*
+                 * tcpdump: "a.b.c.d.port > e.f.g.h.port: Flags ..." / "...: UDP ..." (IPv6: "x::y.port"), ICMP without
+                 * ports: "a.b.c.d > e.f.g.h: ICMP ..." (an IPv4 address must keep its four parts, never read as
+                 * address + port)
+                 */
+                const icmp = /^((?:\d{1,3}\.){3}\d{1,3}|[0-9a-fA-F]*:[0-9a-fA-F:]*) > ((?:\d{1,3}\.){3}\d{1,3}|[0-9a-fA-F]*:[0-9a-fA-F:]*): (ICMP6?)/.exec(row.packet);
+                if (icmp) {
+                    /* the trace takes ICMP for both families; the message type when tcpdump names it */
+                    const type = /: ICMP6?,? echo request/.test(row.packet) ? 'echoreq' : (/: ICMP6?,? echo reply/.test(row.packet) ? 'echorep' : '');
+                    return {source: icmp[1], destination: icmp[2], protocol: 'icmp', icmptype: type};
+                }
+                const m = /^((?:\d{1,3}\.){3}\d{1,3}|[0-9a-fA-F]*:[0-9a-fA-F:]*)\.(\d+) > ((?:\d{1,3}\.){3}\d{1,3}|[0-9a-fA-F]*:[0-9a-fA-F:]*)\.(\d+): (Flags|UDP)?/.exec(row.packet);
                 if (!m) {
                     return null;
-                }
-                if (m.length === 4) {
-                    return {source: m[1], destination: m[2], protocol: 'icmp'};
                 }
                 return {source: m[1], source_port: m[2], destination: m[3], destination_port: m[4], protocol: m[5] === 'Flags' ? 'tcp' : 'udp'};
             }

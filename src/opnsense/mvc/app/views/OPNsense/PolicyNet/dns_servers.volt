@@ -543,7 +543,7 @@
                             el('span', {class: 'ospd-split', title: tr.authOff}, [util.icon('fa-random'), el('span', {text: ' ' + tr.resolved})])),
                         text: (r) => (r.authoritative === '1' && r.local !== '1' && !r._dynamic ? tr.nxdomain : tr.resolved)
                     },
-                    {id: 'ttl', title: tr.ttl, minWidth: 90, grow: 0.5, priority: 4, text: (r) => (r.ttl ? Number(r.ttl).toLocaleString() : '')},
+                    {id: 'ttl', title: tr.ttl, minWidth: 130, grow: 0.5, priority: 4, text: (r) => (r.ttl ? Number(r.ttl).toLocaleString() : '')},
                     {id: 'entries', title: tr.entries, minWidth: 90, grow: 0.5, priority: 2, text: (r) => String(r.entries)}
                 ],
                 pinned: () => dynamicRows,
@@ -621,7 +621,7 @@
                         {id: 'authoritative', type: 'switch', label: tr.authoritative, help: tr.authHelp, onLabel: tr.authOn, offLabel: tr.authOff, helpInline: true},
                         {
                             /* one server per row (shared multitext field), stored comma separated */
-                            id: 'forwarder', type: 'multitext', ip: 'host', label: tr.forwarder, help: tr.forwarderHelp, hint: '10.0.0.53', visibleWhen: {field: 'authoritative', is: '0'},
+                            id: 'forwarder', type: 'multitext', ip: 'host', label: tr.forwarder, help: tr.forwarderHelp, hint: '192.0.2.53', visibleWhen: {field: 'authoritative', is: '0'},
                             addLabel: tr.addServer, validateItem: (v) => (OSPolicy.util.isIPv4(v) || OSPolicy.util.isIPv6(v) ? '' : tr.badServer),
                             fromModel: (raw) => (OSPolicy.model.isOptionMap(raw) ? OSPolicy.model.selected(raw) : OSPolicy.model.toList(raw || '')).filter(Boolean)
                         },

@@ -36,7 +36,7 @@
     $(function () {
         const t = {
             filter: {
-                placeholder: "{{ lang._('Filter, e.g. interface:LAN status:leased ip:192.0.2.0/24 mac:02:00:* expires<1h') }}",
+                placeholder: "{{ lang._('Filter, e.g. interface:LAN status:leased ip:192.0.2.0/24 mac:00:00:5e:* expires<1h') }}",
                 addFilter: "{{ lang._('Add filter') }}",
                 clear: "{{ lang._('Clear') }}",
                 fields: "{{ lang._('Fields') }}",

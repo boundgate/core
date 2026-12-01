@@ -192,7 +192,7 @@
             raMtu: "{{ lang._('Advertised MTU') }}",
             raMtuHint: "{{ lang._('interface MTU') }}",
             dhcpNeedsStatic: "{{ lang._('A DHCPv4 server needs a manual IPv4 address on this interface.') }}",
-            dhcpElsewhere: "{{ lang._('Configured outside this page (stock DHCP settings with tags or several ranges).') }}",
+            dhcpElsewhere: "{{ lang._('Configured outside this page (DHCP settings with tags or several ranges).') }}",
             dhcpStatus: "{{ lang._('DHCP status') }}",
             dhcpRange: "{{ lang._('Address range') }}",
             dhcpRangeHint: "{{ lang._('e.g. 192.0.2.100-192.0.2.199') }}",
@@ -224,7 +224,7 @@
             rulesSaveFailed: "{{ lang._('The interface and DHCP settings were saved, some client address rules were not:') }}",
             accessHelp: "{{ lang._('Administrative Access opens a management service of the firewall on this interface (separately for IPv4 and IPv6): the service listens and is allowed here. PING: ICMP echo (IPv4) / ICMPv6 echo request 128 (IPv6); HTTP only redirects to HTTPS and requires HTTPS. Local-In policies only restrict access (a DENY policy blocks it, e.g. to limit the sources); they never open a service. Takes effect when Local-In Policy is enabled.') }}",
             mgmtLocked: "{{ lang._('Always enabled: %s.') }}",
-            notEnforced: "{{ lang._('Not enforced yet') }}",
+            notEnforced: "{{ lang._('Not enforced (Local-In Policy off)') }}",
             notEnforcedHelp: "{{ lang._('Nothing enforces these settings until Local-In Policy is enabled.') }}",
             asideNewHelp: "{{ lang._('Saving creates the device, assigns it and configures its addresses. The interface is up right after saving.') }}"
         };

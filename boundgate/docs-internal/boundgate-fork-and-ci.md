@@ -143,7 +143,7 @@ boundgate/
   ports/                  extra packages: winrm/, maxminddb/, openvpn-auth-oauth2/ (today boundgate/ports/*)
   tools/                  worldmap generator, string and branding checks, release notes generator
   ci/                     QEMU harness, config.xml templates, client containers, Playwright suite
-  tests/                  today's os-policy/tests plus new API and traffic tests
+  tests/                  today's boundgate/tests plus new API and traffic tests
 src/ ...                  upstream tree with our files (as today in core/)
 ```
 
@@ -224,7 +224,7 @@ build-level changes go into the release notes. The release workflow (section 5) 
 platform it releases, so
 the published docs always match the published packages.
 
-What becomes user documentation: `os-policy/docs` mixes design notes with lab details (addresses,
+What becomes user documentation: `boundgate/docs-internal` mixes design notes with lab details (addresses,
 account names, the lab's Windows host, references to another vendor's products). **None of it is
 published as is.** User docs are written fresh, per feature, from the design docs:
 
@@ -691,7 +691,7 @@ so their networks can be attached to the VM's bridges); all images pinned by dig
 | # | Stage | What | Where | Time |
 |---|---|---|---|---|
 | 0 | Static | lint, content checks (3.3) | Ubuntu, no VM | 5 min |
-| 1 | Unit | `src/opnsense/mvc/tests` (upstream phpunit), `boundgate/tests/*_test.php/.py/.js` (today's `os-policy/tests`) | in the VM (they need `load_phalcon.php`) | 5 min |
+| 1 | Unit | `src/opnsense/mvc/tests` (upstream phpunit), `boundgate/tests/*_test.php/.py/.js` (today's `boundgate/tests`) | in the VM (they need `load_phalcon.php`) | 5 min |
 | 2 | Install from a stock firewall | stock VM of the series, `boundgate-repo` + `boundgate` from the build artifact served as a local repository; takeover report has no failures; GUI and ssh reachable on LAN and WAN afterwards | VM | 10 min |
 | 3 | Upgrade from the previous Boundgate release | VM with the previous published release and a rich `config.xml` (every module configured), upgrade to the candidate; all migrations run (`run_migrations.php` exit 0), `config.xml` diff matches expectations, no `configd` errors in the log | VM | 10 min |
 | 4 | API | every API endpoint of our modules: search/get/add/set/del round trips, validation errors, apply; read-only administrator gets 403 on writes | `api.sh`-style curl from the runner | 10 min |

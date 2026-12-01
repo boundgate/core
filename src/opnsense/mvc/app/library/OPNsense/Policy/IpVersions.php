@@ -120,7 +120,7 @@ class IpVersions
     public static function enabled(string $family, ?string $ifkey = null, ?array $s = null): bool
     {
         $s = $s ?? self::settings();
-        return !empty($s[$family]) || ($ifkey !== null && in_array($ifkey, $s['keep'], true));
+        return !empty($s[$family]) || $ifkey === 'lo0' || ($ifkey !== null && in_array($ifkey, $s['keep'], true));
     }
 
     /**
@@ -358,7 +358,8 @@ class IpVersions
         $reconfigure = [];
         foreach (self::configuredFamilies() as $ifkey => $families) {
             $node = Config::getInstance()->object()->interfaces->$ifkey;
-            if (empty((string)$node->enable)) {
+            /* the loopback keeps both versions (is_ipv4_allowed() / is_ipv6_allowed()) */
+            if ($ifkey === 'lo0' || empty((string)$node->enable)) {
                 continue;
             }
             foreach (self::FAMILIES as $family) {

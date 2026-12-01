@@ -67,7 +67,6 @@ class Menu extends MenuContainer
 
     /* our own pages that wait for their final place: listed as "<section> (ours, to place)" */
     private const TO_PLACE = [
-        'Network.Devices',
         'System.CliConsole',    /* the >_ button of the top bar, the link proves the privilege */
     ];
 

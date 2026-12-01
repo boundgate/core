@@ -93,7 +93,7 @@
         subMany: '%s sub-interfaces',
         enabled: 'Enabled',
         configure: 'Configure',
-        notEnforcedHelp: 'Not enforced yet: takes effect when Local-In Policy is enabled.',
+        notEnforcedHelp: 'Not enforced while Local-In Policy is off: takes effect when it is enabled.',
         v6Stateless: 'SLAAC + DNS',
         v6ManagedSlaac: 'DHCPv6 + SLAAC'
     }, PN.i18n || {});
@@ -1044,9 +1044,9 @@
                 {id: 'vpn_tunnel_info', type: 'static', label: e.vpnTunnel || 'IPsec tunnel', visibleWhen: isVpnTunnel,
                     render: () => (vpnTunnel ? el('a', {href: '/ui/policy_vpn#edit=' + encodeURIComponent(vpnTunnel.uuid)},
                         [icon('fa-lock'), el('span', {text: ' ' + vpnTunnel.name + (vpnTunnel.remote_gateway ? ' (' + vpnTunnel.remote_gateway + ')' : '')})]) : '')},
-                {id: 'vpn_tunnel_ip', local: true, label: e.vpnIp || 'IP', hint: '10.255.0.1', maxlength: 64, visibleWhen: isVpnTunnel,
+                {id: 'vpn_tunnel_ip', local: true, label: e.vpnIp || 'IP', hint: '198.51.100.1', maxlength: 64, visibleWhen: isVpnTunnel,
                     help: e.vpnIpHelp},
-                {id: 'vpn_tunnel_remote', local: true, label: e.vpnRemoteIp || 'Remote IP/Netmask', hint: '10.255.0.2/30', maxlength: 64,
+                {id: 'vpn_tunnel_remote', local: true, label: e.vpnRemoteIp || 'Remote IP/Netmask', hint: '198.51.100.2/30', maxlength: 64,
                     visibleWhen: isVpnTunnel},
                 {id: 'vpn_tunnel_ip6', local: true, label: e.vpnIp6 || 'IPv6 Address', hint: '2001:db8::1/127', maxlength: 64,
                     visibleWhen: isVpnTunnel},

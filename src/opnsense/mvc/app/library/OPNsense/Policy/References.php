@@ -422,7 +422,7 @@ class References
 
     /**
      * Referenced objects of one field value.
-     * @param string $mode addr | intf | ifonly | schedule | isdb | usergroup | catgroups | uuid:<kind>[,<kind>]
+     * @param string $mode addr | intf | ifonly | schedule | isdb | usergroup | srcusers | catgroups | uuid:<kind>[,<kind>]
      * @param string $raw field value
      * @return array list of [kind, key]
      */
@@ -431,7 +431,17 @@ class References
         $l = self::$lookup;
         $result = [];
         $values = $mode === 'isdb' || $mode === 'usergroup'
-            ? array_values(array_filter(array_map('trim', explode(',', $raw)), 'strlen')) : self::split($raw);
+            ? array_values(array_filter(array_map('trim', preg_split('/[,\r\n]+/', $raw)), 'strlen')) : self::split($raw);
+        if ($mode === 'srcusers') {
+            /* "group:<name>,user:<name>" (users / user groups of a policy source): the groups */
+            $values = [];
+            foreach (explode(',', $raw) as $item) {
+                if (str_starts_with(trim($item), 'group:')) {
+                    $values[] = trim(substr(trim($item), 6));
+                }
+            }
+            $mode = 'usergroup';
+        }
         if ($mode === 'catgroups') {
             /* category=group|group,category=group */
             $values = [];
@@ -664,6 +674,7 @@ class References
             'geoip_profile' => ['uuid:geoip', gettext('Geo Blocking')],
             'ssl_profile' => ['uuid:ssl,certinspect', gettext('SSL/SSH Inspection')],
             'ippools' => ['uuid:ippool', gettext('IP Pool')],
+            'source_users' => ['srcusers', gettext('Source users')],
         ];
         $allService = function ($n) {
             /* no service selected (and no destination internet service): the policy matches ALL */
@@ -744,6 +755,31 @@ class References
                     'ssl_certificate' => ['cert', gettext('Certificate')],
                 ],
                 'name' => fn($n) => (string)$n->name, 'url' => $editor('/ui/policy_lb/virtual_server#edit='), 'disabled' => self::off(),
+            ],
+            /*
+             * central NAT: firewall policies admit the clients of a virtual server by its real server addresses and
+             * ports without naming it (PolicyLb\Admission); listed as implicit references (they never block a delete)
+             */
+            [
+                'scan' => function ($cfg) {
+                    if (!class_exists('OPNsense\\PolicyLb\\Admission')) {
+                        return;
+                    }
+                    $uuids = self::$lookup['vserver'] ?? [];
+                    foreach (\OPNsense\PolicyLb\Admission::centralReferences() as $name => $refs) {
+                        if (!isset($uuids[$name])) {
+                            continue;
+                        }
+                        foreach ($refs as $ref) {
+                            self::add('vserver', $uuids[$name], [
+                                'type' => gettext('Firewall policy'), 'name' => trim('#' . $ref['sequence'] . ' ' . $ref['name']),
+                                'field' => gettext('Destination (real servers, central NAT)'),
+                                'url' => '/ui/policy/policy_edit/' . $ref['uuid'], 'object' => 'policy', 'id' => $ref['uuid'],
+                                'implicit' => true,
+                            ]);
+                        }
+                    }
+                },
             ],
             [
                 'object' => 'ippool', 'type' => gettext('IP pool'), 'xpath' => '//OPNsense/Policy/IpPool/pools/pool',
@@ -878,7 +914,7 @@ class References
             /* ------------------------------------------------------------ VPN: outgoing interface of an IPsec tunnel */
             [
                 'object' => 'ipsectunnel', 'type' => gettext('IPsec tunnel'), 'xpath' => '//OPNsense/PolicyVpn/tunnels/tunnel',
-                'fields' => ['interface' => ['ifonly', gettext('Interface')]],
+                'fields' => ['interface' => ['ifonly', gettext('Interface')], 'user_group' => ['usergroup', gettext('User group')]],
                 'name' => fn($n) => (string)$n->name, 'url' => $editor('/ui/policy_vpn#edit='), 'disabled' => self::off(),
             ],
             /* ------------------------------------------------------------ VPN > WireGuard: device networks / DNS, site networks */
@@ -888,6 +924,7 @@ class References
                     'client_allowed' => ['addr', gettext('Device networks')],
                     'client_dns' => ['addr', gettext('Device DNS servers')],
                     'interface' => ['ifonly', gettext('Interface')],
+                    'allowed_groups' => ['usergroup', gettext('Allowed user groups')],
                 ],
                 'name' => fn($n) => (string)((\OPNsense\Core\Config::getInstance()->object()->xpath(
                     '//OPNsense/wireguard/server/servers/server[@uuid="' . (string)$n->server . '"]/name') ?: [''])[0]),
@@ -967,7 +1004,7 @@ class References
             ],
             /* ------------------------------------------------------------ stock configuration (To Sort) */
             [
-                'object' => 'stockrule', 'type' => gettext('Stock firewall rule'), 'xpath' => '//OPNsense/Firewall/Filter/rules/rule', 'stock' => true,
+                'object' => 'stockrule', 'type' => gettext('Legacy firewall rule'), 'xpath' => '//OPNsense/Firewall/Filter/rules/rule', 'stock' => true,
                 'fields' => [
                     'interface' => ['ifonly', gettext('Interface')],
                     'source_net' => ['addr', gettext('Source')], 'source_port' => ['addr', gettext('Source port')],
@@ -977,7 +1014,7 @@ class References
                 'name' => self::descr('description'), 'url' => self::stockFilterUrl('/ui/firewall/filter'), 'disabled' => self::off(),
             ],
             [
-                'object' => 'stockrule', 'type' => gettext('Stock firewall rule'), 'xpath' => '/*/filter/rule', 'stock' => true,
+                'object' => 'stockrule', 'type' => gettext('Legacy firewall rule'), 'xpath' => '/*/filter/rule', 'stock' => true,
                 'fields' => [
                     'interface' => ['ifonly', gettext('Interface')], 'source/address' => ['addr', gettext('Source')],
                     'source/network' => ['addr', gettext('Source')], 'destination/address' => ['addr', gettext('Destination')],
@@ -986,7 +1023,7 @@ class References
                 'name' => self::descr('descr'), 'url' => self::stockFilterUrl('/ui/firewall/filter'), 'disabled' => fn($n) => isset($n->disabled),
             ],
             [
-                'object' => 'stocksnat', 'type' => gettext('Stock source NAT rule'), 'xpath' => '//OPNsense/Firewall/Filter/snatrules/rule', 'stock' => true,
+                'object' => 'stocksnat', 'type' => gettext('Legacy source NAT rule'), 'xpath' => '//OPNsense/Firewall/Filter/snatrules/rule', 'stock' => true,
                 'fields' => [
                     'interface' => ['ifonly', gettext('Interface')], 'source_net' => ['addr', gettext('Source')],
                     'destination_net' => ['addr', gettext('Destination')], 'target' => ['addr', gettext('Translation')],
@@ -994,7 +1031,7 @@ class References
                 'name' => self::descr('description'), 'url' => self::stockFilterUrl('/ui/firewall/source_nat'), 'disabled' => self::off(),
             ],
             [
-                'object' => 'stocksnat', 'type' => gettext('Stock outbound NAT rule'), 'xpath' => '/*/nat/outbound/rule', 'stock' => true,
+                'object' => 'stocksnat', 'type' => gettext('Legacy outbound NAT rule'), 'xpath' => '/*/nat/outbound/rule', 'stock' => true,
                 'fields' => [
                     'interface' => ['ifonly', gettext('Interface')], 'source/network' => ['addr', gettext('Source')],
                     'destination/network' => ['addr', gettext('Destination')], 'target' => ['addr', gettext('Translation')],
@@ -1002,7 +1039,7 @@ class References
                 'name' => self::descr('descr'), 'url' => fn() => '/ui/firewall/source_nat', 'disabled' => fn($n) => isset($n->disabled),
             ],
             [
-                'object' => 'stockdnat', 'type' => gettext('Stock port forward'), 'xpath' => '/*/nat/rule', 'stock' => true,
+                'object' => 'stockdnat', 'type' => gettext('Legacy port forward'), 'xpath' => '/*/nat/rule', 'stock' => true,
                 'fields' => [
                     'interface' => ['ifonly', gettext('Interface')], 'source/address' => ['addr', gettext('Source')],
                     'source/network' => ['addr', gettext('Source')], 'destination/address' => ['addr', gettext('Destination')],
@@ -1011,12 +1048,12 @@ class References
                 'name' => self::descr('descr'), 'url' => self::stockFilterUrl('/ui/firewall/d_nat'), 'disabled' => fn($n) => isset($n->disabled) && (string)$n->disabled !== '0',
             ],
             [
-                'object' => 'stocknpt', 'type' => gettext('Stock NPTv6 rule'), 'xpath' => '//OPNsense/Firewall/Filter/npt/rule', 'stock' => true,
+                'object' => 'stocknpt', 'type' => gettext('Legacy NPTv6 rule'), 'xpath' => '//OPNsense/Firewall/Filter/npt/rule', 'stock' => true,
                 'fields' => ['interface' => ['ifonly', gettext('Interface')]],
                 'name' => self::descr('description'), 'url' => fn() => '/ui/firewall/npt', 'disabled' => self::off(),
             ],
             [
-                'object' => 'stockbinat', 'type' => gettext('Stock one-to-one NAT rule'), 'xpath' => '//OPNsense/Firewall/Filter/onetoone/rule', 'stock' => true,
+                'object' => 'stockbinat', 'type' => gettext('Legacy one-to-one NAT rule'), 'xpath' => '//OPNsense/Firewall/Filter/onetoone/rule', 'stock' => true,
                 'fields' => [
                     'interface' => ['ifonly', gettext('Interface')], 'source_net' => ['addr', gettext('Internal')],
                     'destination_net' => ['addr', gettext('Destination')],
@@ -1024,7 +1061,7 @@ class References
                 'name' => self::descr('description'), 'url' => fn() => '/ui/firewall/one_to_one', 'disabled' => self::off(),
             ],
             [
-                'object' => 'stockvip', 'type' => gettext('Stock virtual IP'), 'xpath' => '/*/virtualip/vip', 'stock' => true,
+                'object' => 'stockvip', 'type' => gettext('Legacy virtual IP'), 'xpath' => '/*/virtualip/vip', 'stock' => true,
                 'fields' => ['interface' => ['ifonly', gettext('Interface')]],
                 'name' => fn($n) => trim((string)$n->subnet . ' ' . (string)$n->descr), 'url' => fn() => '/ui/interfaces/vip',
             ],
@@ -1074,14 +1111,14 @@ class References
                         foreach (self::targets('ifonly', (string)$range->interface) as [$kind, $key]) {
                             $descr = trim((string)$range->description);
                             self::add($kind, $key, [
-                                'type' => gettext('Stock DHCP range (dnsmasq)'),
+                                'type' => gettext('Legacy DHCP range (dnsmasq)'),
                                 'name' => ($descr !== '' ? $descr . ' ' : '') . trim((string)$range->start_addr . '-' . (string)$range->end_addr, '-'),
                                 'field' => gettext('Interface'), 'url' => '/ui/dnsmasq/settings#dhcpranges', 'stock' => true,
                                 'object' => 'dnsmasq', 'id' => (string)$range['uuid'],
                             ]);
                         }
                     }
-                    foreach (['dhcp4' => gettext('Stock DHCPv4 server (Kea)'), 'dhcp6' => gettext('Stock DHCPv6 server (Kea)')] as $sect => $type) {
+                    foreach (['dhcp4' => gettext('Legacy DHCPv4 server (Kea)'), 'dhcp6' => gettext('Legacy DHCPv6 server (Kea)')] as $sect => $type) {
                         foreach ($cfg->xpath("//OPNsense/Kea/{$sect}/general") ?: [] as $kea) {
                             foreach (self::targets('ifonly', (string)$kea->interfaces) as [$kind, $key]) {
                                 self::add($kind, $key, [
@@ -1092,7 +1129,7 @@ class References
                             }
                         }
                     }
-                    foreach (['dhcpd' => gettext('Stock DHCPv4 server (ISC)'), 'dhcpdv6' => gettext('Stock DHCPv6 server (ISC)')] as $sect => $type) {
+                    foreach (['dhcpd' => gettext('Legacy DHCPv4 server (ISC)'), 'dhcpdv6' => gettext('Legacy DHCPv6 server (ISC)')] as $sect => $type) {
                         foreach ($cfg->xpath("/*/{$sect}/*") ?: [] as $node) {
                             $ifkey = $node->getName();
                             if (isset(self::$lookup['ifkeys'][$ifkey]) && !empty((string)$node->enable)) {
@@ -1136,6 +1173,37 @@ class References
                             'type' => gettext('VXLAN'), 'name' => 'vxlan' . (string)$vxlan->deviceId, 'field' => gettext('Device'),
                             'url' => '/ui/interfaces/vxlan', 'stock' => true, 'object' => 'vxlan', 'id' => (string)$vxlan['uuid'],
                         ]);
+                    }
+                },
+            ],
+            /* ------------------------------------------------------------ user groups of VPN, captive portal, administrators */
+            [
+                'object' => 'ovpninstance', 'type' => gettext('OpenVPN instance'), 'xpath' => '//OPNsense/PolicyOvpn/instances/instance',
+                'fields' => ['user_group' => ['usergroup', gettext('User group')]],
+                'name' => fn($n) => (string)$n->name, 'url' => $editor('/ui/policy_ovpn#edit='), 'disabled' => self::off(),
+            ],
+            [
+                'object' => 'captiveportal', 'type' => gettext('Captive portal'), 'xpath' => '//OPNsense/PolicyPortal/portals/portal',
+                'fields' => ['groups' => ['usergroup', gettext('User access')]],
+                'name' => fn($n) => (string)(\OPNsense\Core\Config::getInstance()->object()->interfaces->{(string)$n->ifkey}->descr ?? '') ?:
+                    strtoupper((string)$n->ifkey),
+                'url' => fn($n) => '/ui/policy_net/interfaces/edit/' . rawurlencode((string)$n->ifkey),
+                'disabled' => fn($n) => (string)$n->enabled !== '1' || (string)$n->user_access !== 'groups',
+            ],
+            [
+                /* remote / wildcard administrators: their user group (stored by uuid) */
+                'scan' => function ($cfg) {
+                    $names = [];
+                    foreach ($cfg->xpath('//OPNsense/PolicyUser/groups/group') ?: [] as $g) {
+                        $names[(string)$g['uuid']] = (string)$g->name;
+                    }
+                    foreach ($cfg->xpath('//OPNsense/PolicyAdmin/admins/admin') ?: [] as $a) {
+                        $group = $names[(string)$a->remote_group] ?? '';
+                        if ($group !== '' && in_array((string)$a->type, ['remote', 'wildcard'], true)) {
+                            self::add('usergroup', $group, ['type' => gettext('Administrator'), 'name' => (string)$a->username,
+                                'field' => gettext('User group'), 'url' => '/ui/policy_admin/admins#edit=' . $a['uuid'],
+                                'object' => 'admin', 'id' => (string)$a['uuid']]);
+                        }
                     }
                 },
             ],

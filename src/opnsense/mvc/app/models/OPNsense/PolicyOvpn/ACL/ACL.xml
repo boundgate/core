@@ -13,7 +13,6 @@
         <name>VPN: OpenVPN Client Overrides</name>
         <patterns>
             <pattern>ui/policy_ovpn</pattern>
-            <pattern>ui/policy_ovpn/portals</pattern>
             <pattern>api/policy_ovpn/overrides/*</pattern>
             <pattern>api/policy_ovpn/instances/options</pattern>
         </patterns>

@@ -226,9 +226,9 @@
             dummynetQueue: "{{ lang._('queue') }}",
             dummynetPipe: "{{ lang._('pipe') }}",
             interfaces: "{{ lang._('Interfaces') }}",
-            importStock: "{{ lang._('Import stock shaper settings') }}", importCreate: "{{ lang._('Will be created') }}",
+            importStock: "{{ lang._('Import legacy shaper settings') }}", importCreate: "{{ lang._('Will be created') }}",
             importDisable: "{{ lang._('Will be disabled (kept, not deleted)') }}", importNotes: "{{ lang._('Notes') }}",
-            importRun: "{{ lang._('Import') }}", importNothing: "{{ lang._('Nothing to import: no enabled stock shaper rule.') }}",
+            importRun: "{{ lang._('Import') }}", importNothing: "{{ lang._('Nothing to import: no enabled legacy shaper rule.') }}",
             cancel: "{{ lang._('Cancel') }}"
         });
     });

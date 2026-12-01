@@ -64,7 +64,7 @@
             readOnlyNote: "{{ lang._('Read only: your administrator profile allows viewing, not changing.') }}"
         });
         OSPolicy.Admins.init({
-            driftTitle: "{{ lang._('The stock users and groups differ from the administrators and admin profiles') }}",
+            driftTitle: "{{ lang._('The system user accounts and groups differ from the administrators and admin profiles') }}",
             driftManual: "{{ lang._('not changed by Re-sync') }}",
             driftHelp: "{{ lang._('Probably changed on System: Access: Users / Groups / Privileges (To Sort). Re-sync writes privileges, login shell and the admins / shelladmins memberships from the admin profiles again (also done by every save here or on Admin Profiles).') }}",
             driftResync: "{{ lang._('Re-sync') }}",
@@ -110,15 +110,11 @@
             remoteAll: "{{ lang._('Remote group (all members)') }}",
             remoteServerGroup: "{{ lang._('Remote User Group') }}",
             remoteGroupHelp: "{{ lang._('A user group of User & Authentication with LDAP / RADIUS servers (remote groups). The password is checked by those servers and the user must match the group. Local administrators keep working when the servers are down.') }}",
-            profileAttr: "{{ lang._('Profile from server attribute') }}",
-            profileAttrHelp: "{{ lang._('Recorded for a later version: today every member gets the administrator profile below.') }}",
             remoteNoShell: "{{ lang._('Remote administrators log in to the GUI only (no SSH / console, no local password).') }}",
             remoteShort: "{{ lang._('Remote') }}",
             wildcardShort: "{{ lang._('Remote group, all users') }}",
             localUser: "{{ lang._('Local User') }}",
             remoteGroup: "{{ lang._('Remote user (one account)') }}",
-            pkiGroup: "{{ lang._('Certificate (PKI) group') }}",
-            later: "{{ lang._('Not available yet') }}",
             password: "{{ lang._('Password') }}",
             passwordKeep: "{{ lang._('unchanged when empty') }}",
             passwordConfirm: "{{ lang._('Confirm Password') }}",

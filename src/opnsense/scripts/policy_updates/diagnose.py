@@ -29,6 +29,9 @@
     --------------------------------------------------------------------------------------
     Why could this firewall not reach an update source (System > Updates, Firmware)? Read only.
       diagnose.py <host> [tables]
+      diagnose.py --store <host> [tables]   same, the result goes into the GUI's cache (CACHE, key "<host>|<tables>")
+                                            instead of stdout: the list pages start it in the background, so a
+                                            slow resolver never holds a page request
     Resolves the host with the system resolver and returns per address: country, membership in the given pf tables
     (the Geo Blocking tables of the Local-In setting, comma separated, "-" for none), the interface the route to it
     leaves on and the most recent outgoing block of this firewall's own traffic to it in the filter log (rule label
@@ -122,15 +125,53 @@ def rule_label(entry):
     return ''
 
 
+CACHE = '/var/db/ospolicy/updates/diagnose.json'
+
+
+def store(key, result):
+    """ merge one result into the GUI cache (\\OPNsense\\PolicyUpdates\\Diagnose::probe(), same format) """
+    import fcntl
+    import time
+    with open(CACHE + '.lock', 'w') as lck:
+        fcntl.flock(lck, fcntl.LOCK_EX)
+        try:
+            with open(CACHE) as fh:
+                cache = json.load(fh)
+        except (OSError, ValueError):
+            cache = {}
+        if not isinstance(cache, dict):
+            cache = {}
+        cache[key] = {'time': int(time.time()), 'data': result if result.get('status') == 'ok' else []}
+        cache.pop(key + '#pending', None)
+        tmp = CACHE + '.tmp'
+        with open(tmp, 'w') as fh:
+            json.dump(cache, fh)
+        os.chmod(tmp, 0o640)
+        os.replace(tmp, CACHE)
+
+
 def main():
-    host = sys.argv[1] if len(sys.argv) > 1 else ''
-    tables = [x for x in (sys.argv[2] if len(sys.argv) > 2 else '').split(',') if x and x != '-'][:8]
+    args = sys.argv[1:]
+    stored = bool(args) and args[0] == '--store'
+    if stored:
+        args = args[1:]
+    host = args[0] if args else ''
+    table_arg = args[1] if len(args) > 1 else ''
+    tables = [x for x in table_arg.split(',') if x and x != '-'][:8]
     if not HOST_RE.match(host):
         try:
             ipaddress.ip_address(host)
         except ValueError:
             print(json.dumps({'status': 'error', 'message': 'invalid host'}))
             return
+    result = diagnose(host, tables)
+    if stored and os.path.isdir(os.path.dirname(CACHE)):
+        # the key the GUI uses: host | tables as passed ("-" for none is stored as "")
+        store('%s|%s' % (host, '' if table_arg in ('', '-') else table_arg), result)
+    print(json.dumps(result))
+
+
+def diagnose(host, tables):
     ips, error = resolve(host)
     blocks = filter_blocks(set(ips)) if ips else {}
     addresses = []
@@ -145,7 +186,7 @@ def main():
         if entry['block']:
             entry['block']['label'] = rule_label(entry['block'])
         addresses.append(entry)
-    print(json.dumps({'status': 'ok', 'host': host, 'resolve_error': error, 'addresses': addresses}))
+    return {'status': 'ok', 'host': host, 'resolve_error': error, 'addresses': addresses}
 
 
 if __name__ == '__main__':

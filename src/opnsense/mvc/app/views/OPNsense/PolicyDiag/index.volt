@@ -149,7 +149,7 @@
             run: "{{ lang._('Run') }}",
             recordType: "{{ lang._('Record type') }}",
             dnsServer: "{{ lang._('DNS server') }}",
-            dnsServerHint: "{{ lang._('Empty: the firewall\'s resolver') }}",
+            dnsServerHint: "{{ lang._('Empty: the DNS servers this firewall uses for its own lookups') }}",
             answers: "{{ lang._('Answers') }}",
             noAnswers: "{{ lang._('No answer records.') }}",
             queryTime: "{{ lang._('%s ms, server %s') }}",

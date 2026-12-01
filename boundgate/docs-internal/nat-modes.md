@@ -131,7 +131,7 @@ Allocation), External IP Range, NAT64, ARP Reply. The type changes the remaining
 
 | Reference | os-policy |
 |---|---|
-| System > Settings, "Central SNAT" switch | **System > Settings**, section System Operation Settings, "Central SNAT" switch (`/ui/policy/system_settings`, API `/api/policy/system_settings/{get,set}` and `/api/policy/nat/{get,set}`), stored as `OPNsense.Policy.Policy.general.nat_mode` = `central` (default) / `policy` |
+| System > Settings, "Central SNAT" switch | **System > Settings**, section System Operation Settings, "Central SNAT" switch (`/ui/policy/system_settings`, API `/api/policy/system_settings/{get,set}` and `/api/policy/nat/{get,set}`), stored as `OPNsense.Policy.Policy.general.nat_mode` = `policy` (default, like the reference) / `central`; configurations with policy settings but no stored mode (written before model 1.0.3) keep `central` (migration MP1_0_3, `NatObjects::mode()`) |
 | Central SNAT menu hidden in policy mode | `Policy/Menu/Menu.php`: the entry is removed in policy mode. The rules are kept and not compiled. |
 | "DNAT & Virtual IPs" / "Virtual IPs" | same names, page `/ui/policy/vip` (model `OPNsense.Policy.Vip`) |
 | VIP status (central only) | `status`, shown and applied in central mode only |

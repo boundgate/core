@@ -71,6 +71,8 @@ class Compiler
     const SLICE_BITS_MAX = 6;
     /** sub-anchor contexts of the loaded ruleset (decide.php re-renders the routes from them) */
     const ANCHORS_FILE = '/var/db/policy_sdwan/anchors.json';
+    /** NAT64 policies through members of the loaded ruleset: candidates and translating member (see afMember()) */
+    const AF_FILE = '/var/db/policy_sdwan/nat64.json';
     /** destinations never steered (routing scope, besides the networks of the non member interfaces) */
     const SCOPE_PRIVATE = [
         'inet' => ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16'],
@@ -152,6 +154,47 @@ class Compiler
         }
         sort($list);
         return array_map(fn($item) => $item[3], $list);
+    }
+
+    /**
+     * Member whose address translates a NAT64 policy's traffic (pf af-to) towards SD-WAN members. pf routes the
+     * translated packet by the IPv4 routing table (see PolicyCompiler::afRules()), so it leaves on the member holding
+     * the kernel IPv4 default route (moved by the prober on failover, DefaultRoute): that member when it is one of the
+     * policy's outgoing interfaces and not dead, otherwise the first alive one in fallback order (priority, cost,
+     * configuration order; the af-to rule then carries route-to, see PolicyCompiler::AFTO_ROUTE_TO), otherwise the
+     * first usable one.
+     * @param array $candidates interface keys of the policy's outgoing interfaces
+     * @param array $members Members::resolve()
+     * @param array $state State::read()
+     * @param string|null $kernel gateway address of the kernel IPv4 default route (null: none / unknown)
+     * @return string|null interface key of the member, null when no candidate is a usable member
+     */
+    public static function afMember(array $candidates, array $members, array $state, ?string $kernel): ?string
+    {
+        $list = [];
+        $pos = 0;
+        foreach ($members as $uuid => $member) {
+            if (self::usable($member, 'inet') && in_array($member['interface'], $candidates, true)) {
+                $list[] = [(int)$member['priority'], (int)$member['cost'], $pos++, (string)$uuid];
+            }
+        }
+        if (empty($list)) {
+            return null;
+        }
+        sort($list);
+        $packed = $kernel !== null ? @inet_pton($kernel) : false;
+        foreach ($list as $item) {
+            if ($packed !== false && @inet_pton($members[$item[3]]['gateways']['inet']['address']) === $packed &&
+                self::alive($state, $item[3], 'inet')) {
+                return $members[$item[3]]['interface'];
+            }
+        }
+        foreach ($list as $item) {
+            if (self::alive($state, $item[3], 'inet')) {
+                return $members[$item[3]]['interface'];
+            }
+        }
+        return $members[$list[0][3]]['interface'];
     }
 
     /**

@@ -326,5 +326,30 @@ $stk = $st('alive', 'alive');
 $stk['members']['b']['link'] = ['inet' => false];
 check('default: link down member counts dead', D::choose(['b', 'a'], $stk, 'inet', 'b', $now) === ['member' => 'a', 'reason' => 'failover']);
 
+/* NAT64 through members: the af-to source follows the member holding the kernel IPv4 default route */
+$am = [
+    'a' => member('a', 'wan', 'vtnet1', '203.0.113.1', null, 'z1', 0, 1),
+    'b' => member('b', 'opt1', 'vtnet2', '198.51.100.1', null, 'z1', 10, 2),
+    'c' => member('c', 'opt2', 'vtnet3', null, '2001:db8::1', 'z1', 0, 1),
+];
+/* both gateways are default route candidates ("upstream"), the regression: the last one (WAN2) was taken */
+$am['a']['gateways']['inet']['upstream'] = true;
+$am['b']['gateways']['inet']['upstream'] = true;
+$alive = state(['a' => ['alive'], 'b' => ['alive']]);
+check('nat64 member: kernel default on WAN', C::afMember(['wan', 'opt1'], $am, $alive, '203.0.113.1') === 'wan');
+check('nat64 member: candidate order does not matter', C::afMember(['opt1', 'wan'], $am, $alive, '203.0.113.1') === 'wan');
+check('nat64 member: failover, kernel default on WAN2', C::afMember(['wan', 'opt1'], $am, state(['a' => ['dead'], 'b' => ['alive']]), '198.51.100.1') === 'opt1');
+check('nat64 member: kernel default holder preferred over the fallback order', C::afMember(['wan', 'opt1'], $am, $alive, '198.51.100.1') === 'opt1');
+check('nat64 member: dead kernel default holder (no zone default route) -> next alive', C::afMember(['wan', 'opt1'], $am, state(['a' => ['dead'], 'b' => ['alive']]), '203.0.113.1') === 'opt1');
+check('nat64 member: default elsewhere -> preferred alive', C::afMember(['wan', 'opt1'], $am, $alive, '192.0.2.254') === 'wan');
+check('nat64 member: default elsewhere, preferred dead -> next alive', C::afMember(['wan', 'opt1'], $am, state(['a' => ['dead'], 'b' => ['alive']]), null) === 'opt1');
+check('nat64 member: all dead -> preferred', C::afMember(['wan', 'opt1'], $am, state(['a' => ['dead'], 'b' => ['dead']]), null) === 'wan');
+check('nat64 member: only candidates count', C::afMember(['opt1'], $am, $alive, '203.0.113.1') === 'opt1');
+check('nat64 member: member without IPv4 gateway skipped', C::afMember(['opt2'], $am, $alive, null) === null);
+check('nat64 member: no member among the candidates', C::afMember(['lan'], $am, $alive, '203.0.113.1') === null);
+$amd = $am;
+$amd['a']['enabled'] = false;
+check('nat64 member: disabled member skipped', C::afMember(['wan', 'opt1'], $amd, $alive, '203.0.113.1') === 'opt1');
+
 echo "{$passed} passed, {$failed} failed\n";
 exit($failed);

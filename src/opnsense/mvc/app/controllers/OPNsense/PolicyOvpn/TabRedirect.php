@@ -31,8 +31,8 @@ namespace OPNsense\PolicyOvpn;
 use OPNsense\Base\IndexController as BaseIndexController;
 
 /**
- * Former page URLs of VPN > OpenVPN (/ui/policy_ovpn/settings, /portals): redirect to the tabs Instances and
- * Client Overrides of /ui/policy_ovpn.
+ * Former page URL of VPN > OpenVPN (/ui/policy_ovpn/settings): redirect to the tab Instances
+ * of /ui/policy_ovpn.
  */
 abstract class TabRedirect extends BaseIndexController
 {

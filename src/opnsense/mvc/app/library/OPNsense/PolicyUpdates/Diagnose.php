@@ -281,7 +281,10 @@ class Diagnose
     }
 
     /**
-     * configd policy_updates diagnose, cached (file, TTL) because the list pages ask often
+     * configd policy_updates diagnose, cached (file, TTL) because the list pages ask often. A missing or expired
+     * entry is refreshed in the background (diagnose.py --store writes the cache): resolving a source without a
+     * working resolver takes many seconds per host and must not hold the page. Until then the last result (or
+     * none: the explanation without the address checks) is used.
      */
     private static function probe(string $host, array $tables): array
     {
@@ -290,23 +293,27 @@ class Diagnose
             return self::$hosts[$key];
         }
         $cache = Util::json(self::CACHE);
-        if (isset($cache[$key]) && time() - (int)($cache[$key]['time'] ?? 0) < self::TTL) {
-            return self::$hosts[$key] = (array)$cache[$key]['data'];
-        }
-        $out = (string)(new Backend())->configdpRun('policy_updates diagnose', [$host, $tables ? implode(',', $tables) : '-'], false, 60);
-        $data = json_decode(trim($out), true);
-        $data = is_array($data) && ($data['status'] ?? '') === 'ok' ? $data : [];
-        foreach ($cache as $k => $v) {
-            if (time() - (int)($v['time'] ?? 0) >= self::TTL) {
-                unset($cache[$k]);
+        $entry = $cache[$key] ?? null;
+        $age = time() - (int)($entry['time'] ?? 0);
+        $pending = $cache[$key . '#pending'] ?? 0;
+        if ($entry === null || $age >= self::TTL) {
+            if (time() - (int)$pending >= 120) {
+                /* one background probe per key at a time (the marker expires if the probe dies) */
+                $cache[$key . '#pending'] = time();
+                foreach ($cache as $k => $v) {
+                    $stamp = is_array($v) ? (int)($v['time'] ?? 0) : (int)$v;
+                    if (time() - $stamp >= 4 * self::TTL) {
+                        unset($cache[$k]);
+                    }
+                }
+                if (is_dir(State::DIR) || @mkdir(State::DIR, 0750, true)) {
+                    @file_put_contents(self::CACHE . '.tmp', json_encode($cache));
+                    @rename(self::CACHE . '.tmp', self::CACHE);
+                }
+                (new Backend())->configdpRun('policy_updates diagnose_store', [$host, $tables ? implode(',', $tables) : '-'], true);
             }
         }
-        $cache[$key] = ['time' => time(), 'data' => $data];
-        if (is_dir(State::DIR) || @mkdir(State::DIR, 0750, true)) {
-            @file_put_contents(self::CACHE . '.tmp', json_encode($cache));
-            @rename(self::CACHE . '.tmp', self::CACHE);
-        }
-        return self::$hosts[$key] = $data;
+        return self::$hosts[$key] = is_array($entry['data'] ?? null) ? $entry['data'] : [];
     }
 
     /**

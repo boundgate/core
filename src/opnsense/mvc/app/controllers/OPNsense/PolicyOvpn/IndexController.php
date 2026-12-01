@@ -35,7 +35,7 @@ use OPNsense\Core\ACL;
  * VPN > OpenVPN: one page with the tabs Instances / Client Overrides (like VPN > WireGuard), logic in
  * js/policy_ovpn/ovpn.js. A tab is shown when the administrator may use its API (ACLs per tab: VPN: OpenVPN Instances
  * / Client Overrides). The monitor is Dashboard > OpenVPN Monitor (MonitorController). The former URLs
- * /ui/policy_ovpn/settings and /portals redirect to Instances and Client Overrides (TabRedirect).
+ * /ui/policy_ovpn/settings redirects to Instances (TabRedirect).
  */
 class IndexController extends BaseIndexController
 {

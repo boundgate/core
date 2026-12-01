@@ -190,7 +190,7 @@ class HostAliases extends Provider
 
     public function stockSchedule(): string
     {
-        return sprintf(gettext('Every %d seconds (stock alias updater, Firewall: Settings: Advanced)'), $this->interval());
+        return sprintf(gettext('Every %d seconds (alias updater, Firewall: Settings: Advanced)'), $this->interval());
     }
 
     public function stockNext(): ?int

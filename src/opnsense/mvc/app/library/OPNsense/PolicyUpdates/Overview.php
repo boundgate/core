@@ -196,8 +196,20 @@ class Overview
         if (isset($map[$seconds])) {
             return $map[$seconds];
         }
-        return $seconds % 86400 === 0 ? sprintf(gettext('Every %d days'), $seconds / 86400)
-            : sprintf(gettext('Every %d hours'), max(1, (int)round($seconds / 3600)));
+        /* the largest whole unit: minutes below an hour, hours below a day (never fractions of a day) */
+        if ($seconds > 0 && $seconds % 86400 === 0) {
+            return sprintf(gettext('Every %d days'), $seconds / 86400);
+        }
+        if ($seconds >= 3600 && $seconds % 3600 === 0) {
+            return sprintf(gettext('Every %d hours'), $seconds / 3600);
+        }
+        if ($seconds >= 172800) {
+            return sprintf(gettext('Every %d days'), (int)round($seconds / 86400));
+        }
+        if ($seconds >= 5400) {
+            return sprintf(gettext('Every %d hours'), (int)round($seconds / 3600));
+        }
+        return sprintf(gettext('Every %d minutes'), max(1, (int)round($seconds / 60)));
     }
 
     /** ok | outdated | failed | disabled | warning | info */

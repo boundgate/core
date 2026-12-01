@@ -81,7 +81,7 @@
         scope_unspecified: "{{ lang._('Unspecified') }}",
         scope_firewall: "{{ lang._('This firewall') }}",
         no_geo: "{{ lang._('No location data for this address') }}",
-        no_geo_db: "{{ lang._('Location database not available yet') }}",
+        no_geo_db: "{{ lang._('No location database installed') }}",
         building: "{{ lang._('The location database is being built, try again in a minute.') }}",
         attribution: "{{ lang._('IP data by IPinfo') }}",
         copy: "{{ lang._('Copy') }}",

@@ -294,7 +294,7 @@
                         {id: 'startip', type: 'text', ip: 'host', label: tr.startip, required: true, hint: v6 ? '2001:db8::10' : '203.0.113.10', help: tr.rangeHelp,
                             visibleWhen: notNpt},
                         {id: 'endip', type: 'text', ip: 'host', label: tr.endip, required: true, hint: v6 ? '2001:db8::1f' : '203.0.113.20', visibleWhen: notNpt},
-                        {id: 'internal_prefix', type: 'text', ip: 'network', label: tr.internalPrefix, required: true, hint: '2001:db8:0:5000::178', help: tr.nptHelp,
+                        {id: 'internal_prefix', type: 'text', ip: 'network', label: tr.internalPrefix, required: true, hint: '2001:db8:5000::178', help: tr.nptHelp,
                             optional: true, visibleWhen: typeIs('nptv6'), clearWhenHidden: true},
                         {id: 'external_prefix', type: 'text', ip: 'network', label: tr.externalPrefix, required: true, hint: '2001:db8:100:6a01::178',
                             optional: true, visibleWhen: typeIs('nptv6'), clearWhenHidden: true},

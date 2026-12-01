@@ -233,7 +233,7 @@ class ImportController extends ApiControllerBase
                 $skip[] = gettext('DSCP / packet length condition');
             }
             if (!empty($skip)) {
-                $plan['notes'][] = sprintf(gettext('Stock %s not converted (%s), it stays as it is.'), $label, implode(', ', array_unique($skip)));
+                $plan['notes'][] = sprintf(gettext('Legacy %s not converted (%s), it stays as it is.'), $label, implode(', ', array_unique($skip)));
                 if ($pipe !== null) {
                     $keptPipes[$pipeUuid] = true;
                 }
@@ -303,7 +303,7 @@ class ImportController extends ApiControllerBase
                     $plan['bandwidth'][$ifkey][$d === 'out' ? 'up' : 'down'] = $kbps;
                 }
                 $plan['disable']['queues'][$target] = $target;
-                $plan['notes'][] = sprintf(gettext('Profile %s: sessions out %s that no imported policy classifies use the default class (with the stock shaper they were not limited).'), $pipeName, $ifkey);
+                $plan['notes'][] = sprintf(gettext('Profile %s: sessions out %s that no imported policy classifies use the default class (with the legacy shaper they were not limited).'), $pipeName, $ifkey);
             }
             $plan['policies'][] = $policy;
             $plan['disable']['rules'][] = $uuid;
@@ -326,7 +326,7 @@ class ImportController extends ApiControllerBase
         }
         $plan['disable']['queues'] = array_values(array_filter($plan['disable']['queues'], fn($q) => !isset($keptPipes['q:' . $q])));
         if (!empty($plan['policies'])) {
-            $plan['notes'][] = gettext('The stock shaper also limited the traffic of the firewall itself on these interfaces (management, updates); traffic shaping policies apply to traffic passing the firewall.');
+            $plan['notes'][] = gettext('The legacy shaper also limited the traffic of the firewall itself on these interfaces (management, updates); traffic shaping policies apply to traffic passing the firewall.');
         }
         /* human readable summary */
         foreach ($plan['shapers'] as $s) {
@@ -350,13 +350,13 @@ class ImportController extends ApiControllerBase
         }
         $plan['disable_summary'] = [];
         foreach ($plan['disable']['rules'] as $uuid) {
-            $plan['disable_summary'][] = gettext('Stock rule') . ' ' . (string)$rules[$uuid]->sequence . ' (' . (string)$rules[$uuid]->interface . ')';
+            $plan['disable_summary'][] = gettext('Legacy rule') . ' ' . (string)$rules[$uuid]->sequence . ' (' . (string)$rules[$uuid]->interface . ')';
         }
         foreach ($plan['disable']['pipes'] as $uuid) {
-            $plan['disable_summary'][] = gettext('Stock pipe') . ' ' . (string)$pipes[$uuid]->number;
+            $plan['disable_summary'][] = gettext('Legacy pipe') . ' ' . (string)$pipes[$uuid]->number;
         }
         foreach ($plan['disable']['queues'] as $uuid) {
-            $plan['disable_summary'][] = gettext('Stock queue') . ' ' . (string)$queues[$uuid]->number;
+            $plan['disable_summary'][] = gettext('Legacy queue') . ' ' . (string)$queues[$uuid]->number;
         }
         return $plan;
     }

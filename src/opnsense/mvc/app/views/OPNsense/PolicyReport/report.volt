@@ -61,7 +61,7 @@
             session: "{{ lang._('Session') }}", url: "{{ lang._('URL') }}",
             group: "{{ lang._('User group') }}", usersource: "{{ lang._('User source') }}",
             type: "{{ lang._('Event type') }}", object: "{{ lang._('Object') }}", logdesc: "{{ lang._('Log Description') }}",
-            repeat: "{{ lang._('Repeated') }}", level: "{{ lang._('Level') }}"
+            reason: "{{ lang._('Reason') }}", repeat: "{{ lang._('Repeated') }}", level: "{{ lang._('Level') }}"
         },
         ops: {
             eq: "{{ lang._('is') }}", neq: "{{ lang._('is not') }}", contains: "{{ lang._('contains') }}",
@@ -159,7 +159,7 @@
         placeholders: {
             security: "{{ lang._('Search, e.g.') }} category:webfilter action:block profile:default src:192.0.2.0/24",
             events: "{{ lang._('Search, e.g.') }} type:vpn status:failed user:root level:warning",
-            top: "{{ lang._('Search, e.g.') }} policy:\"Web Access\" src:2001:db8:0:5000::/64"
+            top: "{{ lang._('Search, e.g.') }} policy:\"Web Access\" src:2001:db8:5000::/64"
         },
         sources: {
             'web-auth': "{{ lang._('Web filter sign-in') }}", 'web-override': "{{ lang._('Web filter override') }}",
@@ -192,7 +192,7 @@
             session_id: "{{ lang._('Session ID') }}", user_groups: "{{ lang._('User groups') }}",
             user_source: "{{ lang._('User source') }}", client_ip: "{{ lang._('Client') }}",
             internet_service: "{{ lang._('Internet service') }}", type: "{{ lang._('Event type') }}",
-            object: "{{ lang._('Object') }}", logdesc: "{{ lang._('Log Description') }}",
+            object: "{{ lang._('Object') }}", logdesc: "{{ lang._('Log Description') }}", reason: "{{ lang._('Reason') }}",
             repeat: "{{ lang._('Repeated') }}", last_time: "{{ lang._('Last repetition') }}"
         }
     };
@@ -232,7 +232,7 @@
                 <span id="pl-chips"></span>
                 <input class="pl-query" id="pl-query" type="text" autocomplete="off" spellcheck="false"
                        aria-label="{{ lang._('Search') }}"
-                       placeholder="{{ lang._('Search, e.g.') }} policy:&quot;Web Access&quot; bytes&gt;10MB src:2001:db8:0:5000::/64">
+                       placeholder="{{ lang._('Search, e.g.') }} policy:&quot;Web Access&quot; bytes&gt;10MB src:2001:db8:5000::/64">
                 <a id="pl-text" title="{{ lang._('Edit filters as text') }}"><i class="fa fa-code"></i></a>
                 <a id="pl-clear" title="{{ lang._('Clear all filters') }}"><i class="fa fa-times-circle"></i></a>
                 <a id="pl-helpbtn" title="{{ lang._('Search syntax') }}"><i class="fa fa-question-circle"></i></a>
@@ -274,7 +274,7 @@
         {{ lang._('Click a value to filter by it or exclude it (or right-click a cell), click a row for its details.') }}
         <code>field:a,b</code> {{ lang._('is (any of)') }}, <code>field~text</code> {{ lang._('contains') }},
         <code>field^text</code> {{ lang._('starts with') }}, <code>field&gt;n</code> <code>field&lt;n</code>,
-        <code>field:2001:db8:0:5000::/56</code> {{ lang._('in subnet') }}, <code>!field:value</code> {{ lang._('not') }}.
+        <code>field:2001:db8:5000::/56</code> {{ lang._('in subnet') }}, <code>!field:value</code> {{ lang._('not') }}.
         {{ lang._('A bare address searches source and destination, other words the host name.') }}
     </div>
     <div class="pl-errors" id="pl-errors"></div>

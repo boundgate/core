@@ -12,10 +12,8 @@
         <DnsFilter order="40" VisibleName="DNS Filter" url="/ui/policy_dns/profile" cssClass="fa fa-filter fa-fw"/>
         <ApplicationControl order="45" VisibleName="Application Control" url="/ui/policy_appcontrol/profiles" cssClass="fa fa-th-large fa-fw"/>
         <!--
-            Intrusion Prevention (order 50, /ui/policy_ips/ips) and Certificate Inspection (order 95,
-            /ui/policy_ips/certificate) are added by the IPS module's own Menu.xml (same node names
-            IntrusionPrevention / CertificateInspection under SecurityProfiles) together with its pages; the
-            overview links them only once their page controllers exist (Engines::uiPage()).
+            Intrusion Prevention (order 50, /ui/policy_ips/ips) and Certificate Inspection (order 91,
+            /ui/policy_ips/certificate) come from PolicyIps/Menu/Menu.xml (same section node).
         -->
         <SslInspection order="90" VisibleName="SSL/SSH Inspection" url="/ui/policy_proxy/ssl" cssClass="fa fa-unlock-alt fa-fw"/>
         <!-- read only lookup of a domain / URL / address in every engine (what each filter does and why) -->

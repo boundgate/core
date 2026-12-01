@@ -923,7 +923,7 @@ class Takeover
                     strtoupper(implode(', ', self::DEFAULT_ADMIN_ACCESS)),
                     ['inet' => 'IPv4', 'inet6' => 'IPv6', 'inet46' => 'IPv4 + IPv6'][$rule['family']] ?? $rule['family']
                 )];
-                $items[$rule['item']]['flags'][] = 'stock default rule: no Local-In policy, the interface gets the ' .
+                $items[$rule['item']]['flags'][] = 'legacy default rule: no Local-In policy, the interface gets the ' .
                     'factory default administrative access instead; DHCP, neighbour discovery, DNS and NTP come from ' .
                     'the implicit system services';
                 if ($this->engineWasEnabled) {

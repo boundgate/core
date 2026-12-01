@@ -9,7 +9,8 @@
         <DNSServers order="30" VisibleName="DNS Servers" url="/ui/policy_net/dns_servers" cssClass="fa fa-server fa-fw">
             <Edit url="/ui/policy_net/dns_servers#*" visibility="hidden"/>
         </DNSServers>
-        <Devices order="45" VisibleName="Devices" url="/ui/policy_net/devices" cssClass="fa fa-laptop fa-fw">
+        <!-- device objects (MAC address, DHCP reservations of Network > Interfaces), right after Interfaces -->
+        <Devices order="15" VisibleName="Devices" url="/ui/policy_net/devices" cssClass="fa fa-laptop fa-fw">
             <Edit url="/ui/policy_net/devices#*" visibility="hidden"/>
         </Devices>
     </Network>

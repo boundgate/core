@@ -9,7 +9,11 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', '..', 'src', 'opnsense', 'scripts', 'policy_appcontrol'))
+# the source tree: src/ of this repository, or core/src next to os-policy/ in the development tree
+for _src in (os.path.join(HERE, '..', '..', 'src'), os.path.join(HERE, '..', '..', 'core', 'src')):
+    if os.path.isdir(_src):
+        sys.path.insert(0, os.path.join(_src, 'opnsense', 'scripts', 'policy_appcontrol'))
+        break
 import appctl  # noqa: E402
 
 with open(appctl.BUNDLED) as fh:

@@ -97,7 +97,7 @@
         refsField: "{{ lang._('Field') }}",
         refsDisabled: "{{ lang._('disabled') }}",
         refsStock: "{{ lang._('To Sort') }}",
-        refsStockTitle: "{{ lang._('Stock configuration, shown in the To Sort menu') }}",
+        refsStockTitle: "{{ lang._('Legacy configuration, shown in the To Sort menu') }}",
         refsImplicit: "{{ lang._('implicit, does not block a delete') }}",
         refsSettings: "{{ lang._('Settings') }}"
     });

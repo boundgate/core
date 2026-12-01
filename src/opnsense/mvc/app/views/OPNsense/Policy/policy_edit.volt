@@ -200,8 +200,7 @@
             installHint: "{{ lang._('Install: %s') }}",
             logging: "{{ lang._('Log traffic') }}",
             logOff: "{{ lang._('Off') }}",
-            logSecurity: "{{ lang._('Security events') }}",
-            logSecurityNa: "{{ lang._('Requires security profiles, not available yet') }}",
+            logHelp: "{{ lang._('Records the sessions this policy allows in the traffic log. The security profiles attached to this policy log their events (blocks, alerts, detected applications) by their own settings, also when this is off.') }}",
             logAll: "{{ lang._('All sessions') }}",
             comments: "{{ lang._('Comments') }}",
             enable: "{{ lang._('Enable this policy') }}",
@@ -954,12 +953,14 @@
                 title: tr.loggingOptions,
                 fields: [
                     {
-                        /* BooleanField today: off / all sessions, "security events" needs profiles */
-                        id: 'log', type: 'toggle', label: tr.logging,
+                        /*
+                         * BooleanField: off / all sessions. Security profile events are always recorded by the engines
+                         * (security log, linked to the session), so there is no separate "security events" level.
+                         */
+                        id: 'log', type: 'toggle', label: tr.logging, help: tr.logHelp,
                         visibleWhen: (values) => values.action !== 'deny',
                         options: (fs, modelOptions) => (modelOptions.length ? modelOptions : [
                             {value: '0', label: tr.logOff},
-                            {value: 'security', label: tr.logSecurity, disabled: true, title: tr.logSecurityNa},
                             {value: '1', label: tr.logAll}
                         ])
                     },

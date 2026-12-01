@@ -42,6 +42,7 @@
                          backoff 1, 2, 4 ... min after repeated failures), run deferred reloads, refresh the
                          divert state; an instance down for more than DOWN_REPORT s is reported (syslog,
                          health.json for Log & Report, System > Status notification)
+      refresh            update the divert state when it no longer matches the processes (started by status)
       hup                reopen log files
     The reset responder (responder.py: TCP resets / HTTP block pages for "reset" verdicts) runs while at
     least one instance is configured (checked by apply, start / stop and the watchdog).
@@ -384,7 +385,29 @@ def reload_many(ports, state):
     return result
 
 
+def divert_out_of_date(state):
+    """ :return: True when the stored divert decision (what the policies compile) no longer matches the processes """
+    for port in configured():
+        entry = state.get(str(port), {})
+        ready = ipslib.read_pid(port) is not None and os.path.exists('%s/i%d.sock' % (ipslib.RUN_DIR, port))
+        if bool(entry.get('divert')) != ready:
+            return True
+    return False
+
+
+def reconcile():
+    """ status requests: when an instance came up or went down since the last refresh, update the stored divert
+        decision in the background now instead of with the next watchdog run (the hooks reload the filter) """
+    if os.path.isdir(ipslib.RUN_DIR) and divert_out_of_date(load_state()):
+        spawn('refresh')
+
+
 def status(state=None):
+    """
+    One view per instance, derived from the divert decision (state.json, what the policies compile) and the
+    process: "running" only while traffic is diverted to the instance, so the state and the traffic column of every
+    page (IPS, Application Control, policy list) never contradict each other.
+    """
     state = load_state() if state is None else state
     result = {}
     conf = configured()
@@ -395,13 +418,23 @@ def status(state=None):
         engine = engine_summary(port)
         sock = os.path.exists('%s/i%d.sock' % (ipslib.RUN_DIR, port))
         entry = state.get(str(port), {})
+        fail_action = 'block' if meta.get('fail_mode') == 'closed' else 'pass'
+        diverted = bool(entry.get('divert')) and entry.get('action', 'divert') == 'divert'
         if pid is None:
             err = entry.get('error')
             st = 'memory' if err == 'memory' else ('failed' if err in ('start', 'engine') and port in conf else 'stopped')
-        elif sock or engine['ready']:
-            st = 'running'
+            # no process: the policies fall back to the fail mode (the next refresh switches a stale divert)
+            action, divert = fail_action, False
+        elif port not in conf:
+            # removed from the configuration, being stopped: no policy uses it
+            st, action, divert = ('running' if sock else 'starting'), fail_action, False
+        elif sock and diverted:
+            st, action, divert = 'running', 'divert', True
         else:
-            st = 'starting'
+            # process up but its traffic is not diverted yet (loading rules, or the switch is pending)
+            st, action, divert = 'starting', entry.get('action') or fail_action, False
+            if action == 'divert':
+                action = fail_action
         result[str(port)] = {
             'port': port,
             'title': meta.get('title', ''),
@@ -428,10 +461,10 @@ def status(state=None):
             # new rules built, the engine switches with the next packet (idle instance: when traffic arrives)
             'reloading': bool(entry.get('reloading')) and pid is not None and
             reload_progress(port, int(entry['reloading'].get('offset') or 0)) not in ('complete', 'failed'),
-            'divert': entry.get('divert', False),
+            'divert': divert,
             # divert | pass | block (fail closed instance down: the policy's traffic is blocked)
-            'action': entry.get('action', 'block' if meta.get('fail_mode') == 'closed' else 'pass'),
-            'reason': entry.get('reason'),
+            'action': action,
+            'reason': None if divert else (entry.get('reason') or ('starting' if pid else 'down')),
         }
     return result
 
@@ -589,6 +622,7 @@ def main():
     wait = '--wait' in sys.argv
     syslog.openlog('policy_ips', facility=syslog.LOG_DAEMON)
     if cmd == 'status':
+        reconcile()
         print(json.dumps(status()))
         return
     os.makedirs(ipslib.RUN_DIR, mode=0o750, exist_ok=True)
@@ -612,6 +646,11 @@ def main():
             refresh_divert(state)
             ensure_responder()
             print(json.dumps(result))
+        elif cmd == 'refresh':
+            state = load_state()
+            if divert_out_of_date(state):
+                refresh_divert(state)
+            print('OK')
         elif cmd == 'reload':
             state = load_state()
             ports = [int(x) for x in sys.argv[2:] if x.isdigit()] or sorted(running_ports())

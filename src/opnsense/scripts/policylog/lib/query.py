@@ -217,7 +217,7 @@ TABLES = {
         # debug events (lib/events.py) only when a filter asks for the type
         'hidden': ("COALESCE(type, '') != 'debug'", 'type'),
         'columns': ['id', 'time', 'type', 'category', 'subtype', 'severity', 'action', 'status', 'user', 'src_ip',
-                    'interface', 'object', 'logdesc', 'message', 'repeat', 'last_time'],
+                    'interface', 'object', 'logdesc', 'reason', 'message', 'repeat', 'last_time'],
         'fields': {
             'time': field('time', 'time'),
             'type': field('enum', 'type'),
@@ -228,6 +228,7 @@ TABLES = {
             'status': field('enum', 'status'),
             'object': field('text', 'object'),
             'logdesc': field('text', 'logdesc'),
+            'reason': field('text', 'reason'),
             'user': field('text', 'user'),
             'src': field('ip', ('src_ip', 'src_bin')),
             'intf': field('enum', 'interface'),

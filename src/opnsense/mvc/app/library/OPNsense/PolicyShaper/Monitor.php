@@ -325,6 +325,16 @@ class Monitor
                 $rows[$key]['sessions'] = $count;
             }
         }
+        foreach ($rows as $key => $row) {
+            /*
+             * a deleted shaper: its dummynet objects stay (unchanged) until no older session can refer to them
+             * (ShapingCompiler::apply()), but once they carry no traffic the shaper is gone for the user
+             */
+            if (!empty($row['deleted']) && $sample['interval'] !== null && (int)$row['down_kbps'] === 0 &&
+                (int)$row['up_kbps'] === 0 && empty($row['sessions'])) {
+                unset($rows[$key]);
+            }
+        }
         return ['rows' => array_values($rows), 'interval' => $sample['interval'], 'time' => (int)$sample['time']];
     }
 

@@ -206,7 +206,7 @@
             viaInterface: "{{ lang._('out via %s') }}",
             matchFailed: "{{ lang._('The policy match failed.') }}",
             implicitDeny: "{{ lang._('Implicit deny') }}",
-            implicit: "{{ lang._('Implicit / stock rule') }}",
+            implicit: "{{ lang._('Implicit / legacy rule') }}",
             matchDiffers: "{{ lang._('The simulated match differs from the policies this device actually used (below), e.g. when the policy goes to an SD-WAN zone. The log shows what really applied.') }}",
             openMatcher: "{{ lang._('Policy match for other destinations') }}",
             observedPolicies: "{{ lang._('Policies used (last 24 h)') }}",

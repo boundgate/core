@@ -184,9 +184,9 @@
             vips: "{{ lang._('Virtual IPs') }}",
             ipPools: "{{ lang._('IP Pools') }}",
             dns: "{{ lang._('DNS') }}",
-            stockGeneral: "{{ lang._('All general settings (stock page)') }}",
-            stockAdmin: "{{ lang._('All administration settings (stock page)') }}",
-            stockNtp: "{{ lang._('All NTP settings (stock page)') }}",
+            stockGeneral: "{{ lang._('All general settings (legacy page)') }}",
+            stockAdmin: "{{ lang._('All administration settings (legacy page)') }}",
+            stockNtp: "{{ lang._('All NTP settings (legacy page)') }}",
             moving: "{{ lang._('The web interface restarts on port %s, opening it there...') }}",
             sectionAcme: "{{ lang._("ACME / Let's Encrypt") }}",
             acmeInterface: "{{ lang._('ACME interface') }}",
@@ -226,7 +226,7 @@
             monit: "{{ lang._('Monit (service checks and alerts)') }}",
             sectionLockout: "{{ lang._('Login Lockout') }}",
             lockoutEnabled: "{{ lang._('Lock out failed logins') }}",
-            lockoutEnabledHelp: "{{ lang._('A source address with repeated failed SSH or web GUI logins is blocked from the SSH and web GUI ports of every interface. Off: no automatic block rules (stock option \"Disable sshlockout\").') }}",
+            lockoutEnabledHelp: "{{ lang._('A source address with repeated failed SSH or web GUI logins is blocked from the SSH and web GUI ports of every interface. Off: no automatic block rules.') }}",
             lockoutWhitelist: "{{ lang._('Never lock out') }}",
             lockoutWhitelistHelp: "{{ lang._('Address objects, groups and addresses that are never locked out, however many logins fail. Locked-out addresses in this list are unlocked when it is applied.') }}",
             lockoutWhitelistEmpty: "{{ lang._('None') }}",
@@ -261,7 +261,7 @@
             lockoutDisabled: "{{ lang._('Login lockout is off: addresses in this table are not blocked.') }}",
             lockedHelp: "{{ lang._('Addresses blocked from SSH and the web GUI after failed logins. Unlocking restores access at once and restarts the failed login count of the address. Locks and unlocks are listed in Log & Report > Events (category login).') }}",
             events: "{{ lang._('Events') }}",
-            stockFirewall: "{{ lang._('Firewall settings (stock page)') }}"
+            stockFirewall: "{{ lang._('Firewall settings (legacy page)') }}"
         };
         Object.keys(tr).forEach((k) => { tr[k] = util.decodeEntities(tr[k]); });
         O.page('#settings_page');

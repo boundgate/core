@@ -125,7 +125,7 @@ class Asn extends Provider
         clearstatcache();
         $after = Util::mtime(self::FILE);
         if ($res['ok'] && $after === $before && $after !== null && time() - $after < 86400) {
-            return ['ok' => true, 'skipped' => true, 'message' => gettext('Up to date: the stock updater downloads this table at most once a day.')];
+            return ['ok' => true, 'skipped' => true, 'message' => gettext('Up to date: the alias updater downloads this table at most once a day.')];
         }
         if (!$res['ok'] && $after === null) {
             return $res;
@@ -140,7 +140,7 @@ class Asn extends Provider
 
     public function stockSchedule(): string
     {
-        return gettext('Daily (stock ASN alias updater / Internet Service Database)');
+        return gettext('Daily (ASN alias updater / Internet Service Database)');
     }
 
     public function stockNext(): ?int

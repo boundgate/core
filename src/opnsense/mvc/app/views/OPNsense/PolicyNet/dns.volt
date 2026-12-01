@@ -131,7 +131,7 @@
             service: "{{ lang._('DNS over TLS / HTTPS Service') }}",
             serviceDesc: "{{ lang._('Used by the interfaces that offer DNS over TLS or HTTPS on Network > DNS Servers.') }}",
             cert: "{{ lang._('SSL certificate') }}",
-            certHelp: "{{ lang._('Server certificate presented to DNS over TLS / HTTPS clients, from System > Trust > Certificates. Renewed certificates are picked up automatically.') }}",
+            certHelp: "{{ lang._('Server certificate presented to DNS over TLS / HTTPS clients, from System > Certificates. Renewed certificates are picked up automatically.') }}",
             none: "{{ lang._('None') }}",
             dohPort: "{{ lang._('DNS over HTTPS port') }}",
             dohPortHelp: "{{ lang._('TCP port of DNS over HTTPS (path /dns-query). Port 443 is only possible on interfaces without HTTPS administrative access, the web GUI listens there.') }}",
@@ -221,7 +221,7 @@
                         options: [{value: 'custom', label: tr.presetCustom}].concat(Object.keys(PRESETS).map((k) => ({value: k, label: PRESETS[k].label}))),
                         default: presetOf
                     },
-                    {id: 'p4', type: 'text', local: true, label: tr.primary, hint: '9.9.9.9', visibleWhen: specify, default: slotDefault(false, 0)},
+                    {id: 'p4', type: 'text', local: true, label: tr.primary, hint: '192.0.2.53', visibleWhen: specify, default: slotDefault(false, 0)},
                     {id: 's4', type: 'text', local: true, label: tr.secondary, hint: '149.112.112.112', visibleWhen: specify, default: slotDefault(false, 1)},
                     {id: 'domain', type: 'text', label: tr.localDomain, help: tr.localDomainHelp, hint: 'home.arpa'}
                 ]

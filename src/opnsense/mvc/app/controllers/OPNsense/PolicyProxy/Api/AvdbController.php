@@ -34,7 +34,7 @@ use OPNsense\Core\Config;
 use OPNsense\PolicyProxy\PolicyProxy;
 
 /**
- * AntiVirus database (System > Settings > AntiVirus Database): the MalwareBazaar hash feed of the shared malware
+ * AntiVirus database (System > Firmware & Updates > Update Settings): the MalwareBazaar hash feed of the shared malware
  * hash list (enable, Auth-Key, retention) and the status of both parts (virus signatures, hash list).
  * Stored in PolicyProxy general (av_feed, av_feed_key, av_feed_days); the Auth-Key is never sent back, only key_set.
  * @package OPNsense\PolicyProxy

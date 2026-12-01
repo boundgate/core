@@ -367,7 +367,7 @@ API: `/api/policy_sdwan/{zones,members,checks,rules}/{search,get,set,add,del,tog
 3. Compiler: zone expansion (egress, SNAT, policy NAT), admission anchors with manual / best quality / lowest cost
    (+ load balancing), implicit rule source IP / session (weights), reply-to per member.
 4. Monitor: member status, latency / jitter / loss charts, bandwidth per member, dashboard widget.
-5. Tests: unit tests of the selection logic and the compiler output (fixtures in `os-policy/tests`), lab tests below.
+5. Tests: unit tests of the selection logic and the compiler output (fixtures in `boundgate/tests`), lab tests below.
 
 **Phase 2**: spillover and volume algorithms, bandwidth quality criteria, application cache steering, MOS,
 passive measurement (TCP RTT from pflow / states), NPTv6 automation, SD-WAN rule in traffic logs, users / groups

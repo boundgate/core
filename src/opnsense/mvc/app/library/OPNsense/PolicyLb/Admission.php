@@ -166,6 +166,49 @@ class Admission
     }
 
     /**
+     * Central NAT: the ACCEPT policies that admit clients to each virtual server (same matching as rules(): real
+     * server address in the destination, outgoing interface, service covering the virtual or real server port).
+     * Policies that are disabled or outside their schedule count too, they still refer to the virtual server.
+     * @return array virtual server name => [['uuid', 'name', 'sequence']], empty in policy-based NAT mode
+     */
+    public static function centralReferences(): array
+    {
+        if (!class_exists('OPNsense\\Policy\\Policy') ||
+            \OPNsense\Policy\NatObjects::mode() === \OPNsense\Policy\NatObjects::MODE_POLICY) {
+            return [];
+        }
+        $servers = array_filter(VirtualServers::all(), fn($vs) => !empty($vs['addresses']));
+        if (empty($servers)) {
+            return [];
+        }
+        $ifmap = [];
+        foreach (\OPNsense\Core\Config::getInstance()->object()->interfaces->children() as $ifkey => $node) {
+            if ($ifkey != 'lo0' && !empty((string)$node->if)) {
+                $ifmap[$ifkey] = ['if' => (string)$node->if];
+            }
+        }
+        self::$devices = PolicyCompiler::setDevices($ifmap);
+        $result = [];
+        $mdl = new \OPNsense\Policy\Policy();
+        foreach ($mdl->policies->policy->iterateItems() as $uuid => $policy) {
+            if ((string)$policy->action !== 'accept' || !$policy->destination_not->isEmpty()) {
+                continue;
+            }
+            foreach (self::centralTargets($policy, $servers) as $vs) {
+                $ports = PolicyCompiler::servicePorts($policy, ['tcp'], VirtualServers::ports($vs));
+                if (empty($ports) && !empty($vs['real_ports'])) {
+                    $ports = PolicyCompiler::servicePorts($policy, ['tcp'], $vs['real_ports']);
+                }
+                if (!empty($ports)) {
+                    $result[$vs['name']][] = ['uuid' => $uuid, 'name' => (string)$policy->name,
+                        'sequence' => (string)$policy->sequence];
+                }
+            }
+        }
+        return $result;
+    }
+
+    /**
      * Central NAT: virtual servers whose real servers the policy matches (destination and outgoing interface).
      * @param object $policy policy node
      * @param array $servers VirtualServers::all() records (enabled)

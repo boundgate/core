@@ -201,6 +201,8 @@
             openUpdates: "{{ lang._('All updates') }}",
             updateAllHelp: "{{ lang._('Update all covers signatures, lists and databases only. Firmware is never updated by it: see the Firmware tab.') }}",
             attentionTitle: "{{ lang._('Needs attention (%s)') }}",
+            showFull: "{{ lang._('Show full message') }}",
+            showShort: "{{ lang._('Show less') }}",
             loading: "{{ lang._('Loading...') }}",
             secSources: "{{ lang._('Sources and keys') }}",
             keyStoredPh: "{{ lang._('(stored)') }}",

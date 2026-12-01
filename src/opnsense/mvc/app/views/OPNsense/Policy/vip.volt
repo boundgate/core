@@ -99,7 +99,7 @@
             sectionFilters: "{{ lang._('Optional filters') }}",
             sectionPorts: "{{ lang._('Port Forwarding') }}",
             extip: "{{ lang._('External IP address/range') }}",
-            extipHelp: "{{ lang._('Address (or first-last range) the clients connect to, e.g. an address of the external interface. A network (address/length) maps to a network of the same length, keeping the host bits, e.g. 2001:db8:100:6a01::/64 to 2001:db8:0:5000::/64 (the inbound side of an NPTv6 pool).') }}",
+            extipHelp: "{{ lang._('Address (or first-last range) the clients connect to, e.g. an address of the external interface. A network (address/length) maps to a network of the same length, keeping the host bits, e.g. 2001:db8:6a01::/64 to 2001:db8:5000::/64 (the inbound side of an NPTv6 pool).') }}",
             mappedip4: "{{ lang._('Map to IPv4 address/range') }}",
             mappedip6: "{{ lang._('Map to IPv6 address/range') }}",
             mappedipHelp: "{{ lang._('Real address of the server. A range must have the size of the external range, a network the length of the external network.') }}",
@@ -261,7 +261,7 @@
                         {id: 'mappedip', type: 'text', ip: 'address', label: family === 'inet6' ? tr.mappedip6 : tr.mappedip4, hint: family === 'inet6' ? '2001:db8:1::10' : '192.0.2.10', help: tr.mappedipHelp},
                         {
                             id: 'mappedip_alt', type: 'text', ip: 'host', label: family === 'inet6' ? tr.mappedip4 : tr.mappedip6, optional: true,
-                            hint: family === 'inet6' ? '192.0.2.10' : '2001:db8:0:5000::80', help: family === 'inet6' ? tr.mappedAltHelp64 : tr.mappedAltHelp46
+                            hint: family === 'inet6' ? '192.0.2.10' : '2001:db8:5000::80', help: family === 'inet6' ? tr.mappedAltHelp64 : tr.mappedAltHelp46
                         },
                         family === 'inet6' ? null : {id: 'arp_reply', type: 'switch', label: tr.arp, help: tr.arpHelp, onLabel: tr.on, offLabel: tr.off, advanced: true}
                     ].filter(Boolean)

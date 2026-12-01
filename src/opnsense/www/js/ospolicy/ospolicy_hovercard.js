@@ -64,7 +64,7 @@ const OSPolicyCard = (function () {
         scope_ula: 'Unique local', scope_link_local: 'Link-local', scope_loopback: 'Loopback',
         scope_multicast: 'Multicast', scope_documentation: 'Documentation', scope_reserved: 'Reserved',
         scope_unspecified: 'Unspecified', scope_firewall: 'This firewall',
-        no_geo: 'No location data for this address', no_geo_db: 'Location database not available yet',
+        no_geo: 'No location data for this address', no_geo_db: 'No location database installed',
         building: 'The location database is being built, try again in a minute.',
         attribution: 'IP data by IPinfo', copy: 'Copy', copied: 'Copied', add_object: 'Add to address object',
         add_object_hint: 'The address was copied, paste it into the new address object.',

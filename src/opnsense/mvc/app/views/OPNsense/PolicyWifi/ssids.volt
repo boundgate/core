@@ -62,7 +62,7 @@
             schedule: "{{ lang._('Schedule') }}", always: "{{ lang._('Always') }}",
             portal: "{{ lang._('Captive portal') }}",
             portalText: "{{ lang._('Set on the interface: Network > Interfaces > edit the interface > Security mode.') }}",
-            ppsk: "{{ lang._('Personal keys (PPSK)') }}", later: "{{ lang._('Planned (phase 2).') }}",
+
             ft: "{{ lang._('Fast roaming (802.11r)') }}",
             ftHelp: "{{ lang._('Fast BSS transition between the access points of this SSID. A few older clients fail to connect with it.') }}",
             rrm: "{{ lang._('Neighbor reports (802.11k)') }}", btm: "{{ lang._('BSS transition (802.11v)') }}",
@@ -170,8 +170,7 @@
                     {id: 'max_clients', type: 'number', label: tr.maxClients, help: tr.maxClientsHelp},
                     {id: '_schedule', type: 'static', label: tr.schedule, _local: true, text: tr.always},
                     {id: '_portal', type: 'static', label: tr.portal, _local: true,
-                        render: () => el('a', {href: '/ui/policy_net/interfaces', text: tr.portalText})},
-                    {id: '_ppsk', type: 'static', label: tr.ppsk, _local: true, text: tr.later}
+                        render: () => el('a', {href: '/ui/policy_net/interfaces', text: tr.portalText})}
                 ]},
                 {id: 'roaming', title: tr.secRoaming, fields: [
                     {id: 'fast_roaming', type: 'switch', label: tr.ft, help: tr.ftHelp},

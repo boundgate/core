@@ -122,7 +122,7 @@
             comments: "{{ lang._('Comments') }}",
             aliasNameHelp: "{{ lang._('Letters, digits and underscores, up to 32 characters.') }}",
             aliasContentHelp: "{{ lang._('One address or network per line (or comma separated).') }}",
-            geoipHelp: "{{ lang._('Country addresses require the GeoIP source in Firewall: Aliases to be configured.') }}",
+            geoipHelp: "{{ lang._('Country addresses require a GeoIP source (System > Firmware & Updates > Update Settings).') }}",
             portsHelp: "{{ lang._('One port or range per row, e.g. 443 or 8000-8080. Empty matches any port.') }}",
             addPort: "{{ lang._('Add port') }}",
             badPort: "{{ lang._('Enter a port (1-65535) or a range, e.g. 8000-8080.') }}",

@@ -26,13 +26,33 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
-namespace OPNsense\PolicyOvpn;
+namespace OPNsense\PolicyOvpn\Migrations;
 
-/** /ui/policy_ovpn/portals -> /ui/policy_ovpn#overrides */
-class PortalsController extends TabRedirect
+use OPNsense\Base\BaseModelMigration;
+
+/**
+ * 1.1.2 -> 1.1.3: the address clients connect to has its own field (server_address); servers that kept it in
+ * "remote" (the client field) move it there.
+ */
+class M1_1_3 extends BaseModelMigration
 {
-    protected function tab(): string
+    public function run($model)
     {
-        return 'overrides';
+        foreach ($model->instances->instance->iterateItems() as $n) {
+            if ((string)$n->role !== 'server' || trim((string)$n->remote) === '') {
+                continue;
+            }
+            if (trim((string)$n->server_address) === '') {
+                $host = trim(preg_split('/[,\n]+/', (string)$n->remote)[0]);
+                /* host:port / [IPv6]:port -> host (the port is the instance's own) */
+                if (preg_match('/^\[([0-9a-fA-F:.]+)\](?::\d+)?$/', $host, $m)) {
+                    $host = $m[1];
+                } elseif (substr_count($host, ':') === 1) {
+                    $host = explode(':', $host)[0];
+                }
+                $n->server_address = $host;
+            }
+            $n->remote = '';
+        }
     }
 }

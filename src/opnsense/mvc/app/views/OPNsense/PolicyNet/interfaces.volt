@@ -91,7 +91,7 @@
             subMany: "{{ lang._('%s sub-interfaces') }}",
             enabled: "{{ lang._('Enabled') }}",
             configure: "{{ lang._('Configure') }}",
-            notEnforcedHelp: "{{ lang._('Not enforced yet: takes effect when Local-In Policy is enabled.') }}",
+            notEnforcedHelp: "{{ lang._('Not enforced while Local-In Policy is off: takes effect when it is enabled.') }}",
             v6Stateless: "{{ lang._('SLAAC + DNS') }}",
             v6ManagedSlaac: "{{ lang._('DHCPv6 + SLAAC') }}",
             colLldp: "{{ lang._('LLDP neighbour') }}"

@@ -113,7 +113,7 @@ class Tracer
         } elseif ($destination !== '' && Util::isDomain($destination) && strlen($destination) <= 253) {
             $resolved = self::resolve($destination, $family ?? 'inet') ?? ($family === null ? self::resolve($destination, 'inet6') : null);
             if ($resolved === null) {
-                $errors['destination'] = sprintf(gettext('%s could not be resolved.'), $destination);
+                $errors['destination'] = self::unresolvedMessage($destination);
             } else {
                 $family = DiagMatcher::family($resolved);
             }
@@ -171,6 +171,47 @@ class Tracer
             'destination_port' => $ports['destination_port'],
             'icmptype' => $icmptype,
         ], []];
+    }
+
+    /**
+     * Why a host name has no address: names of a local DNS domain (the DHCP / device names, answered by the
+     * firewall's own name service) never reach the internet's DNS, a public name in that domain does not exist here.
+     * @param string $host host name
+     * @return string message
+     */
+    public static function unresolvedMessage(string $host): string
+    {
+        $zone = self::localZone($host);
+        if ($zone !== null) {
+            return sprintf(
+                gettext('%s does not exist: %s is a local domain of this firewall (DHCP and device names), its names are not looked up on the internet. Enter the address instead.'),
+                $host,
+                $zone
+            );
+        }
+        return sprintf(gettext('%s could not be resolved by the DNS servers of this firewall.'), $host);
+    }
+
+    /**
+     * @param string $host host name
+     * @return string|null the local DNS zone (forwarded to the DHCP name service) the name belongs to
+     */
+    public static function localZone(string $host): ?string
+    {
+        $host = strtolower(rtrim($host, '.'));
+        $best = null;
+        $cfg = \OPNsense\Core\Config::getInstance()->object();
+        foreach ($cfg->xpath('//OPNsense/unboundplus/dots/dot') ?: [] as $dot) {
+            $zone = strtolower(trim((string)$dot->domain));
+            if ((string)$dot->enabled !== '1' || (string)$dot->type !== 'forward' || $zone === '' ||
+                strpos((string)$dot->description, '[policynet] local ') !== 0) {
+                continue;
+            }
+            if (($host === $zone || str_ends_with($host, '.' . $zone)) && ($best === null || strlen($zone) > strlen($best))) {
+                $best = $zone;
+            }
+        }
+        return $best;
     }
 
     private static function resolve(string $host, string $family): ?string

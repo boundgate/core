@@ -226,7 +226,7 @@
                 restart: "{{ lang._('Restart') }}",
                 noInstances: "{{ lang._('No inspection instances: an instance starts when a policy uses an IPS or certificate inspection profile.') }}",
                 instancesHelp: "{{ lang._('Every profile pair used by policies runs in its own inspection instance with its own memory.') }}",
-                eventsHelp: "{{ lang._('Most recent blocked and monitored connections of all instances.') }}",
+                eventsHelp: "{{ lang._('Most recent blocked and monitored connections of all instances. Web filter, AntiVirus, File Filter, Application Control and certificate inspection verdicts are listed in Log & Report with their profile.') }}",
                 noEvents: "{{ lang._('No events recorded.') }}",
                 resources: "{{ lang._('Resources') }}",
                 estSignatures: "{{ lang._('signatures inspected (enabled by default, plus individual signatures)') }}",

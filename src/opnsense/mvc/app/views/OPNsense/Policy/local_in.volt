@@ -368,9 +368,9 @@
             adminPortsFixTitle: "{{ lang._('Replace the pinned HTTPS / SSH services of these policies by the built-in services that follow the management ports, then apply (rollback timer).') }}",
             /* takeover report */
             report: "{{ lang._('Takeover report') }}",
-            reportNote: "{{ lang._('stock firewall rules converted at install time') }}",
+            reportNote: "{{ lang._('legacy firewall rules converted at install time') }}",
             converted: "{{ lang._('Converted') }}",
-            keptStock: "{{ lang._('Kept as stock rule') }}",
+            keptStock: "{{ lang._('Kept as legacy rule') }}",
             flagged: "{{ lang._('Flagged') }}",
             duplicates: "{{ lang._('Skipped as duplicate') }}",
             toLocalIn: "{{ lang._('to Local-In') }}",

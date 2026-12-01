@@ -29,7 +29,7 @@
 
     Every event carries: type, category (finer group, kept compatible with older records and links such as
     category:login / category:sdwan), subtype, level, action, status, object (VPN tunnel, health check, service,
-    page, ...), log description, user, address, interface.
+    page, ...), log description, reason (why a sign-in was refused), user, address, interface.
     "debug" events (GUI polling of configd, SSH key exchange chatter, internal configuration saves, ...) are only
     stored when enabled in the collector settings and never shown or counted unless asked for (type:debug).
 """
@@ -294,10 +294,22 @@ PATTERNS = [
       action='stop', status='success', desc='OpenVPN instance stopped'),
     E('vpn', 'vpn', 'down', 'warning', 'openvpn_client', r'^(?:Inactivity timeout|SIGUSR1\[soft,(?P<reason>[^\]]+)\] received)',
       action='tunnel-down', status='failed', desc='OpenVPN tunnel restarting'),
-    E('user', 'auth', 'success', 'info', 'openvpn', r"^user '(?P<user>[^']+)' authenticated",
-      action='authentication', status='success', desc='User authentication successful', obj='OpenVPN'),
-    E('user', 'auth', 'failure', 'warning', 'openvpn', r"^user '(?P<user>[^']+)' could not authenticate",
+    # sign-ins of managed remote access instances (Auth\PolicyUsers, PolicyOvpn\Session): user, client address,
+    # instance or reason of the refusal
+    E('user', 'auth', 'success', 'info', 'openvpn', r'^OpenVPN: user (?P<user>\S+) signed in to (?P<object>.+?) from ' + A + '$',
+      action='authentication', status='success', desc='User authentication successful'),
+    E('user', 'auth', 'failure', 'warning', 'openvpn',
+      r'^OpenVPN: sign-in of (?P<user>\S+) from ' + A + r'? ?refused, (?P<reason>address blocked for \d+ s)$',
+      action='authentication', status='blocked', desc='User authentication refused (source locked out)', obj='OpenVPN'),
+    E('user', 'auth', 'failure', 'warning', 'openvpn', r'^OpenVPN: sign-in of (?P<user>\S+) from ' + A + r'? ?refused, (?P<reason>.*)$',
       action='authentication', status='failed', desc='User authentication failed', obj='OpenVPN'),
+    E('user', 'auth', 'failure', 'warning', 'openvpn', r'^OpenVPN: sign-in refused, (?P<reason>.*?(?:user (?P<user>[^\s,()]+))?.*)$',
+      action='authentication', status='failed', desc='User authentication failed', obj='OpenVPN'),
+    E('user', 'login', 'lockout', 'warning', 'openvpn',
+      r'^OpenVPN: ' + A + r' blocked for (?P<secs>\d+) s after (?P<count>\d+) failed sign-ins \(last user (?P<user>[^)\s]+)\)',
+      action='lockout', status='blocked', desc='Source locked out (failed logins)', obj='OpenVPN'),
+    # the stock lines that follow every sign-in above (no client address or reason)
+    E('debug', 'debug', 'auth', 'debug', 'openvpn', r"^user '[^']+' (?:authenticated|could not authenticate)"),
     E('vpn', 'vpn', 'error', 'warning', 'openvpn-auth', r'level=ERROR msg="(?P<msg>[^"]+)', status='failed',
       desc='OpenVPN single sign-on error', obj='OpenVPN SSO'),
     E('vpn', 'vpn', 'down', 'notice', 'policy_wireguard', r'^user (?P<user>\S+) on ' + A + r': handshake stale',
@@ -310,8 +322,13 @@ PATTERNS = [
     # -- User: firewall user authentication (all sources), logged-on user detection, lockouts
     E('user', 'auth', 'success', 'info', None, r'^policyuser: firewall user (?P<user>\S+) authenticated \((?P<object>[^)]*)\)',
       action='authentication', status='success', desc='User authentication successful'),
-    E('user', 'auth', 'failure', 'warning', None, r'^policyuser: firewall user (?P<user>\S+) not authenticated: ',
+    E('user', 'auth', 'failure', 'warning', None,
+      r'^policyuser: firewall user (?P<user>\S+) not authenticated: (?:captive portal (?P<object>[^,]+), )?(?P<reason>.*)$',
       action='authentication', status='failed', desc='User authentication failed'),
+    E('user', 'auth', 'success', 'info', None, r'^IPsec XAuth: user (?P<user>\S+) accepted',
+      action='authentication', status='success', desc='User authentication successful', obj='IPsec XAuth'),
+    E('user', 'auth', 'failure', 'warning', None, r'^IPsec XAuth: sign-in of (?P<user>\S+) refused, (?P<reason>.*)$',
+      action='authentication', status='failed', desc='User authentication failed', obj='IPsec XAuth'),
     E('user', 'auth', 'logout', 'info', None,
       r'^policyuser: firewall user (?P<user>\S+) signed out \((?P<object>[^)]*)\)',
       action='logout', status='success', desc='User signed out'),
@@ -394,7 +411,8 @@ OVPN_NAMES = OpenVpnNames()
 
 def classify(path, program, message):
     """ :return: event dict or None when the line is not of interest.
-        Keys: type, category, subtype, severity, action, status, object, logdesc, user, ip, interface, mac, host
+        Keys: type, category, subtype, severity, action, status, object, logdesc, reason, user, ip, interface, mac,
+        host
     """
     if SYSLOG_REPEAT_RE.match(message):
         # repetition notices of syslog-ng are counted on the repeated record by the collector
@@ -417,7 +435,7 @@ def classify(path, program, message):
             'severity': pat['level'].get(subtype, pat['level']['']) if isinstance(pat['level'], dict) else pat['level'],
             'action': _fill(pat['action'], groups).lower(), 'status': (groups.get('status') or
                                                                      _fill(pat['status'], groups)).lower(),
-            'object': obj[:256], 'logdesc': _fill(pat['desc'], groups),
+            'object': obj[:256], 'logdesc': _fill(pat['desc'], groups), 'reason': (groups.get('reason') or '')[:512],
             'user': '' if user in ('UNDEF',) else user,
             'ip': common.norm_ip(groups.get('ip') or ''), 'interface': groups.get('intf') or '',
             'mac': groups.get('mac') or '', 'host': groups.get('host') or '',
@@ -425,7 +443,7 @@ def classify(path, program, message):
     if path == AUDIT_LOG and not program.startswith(QUIET_PROGRAMS):
         # anything else the audit log records stays visible
         return {'type': 'system', 'category': 'system', 'subtype': 'audit', 'severity': 'info', 'action': '',
-                'status': '', 'object': program, 'logdesc': 'Audit', 'user': '', 'ip': None, 'interface': '',
+                'status': '', 'object': program, 'logdesc': 'Audit', 'reason': '', 'user': '', 'ip': None, 'interface': '',
                 'mac': '', 'host': ''}
     return None
 

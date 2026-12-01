@@ -99,7 +99,7 @@
             helpNone: "{{ lang._('None: the menu entries of the area are gone and its pages and API are refused.') }}",
             helpRead: "{{ lang._('Read: the pages are shown without Create, Edit, Delete, Save or Apply; editors open read only. The firewall refuses changes, also through the API.') }}",
             helpRw: "{{ lang._('Read/Write: full access to the pages of the area.') }}",
-            helpSuper: "{{ lang._('Stock pages without a read only mode (To Sort) only refuse saving the configuration when read only.') }}",
+            helpSuper: "{{ lang._('Pages of the To Sort menu without a read only mode only refuse saving the configuration when read only.') }}",
             administrators: "{{ lang._('Administrators') }}"
         });
     });

@@ -4,7 +4,8 @@
 # (company, product and service names, also as identifiers, CSS classes or config keys).
 #
 # usage: content-check.sh [ROOT ...]
-#   ROOT defaults to the source tree this script lives in. Paths listed in content-check.allow
+#   ROOT defaults to the core tree this script lives in, plus ../os-policy next to it
+#   while the plugin is still a separate tree. Paths listed in content-check.allow
 #   (shell globs relative to ROOT) are skipped. Exit 0: clean, 1: names found, 2: usage.
 
 set -eu
@@ -15,6 +16,9 @@ ALLOW="${HERE}/content-check.allow"
 
 if [ $# -eq 0 ]; then
 	set -- "${CORE}"
+	if [ -d "${CORE}/../os-policy" ]; then
+		set -- "$@" "$(cd "${CORE}/../os-policy" && pwd)"
+	fi
 fi
 
 # "forti" followed by anything but the endings of ordinary words and identifiers
@@ -45,7 +49,7 @@ for ROOT in "$@"; do
 	[ -d "${ROOT}" ] || { echo "content-check: no such directory: ${ROOT}" >&2; exit 2; }
 	ROOT=$(cd "${ROOT}" && pwd)
 	# cheap pre-filter (text files only, -I), then the exact pattern per line
-	CANDIDATES=$(cd "${ROOT}" && LC_ALL=C command grep -rIil --exclude-dir=.git forti . || true)
+	CANDIDATES=$(cd "${ROOT}" && LC_ALL=C command grep -rIil --exclude-dir='.?*' forti . || true)
 	OLDIFS=${IFS}
 	IFS='
 '
@@ -58,8 +62,8 @@ for ROOT in "$@"; do
 		echo "${HITS}" | sed 's/^/    /'
 		FOUND=1
 	done
-	# file and directory names count too
-	NAMES=$(cd "${ROOT}" && find . -path ./.git -prune -o -print | LC_ALL=C perl -ne 'print if m{[^/]*'"${PATTERN}"'[^/]*$}i' || true)
+	# file and directory names count too (hidden directories such as .git are skipped)
+	NAMES=$(cd "${ROOT}" && find . -name '.?*' -prune -o -print | LC_ALL=C perl -ne 'print if m{[^/]*'"${PATTERN}"'[^/]*$}i' || true)
 	for NAME in ${NAMES}; do
 		REL=${NAME#./}
 		allowed "${REL}" && continue

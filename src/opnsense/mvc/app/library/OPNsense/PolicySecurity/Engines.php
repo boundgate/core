@@ -194,17 +194,17 @@ class Engines
             ];
             if (!empty($def['planned'])) {
                 $entry['available'] = false;
-                $entry['reason'] = sprintf(gettext('%s comes in a later release.'), $def['label']);
+                $entry['reason'] = sprintf(gettext('%s is not part of this installation.'), $def['label']);
             } elseif (!empty($def['pending']) && empty($reported[$id]['available'])) {
                 /* needs an explicit report of the module, a missing or negative report keeps it planned */
                 $entry['available'] = false;
                 $entry['planned'] = true;
-                $entry['reason'] = sprintf(gettext('%s comes in a later release.'), $def['label']);
+                $entry['reason'] = sprintf(gettext('%s is not available: the inspection engine does not provide it.'), $def['label']);
                 $result[$id] = $entry;
                 continue;
             } elseif (empty($modules[$def['module']])) {
                 $entry['available'] = false;
-                $entry['reason'] = sprintf(gettext('%s: this part of the plugin is not installed yet.'), $def['label']);
+                $entry['reason'] = sprintf(gettext('%s: this part of the product is not installed.'), $def['label']);
             } else {
                 foreach ($def['binaries'] as $binary) {
                     if (empty($files[$binary])) {

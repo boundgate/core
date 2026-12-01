@@ -507,7 +507,7 @@ class TunnelsController extends ApiMutableModelControllerBase
             }
             if (!$ok) {
                 $validations[$f] = $six ? gettext('Enter an IPv6 address (optionally with prefix length).')
-                    : gettext('Enter an IPv4 address (optionally with netmask bits, e.g. 10.255.0.1/30).');
+                    : gettext('Enter an IPv4 address (optionally with netmask bits, e.g. 198.51.100.1/30).');
             }
         }
         foreach ([['tunnel_ip', 'tunnel_remote'], ['tunnel_ip6', 'tunnel_remote6']] as [$l, $r]) {

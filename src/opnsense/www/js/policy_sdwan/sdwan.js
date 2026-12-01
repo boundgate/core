@@ -1097,7 +1097,7 @@
                         {id: 'family', type: 'toggle', label: tr.ipVersion},
                         {id: 'protocol', type: 'toggle', label: tr.protocol, help: tr.protocolHelp},
                         /* one or two servers, one per row (shared multitext field), stored comma separated */
-                        {id: 'servers', type: 'multitext', ip: 'host', label: tr.server, required: true, help: tr.serverHelp, hint: '1.1.1.1',
+                        {id: 'servers', type: 'multitext', ip: 'host', label: tr.server, required: true, help: tr.serverHelp, hint: '203.0.113.53',
                             max: 2, addLabel: tr.addServer,
                             validateItem: (v) => (OSP.util.addressFamily(v) && v.indexOf('/') === -1 || OSP.util.isFqdn(v) ? '' : tr.badServer)},
                         {id: 'port', type: 'number', label: tr.port, help: tr.portHelp, visibleWhen: proto(['http', 'https', 'dns', 'tcp_connect'])},

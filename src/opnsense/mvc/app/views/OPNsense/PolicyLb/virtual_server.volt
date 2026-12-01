@@ -224,7 +224,8 @@
                 defaultView: 'name',
                 isDisabled: (r) => String(r.enabled) !== '1',
                 label: (r) => r.name,
-                removeBlocked: refsT.removeBlocked,
+                /* only policies naming the virtual server block a delete (row.refs); central NAT admissions are implicit */
+                removeBlocked: (rows) => (rows.some((r) => (r.refs || []).length) ? refsT.removeBlocked(rows.filter((r) => (r.refs || []).length)) : null),
                 onRemoveBlocked: refsT.onRemoveBlocked,
                 actions: {
                     create: () => O.go('new'),

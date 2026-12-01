@@ -238,7 +238,7 @@ class Sync
         self::apply($mdl, $users, $groups, $why);
         foreach ($why as $name => $reasons) {
             $notes[] = ['user' => $name, 'fix' => true, 'text' => sprintf(
-                gettext('%s: %s differ from the admin profile (changed on the stock System: Access pages).'),
+                gettext('%s: %s differ from the admin profile (changed on the legacy System: Access pages).'),
                 $name,
                 implode(', ', $reasons)
             )];
@@ -255,7 +255,7 @@ class Sync
         foreach (array_keys($admins) as $name) {
             if ($name !== 'root' && $users->getUserByName($name) === null) {
                 $notes[] = ['user' => $name, 'fix' => false, 'text' => sprintf(
-                    gettext('%s: the stock user is gone (deleted or renamed on System: Access: Users); delete or recreate the administrator.'),
+                    gettext('%s: the system user account is gone (deleted or renamed on System: Access: Users); delete or recreate the administrator.'),
                     $name
                 )];
             }
@@ -283,7 +283,7 @@ class Sync
         foreach ($viaGroups as $uname => $gnames) {
             if ($uname !== 'root' && isset($admins[$uname])) {
                 $notes[] = ['user' => $uname, 'fix' => false, 'text' => sprintf(
-                    gettext('%s: member of stock group %s, which grants privileges beyond the admin profile; remove the membership on System: Access: Users.'),
+                    gettext('%s: member of system group %s, which grants privileges beyond the admin profile; remove the membership on System: Access: Users.'),
                     $uname,
                     implode(', ', array_map(fn($g) => '"' . $g . '"', $gnames))
                 )];
@@ -296,7 +296,7 @@ class Sync
             }
             if (trim((string)$user->priv) !== '' || isset($privGroup[$uname])) {
                 $notes[] = ['user' => $uname, 'fix' => false, 'text' => sprintf(
-                    gettext('%s: stock user with GUI privileges but no administrator record (no admin profile, trusted hosts or shell rules); add it here or remove its privileges on System: Access: Users.'),
+                    gettext('%s: system user account with GUI privileges but no administrator record (no admin profile, trusted hosts or shell rules); add it here or remove its privileges on System: Access: Users.'),
                     $uname
                 )];
             }

@@ -125,6 +125,10 @@ abstract class AliasTable extends Provider
     public function nativeInterval(): ?int
     {
         $days = (float)$this->updatefreq();
+        if ($days > 0 && abs($days - 0.04) < 0.00001) {
+            /* "0.04" is how hourly is stored (ThreatFeed::setInterval(), the stock field keeps two decimals) */
+            return 3600;
+        }
         return $days > 0 ? (int)round($days * 86400) : null;
     }
 
@@ -149,7 +153,8 @@ abstract class AliasTable extends Provider
             return gettext('Only when the firewall rules are reloaded (no refresh frequency set)');
         }
         $choices = $this->nativeChoices();
-        return ($choices[$interval] ?? sprintf(gettext('Every %s days'), $this->updatefreq())) . ' ' . gettext('(stock alias updater)');
+        return ($choices[$interval] ?? \OPNsense\PolicyUpdates\Overview::intervalLabel((int)$interval)) . ' ' .
+            gettext('(alias updater)');
     }
 
     public function stockNext(): ?int

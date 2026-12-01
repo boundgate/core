@@ -154,7 +154,7 @@ class Geoip extends Provider
     public function stockSchedule(): string
     {
         return $this->geoAliases() > 0
-            ? gettext('Daily (stock alias updater, while Geography addresses exist)')
+            ? gettext('Daily (alias updater, while Geography addresses exist)')
             : gettext('Only when Geography addresses exist, or on request');
     }
 

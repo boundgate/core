@@ -86,6 +86,95 @@ def fetch_rule_labels():
     return descriptions
 
 
+class RuleNumbers:
+    """
+    Rule label of a state by its rule numbers: pf of this release prints "anchor <a>, rule <r>" with the state
+    instead of the rule label ("rlabel"). <r> is the rule number inside the ruleset that created the state, <a> the
+    number of the anchor rule that called that ruleset (inside its parent ruleset); without "anchor" the rule is in
+    the main ruleset. The rulesets are read once per request (pfctl -vvsr, every anchor recursively).
+    """
+    def __init__(self):
+        self._rules = None      # ruleset path ('' main) => {nr: label}
+        self._calls = None      # anchor rule nr => [ruleset path it calls]
+
+    @staticmethod
+    def _read(path):
+        cmd = ['/sbin/pfctl', '-vvsr'] if path == '' else ['/sbin/pfctl', '-a', path, '-vvsr']
+        out = subprocess.run(cmd, capture_output=True, text=True).stdout
+        labels, calls = {}, []
+        for line in out.split('\n'):
+            m = re.match(r'^@(\d+)\s+(.*)$', line)
+            if not m:
+                continue
+            nr, body = int(m.group(1)), m.group(2)
+            a = re.match(r'^anchor\s+"([^"*]+)"', body)
+            if a:
+                # relative to the calling ruleset, "/name" from the main ruleset
+                name = a.group(1)
+                calls.append((nr, name.lstrip('/') if name.startswith('/') or path == '' else '%s/%s' % (path, name)))
+                continue
+            lbl = re.search(r'\slabel\s+"([^"]*)"', body)
+            if lbl:
+                labels[nr] = (lbl.group(1), body)
+        return labels, calls
+
+    def _load(self):
+        self._rules, self._calls = {}, {}
+        pending, seen = [''], set()
+        while pending and len(seen) < 512:
+            path = pending.pop(0)
+            if path in seen:
+                continue
+            seen.add(path)
+            labels, calls = self._read(path)
+            self._rules[path] = labels
+            for nr, child in calls:
+                self._calls.setdefault(nr, [])
+                if child not in self._calls[nr]:
+                    self._calls[nr].append(child)
+                if child not in seen:
+                    pending.append(child)
+
+    @staticmethod
+    def _fits(body, state):
+        """
+        Could this rule have created the state? A state keeps the number of its rule from the ruleset that was
+        loaded when it was created, after a reload the same number can be another rule: a rule that does not fit
+        (no state, other direction, protocol or options) gives no label rather than a wrong one.
+        """
+        words = body.split()
+        if not words or words[0] not in ('pass', 'match') or ' no state' in body:
+            return False
+        direction = state.get('direction')
+        if direction and len(words) > 1 and words[1] in ('in', 'out') and words[1] != direction:
+            return False
+        proto = re.search(r'\sproto\s+(\S+)', body)
+        if proto and state.get('proto') and proto.group(1) not in ('{', state['proto']):
+            return False
+        if ('allow-opts' in state.get('flags', [])) != (' allow-opts' in body):
+            return False
+        return True
+
+    def label(self, anchor, rule, state=None):
+        """ :return: label of rule <rule> in the ruleset called by anchor rule <anchor> (None: main ruleset) """
+        if rule is None:
+            return ''
+        if self._rules is None:
+            self._load()
+        state = state or {}
+        if anchor is None:
+            found = self._rules.get('', {}).get(rule)
+            return found[0] if found and self._fits(found[1], state) else ''
+        # the recorded anchor can be one past the one that matched (seen with consecutive anchor calls of one
+        # policy, e.g. its IPv4 and IPv6 sub-anchors): try the preceding anchor calls when it has no such rule
+        for candidate in range(anchor, max(-1, anchor - 8), -1):
+            for path in self._calls.get(candidate, []):
+                found = self._rules.get(path, {}).get(rule)
+                if found and self._fits(found[1], state):
+                    return found[0]
+        return ''
+
+
 def split_filter_clauses(filter_str):
     filter_clauses = []
     filter_net_clauses = []
@@ -114,6 +203,7 @@ def query_states(rule_label, filter_str):
     filter_net_clauses, filter_clauses = split_filter_clauses(filter_str)
 
     rule_labels = fetch_rule_labels()
+    rule_numbers = RuleNumbers()
     lines = subprocess.run(['/sbin/pfctl', '-vvs', 'state'], capture_output=True, text=True).stdout.strip().split('\n')
     record = None
     for line in lines:
@@ -126,6 +216,10 @@ def query_states(rule_label, filter_str):
                         record["label"] = part.split()[-1]
                         if record["label"] in rule_labels:
                             record["descr"] = rule_labels[record["label"]]
+                    elif part.startswith("anchor ") and part.split()[-1].isdigit():
+                        record["_anchor"] = int(part.split()[-1])
+                    elif part.startswith("rule ") and part.split()[-1].isdigit():
+                        record["_rule"] = int(part.split()[-1])
                     elif part.startswith("age "):
                         record["age"] = part.split()[-1]
                     elif part.startswith("expires in"):
@@ -138,6 +232,11 @@ def query_states(rule_label, filter_str):
                         'allow-opts', 'sloppy', 'no-sync', 'psync-ack', 'no-df', 'random-id', 'reassemble-tcp'
                     ]:
                         record["flags"].append(part)
+                if not record["label"] and record.get("_rule") is not None:
+                    # no rule label printed with the state: look it up by rule (and anchor) number
+                    record["label"] = rule_numbers.label(record.get("_anchor"), record["_rule"], record)
+                    if record["label"] in rule_labels:
+                        record["descr"] = rule_labels[record["label"]]
             elif parts[0] == "id:":
                 # XXX: in order to kill a state, we need to pass both the id and the creator, so it seeems to make
                 #      sense to uniquely identify the state by the combined number
@@ -184,6 +283,8 @@ def query_states(rule_label, filter_str):
 
             if parts[0] == "id:":
                 # append to response
+                record.pop("_anchor", None)
+                record.pop("_rule", None)
                 result.append(record)
         elif len(parts) >= 6:
             record = {

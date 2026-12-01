@@ -5,7 +5,7 @@
           (apply only renders what the page already edited);
         - AntiVirus page: set_av_settings (av_engine, av_failopen, av_max_size only), avdb/status (one-line status);
         - File Filter page: get_settings, set_service_settings (fail_closed only);
-        - System: Settings: AntiVirus Database: avdb/* (hash feed, Auth-Key, retention, update now);
+        - System: Firmware & Updates: AntiVirus database settings: avdb/* (hash feed, Auth-Key, retention, update now);
         - Web Filter page: update_categories (downloads from the configured, admin-set address);
         - engine settings: set_settings (all keys, including the category list address);
         - policy integration: listener management used by the policy compiler.
@@ -53,7 +53,7 @@
         </patterns>
     </page-security-profiles-antivirus>
     <page-system-settings-avdb>
-        <name>System: Settings: AntiVirus Database</name>
+        <name>System: Firmware &amp; Updates: AntiVirus database settings</name>
         <patterns>
             <pattern>ui/policy_proxy/avdb*</pattern>
             <pattern>api/policy_proxy/avdb/*</pattern>

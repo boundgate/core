@@ -48,7 +48,7 @@
             filterHide: "{{ lang._('Hide %s') }}", filterShow: "{{ lang._('Show %s') }}",
             legendPartial: "{{ lang._('Partly up (dashed)') }}", legendDown: "{{ lang._('Connection down') }}",
             legendCount: "{{ lang._('Several tunnels at one place') }}", tunnelCount: "{{ lang._('%s tunnels') }}",
-            type: "{{ lang._('Type') }}", endpoint: "{{ lang._('Endpoint') }}", instance: "{{ lang._('Instance / Portal') }}",
+            type: "{{ lang._('Type') }}", endpoint: "{{ lang._('Endpoint') }}", instance: "{{ lang._('Instance') }}",
             handshake: "{{ lang._('Last handshake') }}", ago: "{{ lang._('%s ago') }}",
             allFiltered: "{{ lang._('All tunnels are hidden by the filters at the top right of the map.') }}",
             down: "{{ lang._('Down') }}", connecting: "{{ lang._('Connecting') }}", mapSettings: "{{ lang._('Map Settings') }}",

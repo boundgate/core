@@ -321,16 +321,12 @@
                     {id: 'type', type: 'toggle', label: tr.type, help: tr.typeHelp, options: [
                         {value: 'local', label: tr.localUser, icon: 'fa-user'},
                         {value: 'remote', label: tr.remoteGroup, icon: 'fa-user-o'},
-                        {value: 'wildcard', label: tr.remoteAll || 'Remote group (all members)', icon: 'fa-users'},
-                        {value: 'pki', label: tr.pkiGroup, icon: 'fa-certificate', disabled: true, title: tr.later}
+                        {value: 'wildcard', label: tr.remoteAll || 'Remote group (all members)', icon: 'fa-users'}
                     ]},
                     {id: 'remote_group', type: 'select', label: tr.remoteServerGroup || 'Remote User Group', required: true,
                         visibleWhen: {field: 'type', is: ['remote', 'wildcard']},
                         options: () => [{value: '', label: '–'}].concat((meta.remoteGroups || []).map((g) => ({value: g.value, label: g.label + ' (' + g.servers + ')'}))),
                         help: tr.remoteGroupHelp || 'A user group of User & Authentication with LDAP / RADIUS servers (remote groups). The password is checked by those servers; the user must match the group. Local administrators are tried first and keep working when the servers are down.'},
-                    {id: 'profile_attr', type: 'text', label: tr.profileAttr || 'Profile from server attribute', advanced: true,
-                        visibleWhen: {field: 'type', is: ['wildcard']}, hint: 'e.g. Class',
-                        help: tr.profileAttrHelp || 'Recorded for a later version: today every member gets the administrator profile below.'},
                     {id: 'password', type: 'text', inputType: 'password', label: tr.password, required: isNew,
                         visibleWhen: {field: 'type', is: ['local']}, hint: isNew ? '' : tr.passwordKeep},
                     {id: 'password_confirm', type: 'text', inputType: 'password', label: tr.passwordConfirm, required: isNew,

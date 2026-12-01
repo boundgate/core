@@ -169,7 +169,7 @@ class Import
                 $key->description = sprintf('%s provider %s key (imported)', $name, $tag);
                 $keyUuid = $key->getAttributes()['uuid'];
                 if ($mode === 'auth' && $opt['key-direction'] !== '' && $opt['key-direction'] !== '1') {
-                    $warnings[] = gettext('The profile uses key-direction other than 1 for tls-auth; the stock client uses 1.');
+                    $warnings[] = gettext('The profile uses key-direction other than 1 for tls-auth; the instance uses 1.');
                 }
             }
         }

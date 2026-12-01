@@ -124,6 +124,34 @@ if (!empty($defaultChanges)) {
     exec('/usr/local/sbin/unbound-control -c /var/unbound/unbound.conf flush_requestlist 2>&1');
 }
 
+/*
+ * NAT64 policies through SD-WAN members translate to the address of one member and route-to it (the holder of the
+ * kernel IPv4 default route, the next alive member when it is dead, Compiler::afMember(), PolicyCompiler::afRules()):
+ * when that is another member now, reload the policies (at most once a minute; the reload rewrites the file)
+ */
+$af = is_file(Compiler::AF_FILE) ? json_decode((string)file_get_contents(Compiler::AF_FILE), true) : null;
+if (is_array($af) && !empty($af['policies']) && is_array($af['policies'])) {
+    $kernel = \OPNsense\PolicySdwan\DefaultRoute::kernelGateway('inet');
+    $moved = [];
+    foreach ($af['policies'] as $uuid => $entry) {
+        $want = Compiler::afMember((array)($entry['candidates'] ?? []), $members, $state, $kernel);
+        if ($want !== null && $want !== ($entry['member'] ?? null)) {
+            $moved[$want] = true;
+        }
+    }
+    if (!empty($moved) && time() - (int)($af['reload_requested'] ?? 0) >= 60) {
+        $changes++;
+        syslog(LOG_NOTICE, sprintf(
+            'SD-WAN: NAT64 policies now translate on %s, reloading the policies',
+            implode(', ', array_keys($moved))
+        ));
+        $af['reload_requested'] = time();
+        file_put_contents(Compiler::AF_FILE . '.tmp', json_encode($af));
+        rename(Compiler::AF_FILE . '.tmp', Compiler::AF_FILE);
+        exec('/usr/local/sbin/configctl -d filter reload skip_alias 2>&1');
+    }
+}
+
 /* member states, to see which member just died */
 $result['member_states'] = [];
 foreach ($members as $uuid => $member) {

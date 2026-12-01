@@ -1,5 +1,5 @@
 <acl>
-    <!-- menu entries: PolicySecurity/Menu/Menu.xml ("Security Profiles") -->
+    <!-- menu entries: PolicyIps/Menu/Menu.xml (section "Security Profiles") -->
     <page-policy-ips-ips>
         <name>Security Profiles: Intrusion Prevention</name>
         <patterns>

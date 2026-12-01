@@ -253,7 +253,7 @@ class PolicyRoute extends BaseModel
                 $norm = self::normalize((string)$route->destination);
                 if ($norm === '' || self::familyOf($norm) !== $family) {
                     $messages->appendMessage(new Message(
-                        $family === 'inet' ? gettext('Enter an IPv4 network, e.g. 10.0.0.0/8 (0.0.0.0/0 for the default route).')
+                        $family === 'inet' ? gettext('Enter an IPv4 network, e.g. 198.51.100.0/24 (0.0.0.0/0 for the default route).')
                             : gettext('Enter an IPv6 network, e.g. 2001:db8::/32 (::/0 for the default route).'),
                         $ref . '.destination'
                     ));

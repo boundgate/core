@@ -331,7 +331,7 @@
                     'The certificates are not verified: anybody between the firewall and a domain controller can impersonate it. Use only for tests.')},
             {id: 'logon_caref', type: 'select', label: 'Certificate', advanced: true, visibleWhen: https.concat([{field: 'logon_verify', is: ['1']}]),
                 options: () => [{value: '', label: 'Same as the LDAP connection'}].concat(meta.cas || []),
-                help: 'CA that signed the domain controllers\' WinRM certificates (System > Trust > Authorities). Default: the certificate of the LDAP connection, else the system trust store.'},
+                help: 'CA that signed the domain controllers\' WinRM certificates (System > Certificates). Default: the certificate of the LDAP connection, else the system trust store.'},
             {id: 'logon_poll_interval', type: 'number', label: 'Poll interval (seconds)', visibleWhen: on,
                 help: 'Time between two reads of a domain controller.'},
             {id: 'logon_idle_timeout', type: 'number', label: 'Idle timeout (minutes)', visibleWhen: on,
@@ -350,13 +350,13 @@
                     }
                 }},
             {id: 'logon_ignore_addresses', type: 'multitext', separator: '\n', ip: 'network', label: 'Ignored addresses', visibleWhen: on,
-                hint: '10.0.5.0/24', addLabel: 'Add network',
+                hint: '192.0.2.0/24', addLabel: 'Add network',
                 help: 'Source addresses never mapped, besides the firewall\'s own addresses.'},
             {id: 'logon_multiuser_hosts', type: 'multitext', separator: '\n', label: 'Multi-user hosts', visibleWhen: on,
-                hint: '10.0.6.20 or an address object', addLabel: 'Add host',
+                hint: '192.0.2.20 or an address object', addLabel: 'Add host',
                 help: 'Terminal servers and other hosts where several users are logged on at once, one network or address object per row: never mapped to one user (shown as "(multiple users)"), so policies with users do not match them.'},
             {id: 'logon_member_servers', type: 'multitext', separator: '\n', label: 'Member servers', visibleWhen: on,
-                hint: 'ts1.example.com, 10.0.6.20 or an address object', addLabel: 'Add server',
+                hint: 'ts1.example.com, 192.0.2.20 or an address object', addLabel: 'Add server',
                 help: 'Servers people sign in to with remote desktop or at the console (terminal servers, jump hosts), one host name, address or address object per row. The firewall reads their own Security log like a domain controller\'s (the account needs the same two group memberships there): one user signed in maps that user to the server\'s addresses, several users at once "(multiple users)", nobody removes the mapping. Their remote desktop logons are not in the domain controllers\' logs.',
                 validateItem: (v) => (/^[A-Za-z0-9._:-]{1,253}$/.test(v) ? '' : 'Enter a host name, address or address object.')},
             {id: 'logon_workstation_check', type: 'switch', label: 'Workstation check', visibleWhen: on,
@@ -421,7 +421,7 @@
                         'The server certificate is not verified: anybody between the firewall and the server can impersonate it and read the bind and user passwords. Use only for tests.')},
                 {id: 'ldap_caref', type: 'select', label: 'Certificate', visibleWhen: [{field: 'secure', is: ['starttls', 'ldaps']}, {field: 'ldap_tls_verify', is: ['1']}],
                     options: () => [{value: '', label: 'System trust store (all trusted CAs)'}].concat(meta.cas || []),
-                    help: 'CA trusted for this server (System > Trust > Authorities). Default: the system trust store.'},
+                    help: 'CA trusted for this server (System > Certificates). Default: the system trust store.'},
                 {id: 'ldap_scope', type: 'toggle', label: 'Search scope', advanced: true, options: [
                     {value: 'subtree', label: 'Entire subtree'}, {value: 'one', label: 'One level'}
                 ]},
@@ -443,7 +443,7 @@
                 {id: 'radius_nasipaddress', type: 'text', label: 'NAS IP', hint: 'source address of the requests (optional)'},
                 {id: 'radius_timeout', type: 'number', label: 'Timeout (seconds)', advanced: true},
                 {id: 'accounting', type: 'switch', label: 'Accounting', advanced: true,
-                    help: 'Send accounting requests (used by stock services such as the captive portal).'},
+                    help: 'Send accounting requests (used by services such as the captive portal).'},
                 {id: 'radius_acct_port', type: 'text', label: 'Accounting port', advanced: true, visibleWhen: {field: 'accounting', is: ['1']}}
             ];
             const radiusServer = [

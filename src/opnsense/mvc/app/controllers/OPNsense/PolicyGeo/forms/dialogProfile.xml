@@ -24,7 +24,7 @@
         <id>profile.countries</id>
         <label>Countries/Regions</label>
         <type>select_multiple</type>
-        <help>The country of an address comes from the GeoIP database (System > Settings > GeoIP Database). Continent headings select all their countries.</help>
+        <help>The country of an address comes from the GeoIP database (System &gt; Firmware &amp; Updates &gt; Update Settings). Continent headings select all their countries.</help>
     </field>
     <field>
         <id>profile.direction</id>

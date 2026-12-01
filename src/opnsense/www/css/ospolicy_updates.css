@@ -638,6 +638,24 @@ button.opu-tile:focus-visible {
     overflow-wrap: anywhere;
 }
 
+.opu-msg-more > summary {
+    cursor: pointer;
+    list-style: none;
+}
+
+.opu-msg-more > summary::-webkit-details-marker {
+    display: none;
+}
+
+.opu-msg-toggle {
+    color: var(--opu-link, #2a6ebb);
+    white-space: nowrap;
+}
+
+.opu-msg-more[open] .opu-msg-short {
+    display: none;
+}
+
 .opu-tr--bad td {
     background: color-mix(in srgb, var(--opu-bad) 5%, transparent);
 }

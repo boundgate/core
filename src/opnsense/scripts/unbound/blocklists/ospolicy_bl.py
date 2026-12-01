@@ -127,7 +127,8 @@ GOOGLE_TLDS = [
 SAFE_SEARCH = {
     'google': ('forcesafesearch.google.com', ['www.google.%s' % tld for tld in GOOGLE_TLDS], ['216.239.38.120']),
     'bing': ('strict.bing.com', ['bing.com', 'www.bing.com'], ['204.79.197.220']),
-    'duckduckgo': ('safe.duckduckgo.com', ['duckduckgo.com', 'www.duckduckgo.com', 'duck.com'], []),
+    # DuckDuckGo's documented DNS method: answer its names with the address of safe.duckduckgo.com (strict safe search)
+    'duckduckgo': ('safe.duckduckgo.com', ['duckduckgo.com', 'www.duckduckgo.com', 'duck.com'], ['52.142.126.100']),
 }
 YOUTUBE_NAMES = [
     'www.youtube.com', 'm.youtube.com', 'youtubei.googleapis.com', 'youtube.googleapis.com',

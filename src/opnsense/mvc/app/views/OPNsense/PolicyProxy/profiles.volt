@@ -229,7 +229,7 @@
             caHelp: "{{ lang._('Signs the certificates shown to the clients. Import it as trusted root on the clients (Download).') }}",
             download: "{{ lang._('Download') }}",
             generate: "{{ lang._('Generate CA certificate') }}",
-            generated: "{{ lang._('CA certificate generated (System: Trust: Authorities).') }}",
+            generated: "{{ lang._('CA certificate generated (System > Certificates).') }}",
             caMissing: "{{ lang._('No inspection CA certificate yet, full SSL inspection is not possible until one is generated.') }}",
             caInfo: "{{ lang._('Inspection CA') }}",
             fingerprint: "{{ lang._('SHA-256 fingerprint') }}",
@@ -292,6 +292,7 @@
             avFlowLimit4: "{{ lang._('Files larger than the largest scanned file size (antivirus engine settings) are not hashed and pass.') }}",
             dbTitle: "{{ lang._('AntiVirus database') }}",
             dbLine: "{{ lang._('Signatures of %s · hash list: %b built-in, %f from the feed, %l learned') }}",
+            dbLineNone: "{{ lang._('No signatures downloaded · hash list: %b built-in, %f from the feed, %l learned') }}",
             dbFeedOff: "{{ lang._('none') }}",
             dbLink: "{{ lang._('Hash feed and update settings: System: Firmware & Updates: Update Settings') }}",
             /* file filter */

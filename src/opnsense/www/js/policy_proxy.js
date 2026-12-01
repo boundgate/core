@@ -757,12 +757,12 @@
         ], 'ospx-card--wide');
     }
 
-    /* shared AntiVirus database (signatures + malware hash list): one line, configured in System > Settings */
+    /* shared AntiVirus database (signatures + malware hash list): one line, configured in System > Firmware & Updates */
     function hashCard(status) {
         const h = status.hashes || {};
         const daily = status.signatures && status.signatures.daily;
-        const text = fmt(tr.dbLine, {
-            s: daily ? fmtDate(daily) : tr.never,
+        const text = fmt(daily ? tr.dbLine : (tr.dbLineNone || tr.dbLine), {
+            s: daily ? fmtDate(daily) : '',
             b: h.builtin || 0,
             f: h.enabled ? (h.feed_entries || 0).toLocaleString() : tr.dbFeedOff,
             l: (h.learned_entries || 0).toLocaleString()

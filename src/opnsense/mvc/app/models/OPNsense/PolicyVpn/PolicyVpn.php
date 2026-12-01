@@ -348,8 +348,8 @@ class PolicyVpn extends BaseModel
             $b = Dialup::poolBounds($v);
             if ($b === null || Util::isIpv6Address($b[0]) !== ($fam === 'inet6')) {
                 $messages->appendMessage(new Message(
-                    $fam === 'inet' ? gettext('Enter an IPv4 subnet (10.255.30.0/24) or a range (10.255.30.10-10.255.30.200).')
-                        : gettext('Enter an IPv6 subnet (fdab:255:30::/64) or a range.'),
+                    $fam === 'inet' ? gettext('Enter an IPv4 subnet (198.51.100.0/24) or a range (198.51.100.10-198.51.100.200).')
+                        : gettext('Enter an IPv6 subnet (2001:db8:30::/64) or a range.'),
                     $ref . '.' . $f
                 ));
                 continue;

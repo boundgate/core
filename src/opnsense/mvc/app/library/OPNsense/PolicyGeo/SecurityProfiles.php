@@ -67,7 +67,7 @@ class SecurityProfiles implements SecurityProfilesProvider
         $available = !empty($stats['address_count']);
         return ['geoip' => [
             'available' => $available,
-            'reason' => $available ? '' : gettext('No GeoIP database is loaded: set a GeoIP source under System > Settings > GeoIP Database.'),
+            'reason' => $available ? '' : gettext('No GeoIP database is loaded: set a GeoIP source under System > Firmware & Updates > Update Settings.'),
             'install' => '',
         ]];
     }

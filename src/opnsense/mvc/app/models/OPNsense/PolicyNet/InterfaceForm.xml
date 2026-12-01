@@ -114,7 +114,7 @@
         <ipv4_address type="NetworkField">
             <AddressFamily>ipv4</AddressFamily>
             <NetMaskRequired>Y</NetMaskRequired>
-            <ValidationMessage>Enter an address with prefix length, e.g. 192.168.10.1/24.</ValidationMessage>
+            <ValidationMessage>Enter an address with prefix length, e.g. 192.0.2.1/24.</ValidationMessage>
         </ipv4_address>
         <ipv6_mode type="OptionField">
             <Required>Y</Required>

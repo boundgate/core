@@ -23,7 +23,7 @@
         </patterns>
     </page-policy-threat-objects>
     <page-policythreat-geoip>
-        <name>System: Settings: GeoIP Database</name>
+        <name>System: Firmware &amp; Updates: GeoIP database settings</name>
         <patterns>
             <pattern>ui/policy_threat/geoip/*</pattern>
             <pattern>api/policy_threat/geoip/*</pattern>

@@ -303,7 +303,7 @@ function policy_firewall_forward(\OPNsense\Firewall\Plugin $fw)
     \OPNsense\Policy\PolicyCompiler::recordGeneration($loaded);
     if (function_exists('policy_sdwan_loaded')) {
         /* sub-anchors no longer called are flushed, the contexts kept for the prober's route updates */
-        policy_sdwan_loaded($anchor, $compiled['sdwan'] ?? []);
+        policy_sdwan_loaded($anchor, $compiled['sdwan'] ?? [], $compiled['sdwan_af'] ?? []);
     }
     if (class_exists('OPNsense\\PolicyRoute\\PolicyRoutes')) {
         \OPNsense\PolicyRoute\PolicyRoutes::loaded($anchor, $compiled['policy_routes'] ?? []);

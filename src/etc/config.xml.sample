@@ -104,7 +104,7 @@
     <enable/>
   </rrd>
   <ntpd>
-    <prefer>0.opnsense.pool.ntp.org</prefer>
+    <prefer>0.pool.ntp.org</prefer>
     <ispool>0.pool.ntp.org 1.pool.ntp.org 2.pool.ntp.org 3.pool.ntp.org</ispool>
   </ntpd>
   <OPNsense>

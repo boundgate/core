@@ -209,6 +209,9 @@ def unbound_reader(connection_class, output, stop, since):
 class Collector:
     def __init__(self, settings):
         self.settings = settings
+        # records older than this were possibly stored already: the offsets are saved once a minute, after an
+        # unclean stop (power loss, out of memory) the logs are read again from the last saved offset
+        self.started = time.time()
         self.db = common.open_db()
         self.enricher = Enricher(settings)
         self.enricher.refresh(force=True)
@@ -425,6 +428,8 @@ class Collector:
         sport = int(record['srcport']) if record.get('srcport', '').isdigit() else 0
         dport = int(record['dstport']) if record.get('dstport', '').isdigit() else 0
         key = common.flow_key(proto, src, sport, dst, dport)
+        if stamp < self.started and self.stored_again(action, proto, src, sport, dst, dport, stamp, key):
+            return
         if action == 'accept' and key in self.open and abs(self.open[key]['start'] - stamp) < 5:
             # the same connection logged by more than one rule (inbound and outbound)
             return
@@ -872,8 +877,34 @@ class Collector:
         if values:
             self.update(session_id, values)
 
+    def stored_again(self, action, proto, src, sport, dst, dport, stamp, key):
+        """ a filter log line read again after an unclean stop: its connection is stored already (one row per
+            connection attempt, like a first read); remember it so later packets coalesce, :return: True to skip """
+        window = DENY_COALESCE if action == 'deny' else 5
+        row = self.db.execute(
+            'SELECT id, start_time FROM sessions WHERE src_bin = ? AND src_port IS ? AND dst_bin = ? AND dst_port IS ? '
+            'AND proto = ? AND action = ? AND start_time BETWEEN ? AND ? ORDER BY start_time DESC LIMIT 1',
+            [common.ip_bin(src), sport or None, common.ip_bin(dst), dport or None, common.proto_name(proto),
+             'deny' if action == 'deny' else 'accept', stamp - window - 1, stamp + 1]
+        ).fetchone()
+        if row is None:
+            return False
+        if action == 'deny':
+            self.denied[key] = (stamp, row[0])
+        return True
+
     def add_security(self, row, session_id=None):
         """ store an engine verdict, linked to its session """
+        if row.get('time') is not None and row['time'] < self.started:
+            # read again after an unclean stop: the same verdict is stored already
+            found = self.db.execute(
+                'SELECT id FROM security WHERE time = ? AND category = ? AND src_bin IS ? AND src_port IS ? '
+                'AND dst_port IS ? AND signature IS ? LIMIT 1',
+                [row['time'], row.get('category'), row.get('src_bin'), row.get('src_port'), row.get('dst_port'),
+                 row.get('signature')]
+            ).fetchone()
+            if found is not None:
+                return found[0]
         row['session_id'] = session_id
         row_id = self.insert('security', row)
         self.session_user(row_id, session_id)
@@ -1036,7 +1067,7 @@ class Collector:
         elif generated:
             category, profile, name = 'ssl', ctx.get('cert'), ctx.get('cert_name')
             text = "%s by certificate inspection '%s': %s" % (
-                'Blocked' if action == 'block' else 'Monitored', name or '-', alert.get('signature') or '')
+                'Blocked' if action == 'block' else 'Monitored', name or '-', security.cert_text(alert.get('signature')))
         else:
             category, profile, name = 'ips', ctx.get('ips'), ctx.get('ips_name')
             text = "%s by IPS '%s': %s (sid %s)" % (
@@ -1510,7 +1541,8 @@ class Collector:
         row_id = self.insert('events', {
             'time': stamp, 'type': event['type'], 'category': event['category'], 'subtype': event['subtype'],
             'severity': event['severity'], 'action': event['action'] or None, 'status': event['status'] or None,
-            'object': event['object'] or None, 'logdesc': event['logdesc'] or None, 'user': event['user'],
+            'object': event['object'] or None, 'logdesc': event['logdesc'] or None,
+            'reason': event.get('reason') or None, 'user': event['user'],
             'src_ip': event['ip'], 'src_bin': common.ip_bin(event['ip']) if event['ip'] else None,
             'interface': self.enricher.interface_name(event['interface']), 'message': message[:2048],
             'raw': '%s: %s' % (program, message[:4096]),
@@ -1542,9 +1574,10 @@ class Collector:
                 continue
             self.db.execute(
                 'UPDATE events SET type = ?, category = ?, subtype = ?, severity = ?, action = ?, status = ?, object = ?, '
-                'logdesc = ?, user = ?, src_ip = ?, src_bin = ?, interface = ? WHERE id = ?', [
+                'logdesc = ?, reason = ?, user = ?, src_ip = ?, src_bin = ?, interface = ? WHERE id = ?', [
                     event['type'], event['category'], event['subtype'], event['severity'], event['action'] or None,
-                    event['status'] or None, event['object'] or None, event['logdesc'] or None, event['user'], event['ip'],
+                    event['status'] or None, event['object'] or None, event['logdesc'] or None,
+                    event.get('reason') or None, event['user'], event['ip'],
                     common.ip_bin(event['ip']) if event['ip'] else None,
                     self.enricher.interface_name(event['interface']), row_id])
 

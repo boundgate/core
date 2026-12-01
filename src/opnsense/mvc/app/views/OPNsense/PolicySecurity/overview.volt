@@ -42,7 +42,7 @@
                 limited: "{{ lang._('Limited') }}",
                 hidden: "{{ lang._('Not available') }}",
                 notInstalled: "{{ lang._('Not installed') }}",
-                planned: "{{ lang._('Planned') }}",
+                planned: "{{ lang._('Not available') }}",
                 flowTitle: "{{ lang._('Flow-based') }}",
                 proxyTitle: "{{ lang._('Proxy-based') }}",
                 denyTitle: "{{ lang._('Deny policies') }}",

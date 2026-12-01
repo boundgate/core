@@ -12,7 +12,9 @@ const path = require('path');
 const vm = require('vm');
 
 const here = __dirname;
-const js = path.join(here, '..', '..', 'src', 'opnsense', 'www', 'js');
+/* the source tree: src/ of this repository, or core/src next to os-policy/ in the development tree */
+const src = [path.join(here, '..', '..', 'src'), path.join(here, '..', '..', 'core', 'src')].find((d) => fs.existsSync(d));
+const js = path.join(src, 'opnsense', 'www', 'js');
 const TESTS = {
     'ip_input_test.js': [path.join(js, 'ospolicy', 'ospolicy_form.js')],
 };

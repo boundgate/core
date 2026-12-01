@@ -31,19 +31,13 @@ namespace OPNsense\PolicySecurity;
 use OPNsense\Base\IndexController;
 
 /**
- * Security Profiles: Application Control, the old URL: forwards to the module PolicyAppControl when installed,
- * else the placeholder page.
+ * Security Profiles: Application Control, the old URL: forwards to the page of the module PolicyAppControl.
  * @package OPNsense\PolicySecurity
  */
 class AppControlController extends IndexController
 {
     public function indexAction()
     {
-        if (is_file(dirname(__DIR__) . '/PolicyAppControl/ProfilesController.php')) {
-            $this->response->redirect('/ui/policy_appcontrol/profiles', true);
-            return;
-        }
-        \OPNsense\Policy\Assets::bind($this->view);
-        $this->view->pick('OPNsense/PolicySecurity/app_control');
+        $this->response->redirect('/ui/policy_appcontrol/profiles', true);
     }
 }

@@ -106,7 +106,7 @@ class PolicyUsers extends Base implements IAuthConnector
         if ($result['ok'] && $ovpn) {
             $grant = \OPNsense\PolicyOvpn\Session::authorize((string)$username, $result, $ovpn);
             if (!$grant['ok']) {
-                syslog(LOG_WARNING, 'OpenVPN: sign-in refused, ' . $grant['reason']);
+                syslog(LOG_WARNING, sprintf('OpenVPN: sign-in of %s from %s refused, %s', $username, $client, $grant['reason']));
                 \OPNsense\PolicyOvpn\Session::failed($client, (string)$username, $ovpn[1]);
                 return false;
             }

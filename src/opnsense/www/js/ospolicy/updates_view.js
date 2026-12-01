@@ -701,18 +701,22 @@
         return new DOMParser().parseFromString(String(text || ''), 'text/html').documentElement.textContent;
     }
 
-    /** decode the explained error of a row (Diagnose.php) for display */
-    function plainDiag(row) {
-        if (row && row.diagnosis) {
-            row.error = plain(row.error);
-            row.error_details = plain(row.error_details);
-            row.diagnosis.summary = plain(row.diagnosis.summary);
-            row.diagnosis.details = plain(row.diagnosis.details);
-            (row.diagnosis.items || []).forEach((it) => ['message', 'link_label', 'profile_label', 'details'].forEach((k) => {
-                it[k] = plain(it[k]);
-            }));
+    /** every text of a row (names, sources, sub tables, explained errors) decoded once for display as text */
+    function deepPlain(value) {
+        if (typeof value === 'string') {
+            return value.indexOf('&') === -1 ? value : plain(value);
         }
-        return row;
+        if (Array.isArray(value)) {
+            return value.map(deepPlain);
+        }
+        if (value && typeof value === 'object') {
+            Object.keys(value).forEach((k) => { value[k] = deepPlain(value[k]); });
+        }
+        return value;
+    }
+
+    function plainDiag(row) {
+        return row ? deepPlain(row) : row;
     }
 
     function diagnosisNodes(d, labels) {
@@ -812,7 +816,7 @@
 
     function openDetails(id) {
         api('GET', 'items/details/' + encodeURIComponent(id)).then((res) => {
-            plainDiag(res.row);
+            deepPlain(res);
             if (res.status !== 'ok') {
                 notify(res.message || s.loadFailed, 'error');
                 return;
@@ -838,7 +842,7 @@
             return;
         }
         api('GET', 'items/details/' + encodeURIComponent(d.id)).then((res) => {
-            plainDiag(res.row);
+            deepPlain(res);
             if (!detail || detail !== d || res.status !== 'ok') {
                 return;
             }
@@ -1301,12 +1305,28 @@
                     el('td', {}, nameCell(r)),
                     el('td', {}, stateChip(r)),
                     el('td', {}, timeCell(r.last_success)),
-                    el('td', {class: 'opu-msg', text: r.error || r.warning || r.note || ''}),
+                    msgCell(r.error || r.warning || r.note || ''),
                     el('td', {class: 'opu-td-act'}, el('button', {type: 'button', class: 'btn btn-default btn-xs', title: s.details, 'aria-label': s.details,
                         on: {click: () => openDetails(r.id)}}, icon('fa-info-circle')))
                 ]))))
             ])) : el('div', {class: 'opu-ov-allgood'}, [icon('fa-check-circle'), el('span', {text: s.noProblems})])
         ]);
+    }
+
+    /** message cell of a list: long texts (e.g. one line per failed source) shortened, the full text on expand */
+    function msgCell(text) {
+        const MAX = 160;
+        text = String(text || '');
+        if (text.length <= MAX) {
+            return el('td', {class: 'opu-msg', text: text});
+        }
+        const cut = text.lastIndexOf(' ', MAX);
+        const toggle = el('span', {class: 'opu-msg-toggle', text: ' ' + s.showFull});
+        const box = el('details', {class: 'opu-msg-more', on: {toggle: () => { toggle.textContent = ' ' + (box.open ? s.showShort : s.showFull); }}}, [
+            el('summary', {}, [el('span', {class: 'opu-msg-short', text: text.slice(0, cut > 80 ? cut : MAX) + ' …'}), toggle]),
+            el('div', {class: 'opu-msg-full', text: text})
+        ]);
+        return el('td', {class: 'opu-msg'}, box);
     }
 
     function paintSettingsSide() {

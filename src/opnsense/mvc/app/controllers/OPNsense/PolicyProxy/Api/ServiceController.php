@@ -60,7 +60,7 @@ class ServiceController extends ApiMutableModelControllerBase
     protected static $internalModelName = 'proxy';
     protected static $internalModelClass = 'OPNsense\PolicyProxy\PolicyProxy';
 
-    /* the malware hash feed (av_feed, av_feed_key, av_feed_days) is set in System > Settings > AntiVirus Database (AvdbController) */
+    /* the malware hash feed (av_feed, av_feed_key, av_feed_days) is set in System > Firmware & Updates > Update Settings (AvdbController) */
     private const SETTINGS = ['enabled', 'categories_url', 'categories_update', 'av_engine', 'av_failopen', 'av_max_size',
         'fail_closed'];
     /* File Filter page: behaviour of the content inspection services when they are down */

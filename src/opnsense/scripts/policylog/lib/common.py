@@ -123,6 +123,7 @@ CREATE TABLE IF NOT EXISTS events (
     status TEXT,
     object TEXT,                    -- VPN tunnel, health check, service, page, ...
     logdesc TEXT,
+    reason TEXT,                    -- why a sign-in was refused (lib/events.py)
     repeat INTEGER,                 -- identical messages collapsed into this record (NULL: 1)
     last_time REAL                  -- time of the last repetition
 );
@@ -214,7 +215,7 @@ MIGRATIONS = [
     # event types (Log & Report > Events), older records are typed by the collector after the upgrade
     ('events', 'type', 'TEXT'), ('events', 'action', 'TEXT'), ('events', 'status', 'TEXT'),
     ('events', 'object', 'TEXT'), ('events', 'logdesc', 'TEXT'), ('events', 'repeat', 'INTEGER'),
-    ('events', 'last_time', 'REAL'),
+    ('events', 'last_time', 'REAL'), ('events', 'reason', 'TEXT'),
 ]
 
 
@@ -275,7 +276,7 @@ def ip_bin(value):
 
 
 def subnet_bounds(value):
-    """ :return: (low, high) ip_bin() bounds of a network like 192.0.2.0/24 or 2001:db8:0:5000::/56
+    """ :return: (low, high) ip_bin() bounds of a network like 192.0.2.0/24 or 2001:db8:5000::/56
         :raises ValueError: when not a network
     """
     net = ipaddress.ip_network(str(value).strip(), strict=False)

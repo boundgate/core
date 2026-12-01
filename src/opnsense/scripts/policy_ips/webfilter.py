@@ -368,10 +368,30 @@ def verdict_of(categories, profile, mask):
     return 0, (categories.index(cat) + 1) if cat else 0
 
 
+def code_categories(categories):
+    """
+    category codes of the flow verdict (ospwf_c 1..127): the index's categories in bit order, then the catalogue's
+    categories the index does not have (always all of them without a category database), so a Web Category Override
+    to any catalogue category is logged with its category. Same list in policylog lib/security.py wf_alert().
+    """
+    result = list(categories)
+    try:
+        with open(CATALOG) as fh:
+            catalog = json.load(fh).get('categories') or []
+    except (OSError, ValueError):
+        catalog = []
+    for cat in catalog:
+        cat_id = cat.get('id') if isinstance(cat, dict) else None
+        if cat_id and cat_id not in result:
+            result.append(cat_id)
+    return result[:127]
+
+
 def override_tables(categories, profile):
     """ Lua table lines of the rating overrides for one profile: ([host entries], [url entries]) """
     if _ratings is None:
         return [], []
+    categories = code_categories(categories)
     store = _ratings.Ratings()
     store.refresh()
     block = set(profile.get('block') or []) | set(profile.get('warning') or []) | set(profile.get('authenticate') or [])

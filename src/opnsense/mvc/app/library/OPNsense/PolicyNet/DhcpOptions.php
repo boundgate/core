@@ -54,7 +54,8 @@ class DhcpOptions
         0 => 'pad', 1 => 'subnet mask', 3 => 'Default gateway', 6 => 'DNS server', 12 => 'host name', 15 => 'Domain',
         42 => 'NTP server', 50 => 'requested address', 51 => 'lease time', 52 => 'overload', 53 => 'message type',
         54 => 'server identifier', 55 => 'parameter list', 57 => 'maximum size', 58 => 'renewal time',
-        59 => 'rebinding time', 61 => 'client identifier', 82 => 'relay agent', 255 => 'end',
+        59 => 'rebinding time', 61 => 'client identifier', 82 => 'relay agent', 108 => 'IPv6-only preferred',
+        255 => 'end',
     ];
     private const RESERVED6 = [
         1 => 'client id', 2 => 'server id', 3 => 'IA_NA', 4 => 'IA_TA', 5 => 'IA address', 6 => 'option request',
@@ -111,6 +112,11 @@ class DhcpOptions
             $max = $family == 4 ? 254 : 150;
             if ($code < 1 || $code > $max) {
                 $errors[] = sprintf(gettext('Option code must be between 1 and %d.'), $max);
+                continue;
+            }
+            if ($family == 4 && $code == 108) {
+                /* RFC 8925, the per-interface switch writes it (with its wait time) */
+                $errors[] = gettext('Option 108 (IPv6-only preferred) is set with the "IPv6-only preferred" switch of the DHCP server settings, not as additional option.');
                 continue;
             }
             if (isset($reserved[$code])) {

@@ -1226,7 +1226,8 @@ function is_ipv6_allowed($interface = null)
     global $config;
 
     /* the setting is negated on purpose so it always defaults to enabled */
-    return empty($config['OPNsense']['Interfaces']['settings']['disableipv6']) ||
+    /* the loopback always keeps its addresses (local services) */
+    return empty($config['OPNsense']['Interfaces']['settings']['disableipv6']) || $interface === 'lo0' ||
         ($interface !== null && in_array($interface, ip_versions_kept_interfaces(), true));
 }
 
@@ -1239,7 +1240,8 @@ function is_ipv4_allowed($interface = null)
 {
     global $config;
 
-    return empty($config['OPNsense']['Interfaces']['settings']['disableipv4']) ||
+    /* the loopback always keeps its addresses (local services) */
+    return empty($config['OPNsense']['Interfaces']['settings']['disableipv4']) || $interface === 'lo0' ||
         ($interface !== null && in_array($interface, ip_versions_kept_interfaces(), true));
 }
 

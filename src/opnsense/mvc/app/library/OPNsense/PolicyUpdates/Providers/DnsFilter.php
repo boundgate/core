@@ -62,7 +62,7 @@ class DnsFilter extends Provider
 
     public function description(): string
     {
-        return gettext('Domain lists of the DNS filter profiles and the stock DNS blocklists of the resolver.');
+        return gettext('Domain lists of the DNS filter profiles and the DNS blocklists of the resolver.');
     }
 
     public function source(): array
@@ -159,7 +159,7 @@ class DnsFilter extends Provider
             'warning' => empty($st['unbound_running']) && $this->enabled() ? gettext('The DNS resolver is not running.') : '',
             'extra' => [
                 [gettext('Filter lists'), count($cats)],
-                [gettext('Stock DNS blocklist policies'), $this->stockLists()],
+                [gettext('Resolver DNS blocklist policies'), $this->stockLists()],
             ],
         ];
     }

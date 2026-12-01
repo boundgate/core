@@ -140,7 +140,10 @@
         };
 
         function ringItems(p) {
-            return ['v4', 'v6'].filter((fam) => matches(['family'], {family: fam === 'v4' ? 'IPv4' : 'IPv6'})).map((fam) => {
+            /* IP versions (System > Settings): no ring for a turned off version (it is not served) */
+            const ipv = window.OSPolicyIpVersions;
+            return ['v4', 'v6'].filter((fam) => !ipv || ipv[fam === 'v4' ? 'inet' : 'inet6'] !== false)
+                .filter((fam) => matches(['family'], {family: fam === 'v4' ? 'IPv4' : 'IPv6'})).map((fam) => {
                 const f = p[fam];
                 const name = fam === 'v4' ? 'IPv4' : 'IPv6';
                 if (f.state !== 'pool') {

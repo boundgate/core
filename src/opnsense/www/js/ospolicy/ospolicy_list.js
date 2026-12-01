@@ -3440,7 +3440,7 @@
         refsField: 'Field',
         refsDisabled: 'disabled',
         refsStock: 'To Sort',
-        refsStockTitle: 'Stock configuration, shown in the To Sort menu',
+        refsStockTitle: 'Legacy configuration, shown in the To Sort menu',
         refsImplicit: 'implicit, does not block a delete',
         close: 'Close'
     }, {});

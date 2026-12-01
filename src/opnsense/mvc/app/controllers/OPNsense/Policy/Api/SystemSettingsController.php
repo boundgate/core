@@ -89,6 +89,8 @@ class SystemSettingsController extends ApiControllerBase
     const DEFAULT_TIMESERVERS = '0.pool.ntp.org 1.pool.ntp.org 2.pool.ntp.org 3.pool.ntp.org';
     /* IP versions: confirmation window of a change (the Local-In rollback timer) */
     const ROLLBACK_SECONDS = 60;
+    /* IP versions: rollback deadline while the change is being applied (the timer's maximum) */
+    const APPLY_SECONDS = 600;
 
     private function backendJson(string $action): array
     {
@@ -223,6 +225,24 @@ class SystemSettingsController extends ApiControllerBase
         if (class_exists('OPNsense\\PolicyNet\\NetServices')) {
             $result['ipv_dns64'] = $dns !== null && (string)$dns->dns64 === '1' ? '1' : '0';
             $result['ipv_dns64prefix'] = $dns !== null ? (string)$dns->dns64prefix : '';
+        }
+        return $result;
+    }
+
+    /**
+     * Interfaces that can keep a turned off IP version: assigned interfaces with an address configuration (not the
+     * loopback, interface groups or the IPsec / OpenVPN / WireGuard group entries)
+     */
+    private function keepOptions(): array
+    {
+        $result = [];
+        foreach (Config::getInstance()->object()->interfaces->children() as $key => $node) {
+            if ($key === 'lo0' || (string)$node->type === 'group' || (string)$node->if === '' || in_array($key, ['enc0', 'openvpn', 'wireguard'], true)) {
+                continue;
+            }
+            if (!empty((string)$node->enable) || $key == 'lan' || $key == 'wan') {
+                $result[$key] = (string)$node->descr ?: strtoupper($key);
+            }
         }
         return $result;
     }
@@ -472,7 +492,9 @@ class SystemSettingsController extends ApiControllerBase
             ['dual' => gettext('IPv4 + IPv6'), 'ipv6' => gettext('IPv6 only'), 'ipv4' => gettext('IPv4 only')],
             $cur['ip_versions']
         );
-        $settings['ipv_keep'] = self::optionMap($this->interfaceOptions(), $cur['ipv_keep'], true);
+        /* kept interfaces that are no choice any more stay listed (by key) until unselected */
+        $kept = array_values(array_filter(explode(',', $cur['ipv_keep'])));
+        $settings['ipv_keep'] = self::optionMap($this->keepOptions() + array_combine($kept, $kept), $cur['ipv_keep'], true);
         /* information for the editor: NAT64 policies, the IP version / interface of this session */
         $settings['ipv_nat64'] = (string)self::nat64Policies();
         $session = $this->adminSession();
@@ -629,8 +651,9 @@ class SystemSettingsController extends ApiControllerBase
             $new['ip_versions'] = $cur['ip_versions'];
         }
         $keep = $new['ip_versions'] === 'dual' ? [] : array_values(array_unique(array_filter(explode(',', $new['ipv_keep']))));
+        $keepOptions = $this->keepOptions();
         foreach ($keep as $if) {
-            if (!isset($ifs[$if])) {
+            if (!isset($keepOptions[$if]) && !in_array($if, IpVersions::settings()['keep'], true)) {
                 $v['settings.ipv_keep'] = gettext('Unknown interface.');
             }
         }
@@ -748,12 +771,14 @@ class SystemSettingsController extends ApiControllerBase
         }
         /*
          * IP versions: the rollback timer is armed before anything is written, it records the settings to restore
-         * (scripts/policy/localin_rollback.php, scope "ipversions")
+         * (scripts/policy/localin_rollback.php, scope "ipversions"). Armed with APPLY_SECONDS first (reconfiguring the
+         * interfaces, DHCP / DNS and IPsec can take longer than the confirmation window, a rollback must not run
+         * during the apply), then armed again with ROLLBACK_SECONDS once everything is applied (same restore point).
          */
         $rollback = null;
         if ($ipChanged) {
             $token = bin2hex(random_bytes(16));
-            $armed = json_decode(trim((string)(new Backend())->configdpRun('policy localin arm_ipversions', [self::ROLLBACK_SECONDS, $token])), true);
+            $armed = json_decode(trim((string)(new Backend())->configdpRun('policy localin arm_ipversions', [self::APPLY_SECONDS, $token])), true);
             if (($armed['status'] ?? '') !== 'ok') {
                 return ['result' => 'failed', 'validations' => [
                     'settings.ip_versions' => $armed['message'] ?? gettext('The rollback timer could not be armed, nothing was saved.'),
@@ -962,6 +987,11 @@ class SystemSettingsController extends ApiControllerBase
             foreach (IpVersions::apply($ipOld, $ipNew) as $action) {
                 $ran[] = $action;
             }
+            /* the confirmation window starts now */
+            $token = bin2hex(random_bytes(16));
+            $armed = json_decode(trim((string)$backend->configdpRun('policy localin arm_ipversions', [self::ROLLBACK_SECONDS, $token])), true);
+            $rollback = ['token' => $token, 'seconds' => self::ROLLBACK_SECONDS,
+                'deadline' => $armed['deadline'] ?? (time() + self::ROLLBACK_SECONDS)];
         } elseif ($dns64Changed) {
             $res = \OPNsense\PolicyNet\DhcpSync::apply();
             $ran[] = 'dhcp/dns: ' . ($res['status'] ?? 'failed');
