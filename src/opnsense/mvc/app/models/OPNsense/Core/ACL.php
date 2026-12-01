@@ -489,7 +489,7 @@ class ACL
                 }
             }
             foreach ($this->urlMasks($username) as $pattern) {
-                if (str_starts_with($pattern, 'api') || $pattern == '*') {
+                if (str_starts_with($pattern, 'api/') || $pattern == '*') {
                     continue;
                 } elseif (!empty($pattern)) {
                     /* remove wildcard and optional trailing slashes or query symbols */
