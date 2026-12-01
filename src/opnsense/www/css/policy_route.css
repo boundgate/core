@@ -1,0 +1,262 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+/* Network: Static Routes and Dashboard: Routing Monitor (views/OPNsense/PolicyRoute) */
+
+#osr_page,
+#osr_monitor {
+    --osr-good: #1e8e3e;
+    --osr-bad: #d93025;
+    --osr-warn: #e37400;
+    --osr-muted: rgba(127, 127, 127, 0.85);
+}
+
+.osr-target,
+.osr-dst,
+.osr-state,
+.osr-type {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    white-space: nowrap;
+}
+.osr-zone {
+    color: var(--osp-accent, #f47c20);
+}
+.osr-badge {
+    font-size: 11px;
+    line-height: 1;
+    padding: 2px 5px;
+    border-radius: 3px;
+    border: 1px solid var(--osr-muted);
+    color: var(--osr-muted);
+}
+.osr-badge--default {
+    border-color: var(--osp-accent, #f47c20);
+    color: var(--osp-accent, #f47c20);
+}
+.osr-badge--unresolved {
+    border-color: var(--osr-warn);
+    color: var(--osr-warn);
+}
+.osr-state--on .fa {
+    color: var(--osr-good);
+}
+.osr-state--standby .fa {
+    color: var(--osr-muted);
+}
+.osr-state--warn .fa {
+    color: var(--osr-warn);
+}
+.osr-state--off {
+    color: var(--osr-muted);
+}
+.osr-dyn-hint {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--osr-muted);
+}
+.osr-aside-note p {
+    font-size: 12px;
+    line-height: 1.45;
+    margin: 0 0 8px;
+}
+
+/* default route change: keep or revert */
+.osr-confirm {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--osr-warn);
+    border-left-width: 4px;
+    border-radius: 4px;
+    background: rgba(227, 116, 0, 0.08);
+}
+.osr-confirm > .fa {
+    color: var(--osr-warn);
+    font-size: 18px;
+}
+.osr-confirm-text {
+    flex: 1;
+    min-width: 0;
+}
+.osr-confirm-sub {
+    font-size: 12px;
+    color: var(--osr-muted);
+}
+
+/* routing monitor: summary by type / interface (reference: two ring charts) */
+.osr-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0 0 12px;
+}
+.osr-sum {
+    flex: 0 1 380px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto 1fr;
+    column-gap: 18px;
+    padding: 10px 14px;
+    border: 1px solid rgba(127, 127, 127, 0.25);
+    border-radius: 4px;
+}
+.osr-sum-title {
+    grid-column: 1 / span 2;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+.osr-sum-total strong {
+    font-size: 26px;
+    line-height: 1;
+}
+.osr-sum-total span {
+    color: var(--osr-muted);
+}
+.osr-sum-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    columns: 2;
+    column-gap: 18px;
+}
+.osr-sum-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    break-inside: avoid;
+}
+.osr-sum-key::before,
+.osr-dot {
+    content: '';
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 6px;
+    background: var(--osr-muted);
+}
+.osr-dot {
+    margin-right: 0;
+}
+.osr-type--static.osr-dot,
+.osr-sum-key.osr-type--static::before {
+    background: #1e8e3e;
+}
+.osr-type--connected.osr-dot,
+.osr-sum-key.osr-type--connected::before {
+    background: #f2a600;
+}
+.osr-type--sdwan.osr-dot,
+.osr-sum-key.osr-type--sdwan::before {
+    background: var(--osp-accent, #f47c20);
+}
+.osr-type--blackhole.osr-dot,
+.osr-sum-key.osr-type--blackhole::before {
+    background: #6a4ce2;
+}
+.osr-type--kernel.osr-dot,
+.osr-sum-key.osr-type--kernel::before {
+    background: #257de0;
+}
+.osr-sum-count {
+    color: var(--osr-muted);
+}
+
+/* policy routes (policy_routes.js) */
+.osr-stop .fa {
+    color: var(--osr-warn);
+}
+
+.osr-hit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* SD-WAN zone routes: the members' gateways with the prober's health */
+.osr-zgws {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+}
+.osr-zgws {
+    max-width: 100%;
+}
+.osr-zgw {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 5px;
+    max-width: 100%;
+    white-space: normal;
+}
+.osr-zgw-addr {
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+.osr-zgw-if {
+    color: var(--osr-muted);
+}
+.osr-zgw--fw .osr-zgw-if {
+    color: inherit;
+}
+.osr-health {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--osr-muted);
+}
+.osr-health--alive {
+    background: var(--osr-good);
+}
+.osr-health--degraded {
+    background: var(--osr-warn);
+}
+.osr-health--dead {
+    background: var(--osr-bad);
+}
+.osr-health--dead + .osr-zgw-addr {
+    text-decoration: line-through;
+}
+.osr-zone-gws {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.osr-zone-gws-head {
+    font-weight: 600;
+}
+.osr-zone-gws-arrow {
+    color: var(--osr-muted);
+}

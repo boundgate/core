@@ -1,0 +1,17 @@
+<menu>
+    <!-- merged by node name into the shared "Network" menu (PolicyNet) -->
+    <Network>
+        <StaticRoutes order="40" VisibleName="Static Routes" url="/ui/policy_route" cssClass="fa fa-map-signs fa-fw">
+            <Edit url="/ui/policy_route#*" visibility="hidden"/>
+        </StaticRoutes>
+        <PolicyRoutes order="41" VisibleName="Policy Routes" url="/ui/policy_route/policy" cssClass="fa fa-random fa-fw">
+            <Edit url="/ui/policy_route/policy#*" visibility="hidden"/>
+        </PolicyRoutes>
+    </Network>
+    <!-- routing table, next to the other monitors of the reference firewall's dashboard -->
+    <Lobby>
+        <RoutingMonitor order="41" VisibleName="Routing Monitor" url="/ui/policy_route/monitor" cssClass="fa fa-road fa-fw">
+            <Edit url="/ui/policy_route/monitor#*" visibility="hidden"/>
+        </RoutingMonitor>
+    </Lobby>
+</menu>

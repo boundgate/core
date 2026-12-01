@@ -1,0 +1,372 @@
+<model>
+    <mount>//OPNsense/PolicyShaper</mount>
+    <version>1.0.1</version>
+    <description>Traffic shaping like the reference firewall: shared and per-IP shapers, shaping policies, class based shaping profiles of interfaces</description>
+    <items>
+        <!-- shared shapers (reference "traffic-shaper"): one bandwidth for every session using it -->
+        <shapers>
+            <shaper type="ArrayField">
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[^,\r\n&lt;&gt;"']{1,35}$/u</Mask>
+                    <ValidationMessage>A name is required and may contain up to 35 characters (no commas or quotes).</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A shaper with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <bandwidth_unit type="OptionField">
+                    <Required>Y</Required>
+                    <Default>kbps</Default>
+                    <OptionValues>
+                        <kbps>kbps</kbps>
+                        <mbps>Mbps</mbps>
+                        <gbps>Gbps</gbps>
+                    </OptionValues>
+                </bandwidth_unit>
+                <!-- 0 = no guarantee; only effective as weight inside a class based profile (see ShapingCompiler) -->
+                <guaranteed_bandwidth type="IntegerField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>100000000</MaximumValue>
+                    <ValidationMessage>Enter a bandwidth from 0 to 100000000.</ValidationMessage>
+                </guaranteed_bandwidth>
+                <maximum_bandwidth type="IntegerField">
+                    <Default>1024</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>100000000</MaximumValue>
+                    <ValidationMessage>Enter a bandwidth from 1 to 100000000.</ValidationMessage>
+                </maximum_bandwidth>
+                <priority type="OptionField">
+                    <Required>Y</Required>
+                    <Default>high</Default>
+                    <OptionValues>
+                        <high>High</high>
+                        <medium>Medium</medium>
+                        <low>Low</low>
+                    </OptionValues>
+                </priority>
+                <!-- 0: one bandwidth shared by all policies using the shaper, 1: one bandwidth per shaping policy -->
+                <per_policy type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </per_policy>
+                <diffserv type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </diffserv>
+                <diffservcode type="TextField">
+                    <Default>000000</Default>
+                    <Required>Y</Required>
+                    <Mask>/^[01]{6}$/</Mask>
+                    <ValidationMessage>Enter the DSCP value as six binary digits, e.g. 101110.</ValidationMessage>
+                </diffservcode>
+                <comments type="DescriptionField"/>
+            </shaper>
+        </shapers>
+        <!-- per-IP shapers (reference "per-ip-shaper"): the bandwidth applies to every source address on its own -->
+        <per_ip_shapers>
+            <shaper type="ArrayField">
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[^,\r\n&lt;&gt;"']{1,35}$/u</Mask>
+                    <ValidationMessage>A name is required and may contain up to 35 characters (no commas or quotes).</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A per-IP shaper with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <bandwidth_unit type="OptionField">
+                    <Required>Y</Required>
+                    <Default>kbps</Default>
+                    <OptionValues>
+                        <kbps>kbps</kbps>
+                        <mbps>Mbps</mbps>
+                        <gbps>Gbps</gbps>
+                    </OptionValues>
+                </bandwidth_unit>
+                <max_bandwidth type="IntegerField">
+                    <Default>1024</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>100000000</MaximumValue>
+                    <ValidationMessage>Enter a bandwidth from 1 to 100000000.</ValidationMessage>
+                </max_bandwidth>
+                <!-- 0 = unlimited (stored, not enforced yet, see ShapingCompiler) -->
+                <max_concurrent_session type="IntegerField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>2097000</MaximumValue>
+                    <ValidationMessage>Enter a number of sessions from 0 (unlimited) to 2097000.</ValidationMessage>
+                </max_concurrent_session>
+                <diffserv_forward type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </diffserv_forward>
+                <diffservcode_forward type="TextField">
+                    <Default>000000</Default>
+                    <Required>Y</Required>
+                    <Mask>/^[01]{6}$/</Mask>
+                    <ValidationMessage>Enter the DSCP value as six binary digits, e.g. 101110.</ValidationMessage>
+                </diffservcode_forward>
+                <diffserv_reverse type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </diffserv_reverse>
+                <diffservcode_rev type="TextField">
+                    <Default>000000</Default>
+                    <Required>Y</Required>
+                    <Mask>/^[01]{6}$/</Mask>
+                    <ValidationMessage>Enter the DSCP value as six binary digits, e.g. 101110.</ValidationMessage>
+                </diffservcode_rev>
+                <comments type="DescriptionField"/>
+            </shaper>
+        </per_ip_shapers>
+        <!-- shaping classes (reference "traffic-class"): ids assigned by shaping policies, used by profiles -->
+        <classes>
+            <class type="ArrayField">
+                <class_id type="IntegerField">
+                    <Required>Y</Required>
+                    <MinimumValue>2</MinimumValue>
+                    <MaximumValue>31</MaximumValue>
+                    <ValidationMessage>The class ID is a number from 2 to 31.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>This class ID already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </class_id>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[^,\r\n&lt;&gt;"']{1,35}$/u</Mask>
+                    <ValidationMessage>A name is required and may contain up to 35 characters (no commas or quotes).</ValidationMessage>
+                </name>
+            </class>
+        </classes>
+        <!-- class based shaping profiles (reference "shaping-profile"), applied to interfaces (egress / ingress) -->
+        <profiles>
+            <profile type="ArrayField">
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[^,\r\n&lt;&gt;"']{1,35}$/u</Mask>
+                    <ValidationMessage>A name is required and may contain up to 35 characters (no commas or quotes).</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A profile with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <comments type="DescriptionField"/>
+                <!-- class of the sessions no shaping policy assigns a class to -->
+                <default_class type="IntegerField">
+                    <Required>Y</Required>
+                    <MinimumValue>2</MinimumValue>
+                    <MaximumValue>31</MaximumValue>
+                    <ValidationMessage>Select the default class.</ValidationMessage>
+                </default_class>
+                <!--
+                    shaping entries, JSON list [{class_id, priority (top|critical|high|medium|low),
+                    guaranteed (percent), maximum (percent)}], checked by PolicyShaper::performValidation()
+                -->
+                <entries type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^\[.*\]$/s</Mask>
+                    <ValidationMessage>Add at least one class.</ValidationMessage>
+                </entries>
+            </profile>
+        </profiles>
+        <!-- shaping policies (reference "shaping-policy"), first match in sequence order -->
+        <policies>
+            <policy type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <sequence type="OPNsense\Firewall\FieldTypes\FilterSequenceField">
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>999999</MaximumValue>
+                    <ValidationMessage>Sequence shall be between 1 and 999999.</ValidationMessage>
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                </sequence>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[^,\r\n&lt;&gt;"']{1,35}$/u</Mask>
+                    <ValidationMessage>A name is required and may contain up to 35 characters (no commas or quotes).</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A shaping policy with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <!-- optional incoming interfaces (empty: any) -->
+                <srcintf type="OPNsense\Policy\FieldTypes\PolicyInterfaceField">
+                    <SdwanZones>Y</SdwanZones>
+                    <InterfaceZones>Y</InterfaceZones>
+                    <ZoneExclusive>Y</ZoneExclusive>
+                    <Multiple>Y</Multiple>
+                    <Filters>
+                        <if>/^(?!lo0$).*/</if>
+                    </Filters>
+                    <AllowDynamic>Y</AllowDynamic>
+                </srcintf>
+                <dstintf type="OPNsense\Policy\FieldTypes\PolicyInterfaceField">
+                    <SdwanZones>Y</SdwanZones>
+                    <InterfaceZones>Y</InterfaceZones>
+                    <ZoneExclusive>Y</ZoneExclusive>
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                    <Filters>
+                        <if>/^(?!lo0$).*/</if>
+                    </Filters>
+                    <AllowDynamic>Y</AllowDynamic>
+                    <ValidationMessage>Select at least one outgoing interface.</ValidationMessage>
+                </dstintf>
+                <source type="OPNsense\Policy\FieldTypes\PolicyNetworkField">
+                    <Default>any</Default>
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                </source>
+                <source_not type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </source_not>
+                <destination type="OPNsense\Policy\FieldTypes\PolicyNetworkField">
+                    <Default>any</Default>
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                </destination>
+                <destination_not type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </destination_not>
+                <!-- internet services (PolicyIsdb) instead of destination addresses and services; plain text, the module is optional -->
+                <internet_service_dst type="TextField">
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9._-]{0,62}(,[A-Za-z0-9][A-Za-z0-9._-]{0,62}){0,63}$/</Mask>
+                    <ValidationMessage>Select one or more internet services.</ValidationMessage>
+                </internet_service_dst>
+                <services type="ModelRelationField">
+                    <Model>
+                        <services>
+                            <source>OPNsense.Policy.Service</source>
+                            <items>services.service</items>
+                            <display>name</display>
+                        </services>
+                        <groups>
+                            <source>OPNsense.Policy.Service</source>
+                            <items>groups.group</items>
+                            <display>name</display>
+                        </groups>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                    <ValidationMessage>Related service not found.</ValidationMessage>
+                </services>
+                <schedule type="OPNsense\Firewall\FieldTypes\ScheduleField"/>
+                <traffic_shaper type="ModelRelationField">
+                    <Model>
+                        <shapers>
+                            <source>OPNsense.PolicyShaper.PolicyShaper</source>
+                            <items>shapers.shaper</items>
+                            <display>name</display>
+                        </shapers>
+                    </Model>
+                    <ValidationMessage>Related shaper not found.</ValidationMessage>
+                </traffic_shaper>
+                <traffic_shaper_reverse type="ModelRelationField">
+                    <Model>
+                        <shapers>
+                            <source>OPNsense.PolicyShaper.PolicyShaper</source>
+                            <items>shapers.shaper</items>
+                            <display>name</display>
+                        </shapers>
+                    </Model>
+                    <ValidationMessage>Related shaper not found.</ValidationMessage>
+                </traffic_shaper_reverse>
+                <per_ip_shaper type="ModelRelationField">
+                    <Model>
+                        <shapers>
+                            <source>OPNsense.PolicyShaper.PolicyShaper</source>
+                            <items>per_ip_shapers.shaper</items>
+                            <display>name</display>
+                        </shapers>
+                    </Model>
+                    <ValidationMessage>Related per-IP shaper not found.</ValidationMessage>
+                </per_ip_shaper>
+                <!-- shaping class for the class based profile of the outgoing interface, 0 = profile default -->
+                <class_id type="IntegerField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>31</MaximumValue>
+                    <ValidationMessage>Select a class.</ValidationMessage>
+                </class_id>
+                <diffserv_forward type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </diffserv_forward>
+                <diffservcode_forward type="TextField">
+                    <Default>000000</Default>
+                    <Required>Y</Required>
+                    <Mask>/^[01]{6}$/</Mask>
+                    <ValidationMessage>Enter the DSCP value as six binary digits, e.g. 101110.</ValidationMessage>
+                </diffservcode_forward>
+                <diffserv_reverse type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </diffserv_reverse>
+                <diffservcode_rev type="TextField">
+                    <Default>000000</Default>
+                    <Required>Y</Required>
+                    <Mask>/^[01]{6}$/</Mask>
+                    <ValidationMessage>Enter the DSCP value as six binary digits, e.g. 101110.</ValidationMessage>
+                </diffservcode_rev>
+                <comments type="DescriptionField"/>
+            </policy>
+        </policies>
+        <!-- shaping profiles of the interfaces (interface editor); the pipe size comes from the estimated bandwidth -->
+        <interfaces>
+            <interface type="ArrayField">
+                <ifkey type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[a-z0-9_]{1,32}$/i</Mask>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>Only one entry per interface is allowed.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </ifkey>
+                <egress_profile type="ModelRelationField">
+                    <Model>
+                        <profiles>
+                            <source>OPNsense.PolicyShaper.PolicyShaper</source>
+                            <items>profiles.profile</items>
+                            <display>name</display>
+                        </profiles>
+                    </Model>
+                    <ValidationMessage>Related profile not found.</ValidationMessage>
+                </egress_profile>
+                <ingress_profile type="ModelRelationField">
+                    <Model>
+                        <profiles>
+                            <source>OPNsense.PolicyShaper.PolicyShaper</source>
+                            <items>profiles.profile</items>
+                            <display>name</display>
+                        </profiles>
+                    </Model>
+                    <ValidationMessage>Related profile not found.</ValidationMessage>
+                </ingress_profile>
+            </interface>
+        </interfaces>
+    </items>
+</model>

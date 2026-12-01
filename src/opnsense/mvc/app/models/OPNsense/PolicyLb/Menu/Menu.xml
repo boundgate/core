@@ -1,0 +1,17 @@
+<menu>
+    <!-- merged by node name into the "Policy & Objects" section of the policy module -->
+    <PolicyObjects>
+        <VirtualServers order="80" VisibleName="Virtual Servers" url="/ui/policy_lb/virtual_server" cssClass="fa fa-server fa-fw">
+            <Edit url="/ui/policy_lb/virtual_server#*" visibility="hidden"/>
+        </VirtualServers>
+        <HealthCheck order="81" VisibleName="Health Check" url="/ui/policy_lb/health_check" cssClass="fa fa-heartbeat fa-fw">
+            <Edit url="/ui/policy_lb/health_check#*" visibility="hidden"/>
+        </HealthCheck>
+    </PolicyObjects>
+    <!-- live state of the real servers, next to the other monitors of the dashboard -->
+    <Lobby>
+        <LoadBalanceMonitor order="43" VisibleName="Load Balance Monitor" url="/ui/policy_lb/monitor" cssClass="fa fa-server fa-fw">
+            <Edit url="/ui/policy_lb/monitor#*" visibility="hidden"/>
+        </LoadBalanceMonitor>
+    </Lobby>
+</menu>

@@ -1,0 +1,18 @@
+<acl>
+    <page-policyroute>
+        <name>Network: Static Routes and Policy Routes</name>
+        <patterns>
+            <pattern>ui/policy_route</pattern>
+            <pattern>ui/policy_route/*</pattern>
+            <pattern>api/policy_route/*</pattern>
+        </patterns>
+    </page-policyroute>
+    <!-- read only routing table -->
+    <page-policyroute-monitor>
+        <name>Dashboard: Routing Monitor (read only)</name>
+        <patterns>
+            <pattern>ui/policy_route/monitor</pattern>
+            <pattern>api/policy_route/monitor/*</pattern>
+        </patterns>
+    </page-policyroute-monitor>
+</acl>

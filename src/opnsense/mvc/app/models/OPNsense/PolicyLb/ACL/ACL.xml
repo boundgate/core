@@ -1,0 +1,21 @@
+<acl>
+    <page-policylb>
+        <name>Policy &amp; Objects: Virtual Servers and Health Check</name>
+        <patterns>
+            <pattern>ui/policy_lb</pattern>
+            <pattern>ui/policy_lb/virtual_server</pattern>
+            <pattern>ui/policy_lb/health_check</pattern>
+            <pattern>api/policy_lb/virtual_server/*</pattern>
+            <pattern>ui/policy_lb/monitor</pattern>
+            <pattern>api/policy_lb/monitor/*</pattern>
+        </patterns>
+    </page-policylb>
+    <!-- read only state of the real servers -->
+    <page-policylb-monitor>
+        <name>Dashboard: Load Balance Monitor (read only)</name>
+        <patterns>
+            <pattern>ui/policy_lb/monitor</pattern>
+            <pattern>api/policy_lb/monitor/state</pattern>
+        </patterns>
+    </page-policylb-monitor>
+</acl>

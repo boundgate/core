@@ -1,0 +1,9 @@
+<menu>
+    <!-- merged by node name into the shared "Network" menu (PolicyNet) -->
+    <Network>
+        <SDWAN order="35" VisibleName="SD-WAN" url="/ui/policy_sdwan" cssClass="fa fa-random fa-fw">
+            <Edit url="/ui/policy_sdwan#*" visibility="hidden"/>
+            <Sub url="/ui/policy_sdwan/*" visibility="hidden"/>
+        </SDWAN>
+    </Network>
+</menu>

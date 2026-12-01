@@ -1,0 +1,44 @@
+/*
+ * Virtual Servers (Policy & Objects) and the Load Balance Monitor: real server table of the editor, status chips.
+ * Fluid: the cells of a real server row wrap (grid auto-fit), no fixed widths.
+ */
+.lbrs { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; container-type: inline-size; }
+.lbrs-rows { display: flex; flex-direction: column; gap: 0.5rem; }
+.lbrs-row {
+    display: grid;
+    grid-template-columns: minmax(8rem, 2fr) minmax(4rem, 1fr) minmax(3.5rem, 0.8fr) minmax(4rem, 1fr)
+        minmax(6rem, 1.2fr) minmax(6rem, 1.2fr) minmax(4rem, 1fr) auto;
+    gap: 0.5rem 0.6rem;
+    align-items: end;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    border-radius: 4px;
+}
+.lbrs--host .lbrs-row {
+    grid-template-columns: minmax(8rem, 2fr) minmax(4rem, 1fr) minmax(3.5rem, 0.8fr) minmax(4rem, 1fr)
+        minmax(6rem, 1.2fr) minmax(6rem, 1.2fr) minmax(4rem, 1fr) minmax(7rem, 1.6fr) auto;
+}
+/* narrow: the cells of a server wrap */
+@container (max-width: 42rem) {
+    .lbrs-row, .lbrs--host .lbrs-row { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
+    .lbrs-ipcell { grid-column: 1 / -1; }
+}
+/* the real server table uses the whole width of the form */
+.osp-ui2 .osp-row.lbrs-fieldrow { grid-template-columns: minmax(0, 1fr); }
+.osp-ui2 .osp-row.lbrs-fieldrow > .osp-label { display: none; }
+.osp-ui2 .osp-row.lbrs-fieldrow .osp-control { max-width: none; }
+.lbrs-cell { display: flex; flex-direction: column; gap: 0.2rem; margin: 0; font-weight: normal; min-width: 0; }
+.lbrs-cell[hidden] { display: none; }
+.lbrs-label { font-size: 0.85em; opacity: 0.75; line-height: 1.2; }
+.lbrs-cell .osp-input { width: 100%; min-width: 0; }
+.lbrs-remove { align-self: center; padding: 0.25rem 0.5rem; }
+.lbrs-add { align-self: flex-start; }
+.lbrs-empty { padding: 0.25rem 0; }
+.osp-input--warn { border-color: #c9302c !important; }
+
+.lb-chip { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+.lb-dot { width: 0.65rem; height: 0.65rem; border-radius: 50%; background: #999; flex: none; }
+.lb-chip--up .lb-dot { background: #2E8B57; }
+.lb-chip--down .lb-dot { background: #c9302c; }
+.lb-chip--maint .lb-dot { background: #777; }
+.lb-chip--drain .lb-dot { background: #e0a800; }

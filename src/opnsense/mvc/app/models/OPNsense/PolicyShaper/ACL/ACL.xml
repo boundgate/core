@@ -1,0 +1,18 @@
+<acl>
+    <page-policyshaper>
+        <name>Policy &amp; Objects: Traffic Shaping</name>
+        <patterns>
+            <pattern>ui/policy_shaper</pattern>
+            <pattern>ui/policy_shaper/*</pattern>
+            <pattern>api/policy_shaper/*</pattern>
+        </patterns>
+    </page-policyshaper>
+    <!-- read only usage of the shapers -->
+    <page-policyshaper-monitor>
+        <name>Dashboard: Traffic Shaping Monitor (read only)</name>
+        <patterns>
+            <pattern>ui/policy_shaper/monitor</pattern>
+            <pattern>api/policy_shaper/monitor/*</pattern>
+        </patterns>
+    </page-policyshaper-monitor>
+</acl>

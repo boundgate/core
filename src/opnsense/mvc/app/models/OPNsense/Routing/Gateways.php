@@ -286,13 +286,16 @@ class Gateways extends BaseModel
             if ($ipproto == "inet") {
                 if (substr($ifcfg['if'], 0, 5) == "ovpnc") {
                     return "VPNv4";
-                } elseif (in_array(substr($ifcfg['if'], 0, 3), array('gif', 'gre'))) {
+                } elseif (in_array(substr($ifcfg['if'], 0, 3), array('gif', 'gre')) || str_starts_with($ifcfg['if'], 'ipsec') ||
+                    str_starts_with($ifcfg['if'], 'wg')) {
+                    /* os-policy: IPsec and WireGuard tunnel interfaces get distinct IPv4 / IPv6 gateway names too */
                     return "TUNNELv4";
                 }
             } elseif ($ipproto == "inet6" && !empty($ifcfg['if'])) {
                 if (substr($ifcfg['if'], 0, 5) == "ovpnc") {
                     return 'VPNv6';
-                } elseif (in_array(substr($ifcfg['if'], 0, 3), array('gif', 'gre'))) {
+                } elseif (in_array(substr($ifcfg['if'], 0, 3), array('gif', 'gre')) || str_starts_with($ifcfg['if'], 'ipsec') ||
+                    str_starts_with($ifcfg['if'], 'wg')) {
                     return 'TUNNELv6';
                 }
             }

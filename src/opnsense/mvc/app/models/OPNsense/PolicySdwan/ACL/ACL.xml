@@ -1,0 +1,17 @@
+<acl>
+    <page-policysdwan>
+        <name>Network: SD-WAN</name>
+        <patterns>
+            <pattern>ui/policy_sdwan</pattern>
+            <pattern>ui/policy_sdwan/*</pattern>
+            <pattern>api/policy_sdwan/*</pattern>
+        </patterns>
+    </page-policysdwan>
+    <!-- read only member state, e.g. for a dashboard -->
+    <page-policysdwan-monitor>
+        <name>Network: SD-WAN monitor (read only)</name>
+        <patterns>
+            <pattern>api/policy_sdwan/monitor/*</pattern>
+        </patterns>
+    </page-policysdwan-monitor>
+</acl>

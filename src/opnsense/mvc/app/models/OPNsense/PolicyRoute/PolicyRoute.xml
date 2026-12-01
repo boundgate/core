@@ -1,0 +1,208 @@
+<model>
+    <mount>//OPNsense/PolicyRoute</mount>
+    <version>1.1.0</version>
+    <description>Static routes (reference firewall style): default routes select the default gateway, other routes become system static routes; policy routes steer forwarded traffic before SD-WAN and the routing table</description>
+    <items>
+        <general>
+            <!-- uuids of every system static route written by the apply (removed again when no route needs them) -->
+            <managed type="TextField"/>
+        </general>
+        <routes>
+            <route type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <family type="OptionField">
+                    <Required>Y</Required>
+                    <Default>inet</Default>
+                    <OptionValues>
+                        <inet>IPv4</inet>
+                        <inet6>IPv6</inet6>
+                    </OptionValues>
+                </family>
+                <!-- subnet: destination network (0.0.0.0/0, ::/0 = default route); address: a named address
+                     object (host / network alias), one route per entry -->
+                <dst_type type="OptionField">
+                    <Required>Y</Required>
+                    <Default>subnet</Default>
+                    <OptionValues>
+                        <subnet>Subnet</subnet>
+                        <address>Named Address</address>
+                    </OptionValues>
+                </dst_type>
+                <destination type="OPNsense\Policy\FieldTypes\PolicyIpField">
+                    <IpKind>cidr</IpKind>
+                </destination>
+                <dst_address type="TextField"/>
+                <!-- interface key (wan, optN), "sdwan:<zone name>" or "blackhole", checked in PolicyRoute.php -->
+                <interface type="TextField">
+                    <Required>Y</Required>
+                    <ValidationMessage>Select the interface.</ValidationMessage>
+                </interface>
+                <!-- dynamic: the gateway of the interface (static gateway, learnt by DHCP / PPPoE / RA) -->
+                <gateway_mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>specify</Default>
+                    <OptionValues>
+                        <dynamic>Dynamic</dynamic>
+                        <specify>Specify</specify>
+                    </OptionValues>
+                </gateway_mode>
+                <gateway type="OPNsense\Policy\FieldTypes\PolicyIpField">
+                    <IpKind>host</IpKind>
+                </gateway>
+                <distance type="IntegerField">
+                    <Default>10</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>255</MaximumValue>
+                    <ValidationMessage>The administrative distance is a number from 1 to 255.</ValidationMessage>
+                </distance>
+                <priority type="IntegerField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>4294967295</MaximumValue>
+                    <ValidationMessage>The priority is a number from 0 to 4294967295.</ValidationMessage>
+                </priority>
+                <comments type="DescriptionField"/>
+                <!-- uuids of the system static routes (//staticroutes) written for this route, kept by the apply -->
+                <stock_routes type="TextField"/>
+            </route>
+        </routes>
+        <!--
+            Policy routes (Network > Policy Routes): first match in sequence order, evaluated before the SD-WAN rules and
+            the routing table. Compiled into the admission of the firewall policies (route-to, see
+            library PolicyRoute/PolicyRoutes.php), applied by a filter reload.
+        -->
+        <policy_routes>
+            <policy_route type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <sequence type="IntegerField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>999999</MaximumValue>
+                </sequence>
+                <family type="OptionField">
+                    <Required>Y</Required>
+                    <Default>inet</Default>
+                    <OptionValues>
+                        <inet>IPv4</inet>
+                        <inet6>IPv6</inet6>
+                    </OptionValues>
+                </family>
+                <srcintf type="OPNsense\Policy\FieldTypes\PolicyInterfaceField">
+                    <SdwanZones>Y</SdwanZones>
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                    <Filters>
+                        <if>/^(?!lo0$).*/</if>
+                    </Filters>
+                    <AllowDynamic>Y</AllowDynamic>
+                    <ValidationMessage>Select at least one incoming interface.</ValidationMessage>
+                </srcintf>
+                <source type="OPNsense\Policy\FieldTypes\PolicyNetworkField">
+                    <Default>any</Default>
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                </source>
+                <source_not type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </source_not>
+                <destination type="OPNsense\Policy\FieldTypes\PolicyNetworkField">
+                    <Default>any</Default>
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                </destination>
+                <destination_not type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </destination_not>
+                <!-- internet services (PolicyIsdb) instead of destination addresses; plain text, the module is optional -->
+                <internet_service type="TextField">
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9._-]{0,62}(,[A-Za-z0-9][A-Za-z0-9._-]{0,62}){0,63}$/</Mask>
+                    <ValidationMessage>Select one or more internet services.</ValidationMessage>
+                </internet_service>
+                <!-- IP protocol number, 0 = any (reference: TCP / UDP / SCTP / ANY / Specify) -->
+                <protocol type="IntegerField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>255</MaximumValue>
+                    <ValidationMessage>The protocol is a number from 0 (any) to 255.</ValidationMessage>
+                </protocol>
+                <src_port_start type="IntegerField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>65535</MaximumValue>
+                    <ValidationMessage>Enter a port from 0 to 65535.</ValidationMessage>
+                </src_port_start>
+                <src_port_end type="IntegerField">
+                    <Default>65535</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>65535</MaximumValue>
+                    <ValidationMessage>Enter a port from 0 to 65535.</ValidationMessage>
+                </src_port_end>
+                <dst_port_start type="IntegerField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>65535</MaximumValue>
+                    <ValidationMessage>Enter a port from 0 to 65535.</ValidationMessage>
+                </dst_port_start>
+                <dst_port_end type="IntegerField">
+                    <Default>65535</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>65535</MaximumValue>
+                    <ValidationMessage>Enter a port from 0 to 65535.</ValidationMessage>
+                </dst_port_end>
+                <!-- type of service byte and bit mask (0x00: not matched) -->
+                <tos type="TextField">
+                    <Default>0x00</Default>
+                    <Required>Y</Required>
+                    <Mask>/^0x[0-9a-fA-F]{2}$/</Mask>
+                    <ValidationMessage>Enter a hexadecimal byte, e.g. 0x10.</ValidationMessage>
+                </tos>
+                <tos_mask type="TextField">
+                    <Default>0x00</Default>
+                    <Required>Y</Required>
+                    <Mask>/^0x[0-9a-fA-F]{2}$/</Mask>
+                    <ValidationMessage>Enter a hexadecimal byte, e.g. 0xfc.</ValidationMessage>
+                </tos_mask>
+                <!-- forward: route-to the outgoing interface / gateway; stop: leave the policy routes (SD-WAN, routing table) -->
+                <action type="OptionField">
+                    <Required>Y</Required>
+                    <Default>forward</Default>
+                    <OptionValues>
+                        <forward>Forward Traffic</forward>
+                        <stop>Stop Policy Routing</stop>
+                    </OptionValues>
+                </action>
+                <!-- outgoing interface key (any interface, SD-WAN members included); empty: the interface whose network
+                     holds the gateway -->
+                <interface type="TextField"/>
+                <gateway_mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>specify</Default>
+                    <OptionValues>
+                        <dynamic>Dynamic</dynamic>
+                        <specify>Specify</specify>
+                    </OptionValues>
+                </gateway_mode>
+                <gateway type="OPNsense\Policy\FieldTypes\PolicyIpField">
+                    <IpKind>host</IpKind>
+                </gateway>
+                <comments type="DescriptionField"/>
+            </policy_route>
+        </policy_routes>
+    </items>
+</model>

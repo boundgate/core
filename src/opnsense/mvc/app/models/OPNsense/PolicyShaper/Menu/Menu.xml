@@ -1,0 +1,14 @@
+<menu>
+    <!-- merged by node name into the "Policy & Objects" section of the policy module -->
+    <PolicyObjects>
+        <TrafficShaping order="70" VisibleName="Traffic Shaping" url="/ui/policy_shaper" cssClass="fa fa-tachometer fa-fw">
+            <Edit url="/ui/policy_shaper#*" visibility="hidden"/>
+        </TrafficShaping>
+    </PolicyObjects>
+    <!-- live usage of the shapers, next to the other monitors of the dashboard -->
+    <Lobby>
+        <TrafficShapingMonitor order="42" VisibleName="Traffic Shaping Monitor" url="/ui/policy_shaper/monitor" cssClass="fa fa-tachometer fa-fw">
+            <Edit url="/ui/policy_shaper/monitor#*" visibility="hidden"/>
+        </TrafficShapingMonitor>
+    </Lobby>
+</menu>

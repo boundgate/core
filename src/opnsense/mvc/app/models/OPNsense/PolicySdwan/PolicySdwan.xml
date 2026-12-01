@@ -1,0 +1,462 @@
+<model>
+    <mount>//OPNsense/PolicySdwan</mount>
+    <version>1.0.4</version>
+    <description>SD-WAN: zones, members, performance SLAs (health checks) and steering rules</description>
+    <items>
+        <general>
+            <!-- the health prober runs while enabled and at least one member and one performance SLA exist -->
+            <enabled type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </enabled>
+            <!-- implicit rule: how new sessions are spread over the alive members of a zone -->
+            <load_balance type="OptionField">
+                <Required>Y</Required>
+                <Default>source_ip</Default>
+                <OptionValues>
+                    <source_ip>Source IP</source_ip>
+                    <session>Sessions</session>
+                    <spillover>Spillover</spillover>
+                    <source_dest_ip>Source-Destination IP</source_dest_ip>
+                    <volume>Volume</volume>
+                </OptionValues>
+            </load_balance>
+            <!-- end the sessions of a member when it is declared dead (clients reconnect on another member) -->
+            <kill_states type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </kill_states>
+            <!-- periodic SLA log lines in seconds, 0: state changes only -->
+            <sla_fail_log_period type="IntegerField">
+                <Default>0</Default>
+                <Required>Y</Required>
+                <MinimumValue>0</MinimumValue>
+                <MaximumValue>3600</MaximumValue>
+                <ValidationMessage>Enter 0 (state changes only) up to 3600 seconds.</ValidationMessage>
+            </sla_fail_log_period>
+            <sla_pass_log_period type="IntegerField">
+                <Default>0</Default>
+                <Required>Y</Required>
+                <MinimumValue>0</MinimumValue>
+                <MaximumValue>3600</MaximumValue>
+                <ValidationMessage>Enter 0 (state changes only) up to 3600 seconds.</ValidationMessage>
+            </sla_pass_log_period>
+        </general>
+        <zones>
+            <zone type="ArrayField">
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9_.-]{0,34}$/</Mask>
+                    <ValidationMessage>A zone name may contain up to 35 letters, digits and the characters _ . - and must start with a letter or digit.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A zone with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <comments type="DescriptionField"/>
+            </zone>
+        </zones>
+        <members>
+            <member type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <interface type="InterfaceField">
+                    <Required>Y</Required>
+                    <Filters>
+                        <if>/^(?!lo0$).*/</if>
+                        <type>/(?s)^((?!group).)*$/</type>
+                    </Filters>
+                    <ValidationMessage>Select the member interface.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>This interface is already an SD-WAN member.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </interface>
+                <zone type="ModelRelationField">
+                    <Model>
+                        <zones>
+                            <source>OPNsense.PolicySdwan.PolicySdwan</source>
+                            <items>zones.zone</items>
+                            <display>name</display>
+                        </zones>
+                    </Model>
+                    <Required>Y</Required>
+                    <ValidationMessage>Select the SD-WAN zone of this member.</ValidationMessage>
+                </zone>
+                <!-- empty: the gateway of the interface (static or learnt by DHCP / PPPoE) -->
+                <gateway type="OPNsense\Policy\FieldTypes\PolicyIpField">
+                    <IpKind>host</IpKind>
+                    <Mask>/^([0-9]{1,3}\.){3}[0-9]{1,3}$/</Mask>
+                    <ValidationMessage>Enter an IPv4 address, or leave empty to use the gateway of the interface.</ValidationMessage>
+                </gateway>
+                <gateway6 type="OPNsense\Policy\FieldTypes\PolicyIpField">
+                    <IpKind>host</IpKind>
+                    <Mask>/^[0-9a-fA-F:.]{2,45}$/</Mask>
+                    <ValidationMessage>Enter an IPv6 address, or leave empty to use the gateway of the interface.</ValidationMessage>
+                </gateway6>
+                <cost type="IntegerField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>4294967295</MaximumValue>
+                    <ValidationMessage>The cost is a number from 0 to 4294967295.</ValidationMessage>
+                </cost>
+                <!-- fallback priority (route priority), lower wins; 1 is the default -->
+                <priority type="IntegerField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>65535</MaximumValue>
+                    <ValidationMessage>The priority is a number from 1 to 65535.</ValidationMessage>
+                </priority>
+                <!-- IPv6 fallback priority (reference priority6), lower wins -->
+                <priority6 type="IntegerField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>65535</MaximumValue>
+                    <ValidationMessage>The priority is a number from 1 to 65535.</ValidationMessage>
+                </priority6>
+                <!--
+                    share of the new sessions (implicit rule "Sessions" and the pools of the weighted methods); empty =
+                    automatic: ratio of the interfaces' estimated bandwidth when every member of the pool has an
+                    estimate and no manual weight, else equal (Compiler::weights())
+                -->
+                <weight type="IntegerField">
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>255</MaximumValue>
+                    <ValidationMessage>The weight is a number from 1 to 255.</ValidationMessage>
+                </weight>
+                <!-- implicit rule "Spillover": kbit/s above which new sessions spill to the next member, 0 = no limit -->
+                <spillover_up type="IntegerField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>100000000</MaximumValue>
+                    <ValidationMessage>Enter 0 (no limit) up to 100000000 kbit/s.</ValidationMessage>
+                </spillover_up>
+                <spillover_down type="IntegerField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>100000000</MaximumValue>
+                    <ValidationMessage>Enter 0 (no limit) up to 100000000 kbit/s.</ValidationMessage>
+                </spillover_down>
+                <!--
+                    implicit rule "Spillover": threshold as a share of the interface's estimated bandwidth (percent, empty =
+                    none), used when the kbit/s threshold of the direction is 0; converted when the members are resolved
+                -->
+                <spillover_up_pct type="IntegerField">
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>100</MaximumValue>
+                    <ValidationMessage>Enter a percentage from 1 to 100.</ValidationMessage>
+                </spillover_up_pct>
+                <spillover_down_pct type="IntegerField">
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>100</MaximumValue>
+                    <ValidationMessage>Enter a percentage from 1 to 100.</ValidationMessage>
+                </spillover_down_pct>
+                <!-- implicit rule "Volume": share of the traffic volume; empty = automatic from the estimates like weight -->
+                <volume_ratio type="IntegerField">
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>255</MaximumValue>
+                    <ValidationMessage>The volume ratio is a number from 1 to 255.</ValidationMessage>
+                </volume_ratio>
+                <comments type="DescriptionField"/>
+            </member>
+        </members>
+        <checks>
+            <check type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9 _.-]{0,34}$/</Mask>
+                    <ValidationMessage>A name may contain up to 35 letters, digits, spaces and the characters _ . - and must start with a letter or digit.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A performance SLA with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <family type="OptionField">
+                    <Required>Y</Required>
+                    <Default>inet</Default>
+                    <OptionValues>
+                        <inet>IPv4</inet>
+                        <inet6>IPv6</inet6>
+                    </OptionValues>
+                </family>
+                <protocol type="OptionField">
+                    <Required>Y</Required>
+                    <Default>ping</Default>
+                    <OptionValues>
+                        <ping>Ping</ping>
+                        <http>HTTP</http>
+                        <https>HTTPS</https>
+                        <dns>DNS</dns>
+                        <tcp_connect>TCP connect</tcp_connect>
+                    </OptionValues>
+                </protocol>
+                <!-- one or two servers (address or hostname), stored comma separated -->
+                <servers type="OPNsense\Policy\FieldTypes\PolicyIpField">
+                    <IpKind>host</IpKind>
+                    <IpSeparator>,</IpSeparator>
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9:._-]{1,253}(,[A-Za-z0-9:._-]{1,253})?$/</Mask>
+                    <ValidationMessage>Enter one or two servers (address or hostname), one per row.</ValidationMessage>
+                </servers>
+                <!-- empty: protocol default (80 / 443 / 53, TCP connect requires a port) -->
+                <port type="PortField">
+                    <ValidationMessage>Enter a port number.</ValidationMessage>
+                </port>
+                <http_path type="TextField">
+                    <Default>/</Default>
+                    <Mask>/^\/[^\s]{0,1023}$/</Mask>
+                    <ValidationMessage>The path starts with / and contains no spaces.</ValidationMessage>
+                </http_path>
+                <!-- optional content expected in the response -->
+                <http_match type="TextField">
+                    <Mask>/^[^\r\n]{0,255}$/</Mask>
+                </http_match>
+                <dns_domain type="TextField">
+                    <Default>www.example.com</Default>
+                    <Mask>/^[A-Za-z0-9._-]{1,253}$/</Mask>
+                    <ValidationMessage>Enter a domain name.</ValidationMessage>
+                </dns_domain>
+                <!-- optional address expected in the answer -->
+                <dns_match_ip type="NetworkField">
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                </dns_match_ip>
+                <!-- participants, empty: all SD-WAN members -->
+                <members type="ModelRelationField">
+                    <Model>
+                        <members>
+                            <source>OPNsense.PolicySdwan.PolicySdwan</source>
+                            <items>members.member</items>
+                            <display>interface</display>
+                        </members>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                    <ValidationMessage>Related member not found.</ValidationMessage>
+                </members>
+                <interval type="IntegerField">
+                    <Default>500</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>20</MinimumValue>
+                    <MaximumValue>3600000</MaximumValue>
+                    <ValidationMessage>The check interval is 20 to 3600000 milliseconds.</ValidationMessage>
+                </interval>
+                <timeout type="IntegerField">
+                    <Default>500</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>20</MinimumValue>
+                    <MaximumValue>5000</MaximumValue>
+                    <ValidationMessage>The probe timeout is 20 to 5000 milliseconds.</ValidationMessage>
+                </timeout>
+                <failtime type="IntegerField">
+                    <Default>5</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>3600</MaximumValue>
+                    <ValidationMessage>Enter 1 to 3600 failures.</ValidationMessage>
+                </failtime>
+                <recoverytime type="IntegerField">
+                    <Default>5</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>3600</MaximumValue>
+                    <ValidationMessage>Enter 1 to 3600 checks.</ValidationMessage>
+                </recoverytime>
+                <!-- measurement window: latency, jitter and loss over the last N probes -->
+                <probe_count type="IntegerField">
+                    <Default>30</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>5</MinimumValue>
+                    <MaximumValue>30</MaximumValue>
+                    <ValidationMessage>Enter 5 to 30 probes.</ValidationMessage>
+                </probe_count>
+                <!-- dead members leave the routes and the SD-WAN selections -->
+                <update_routes type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </update_routes>
+                <!--
+                    SLA targets, comma separated "latency:jitter:loss" (ms, ms, %), an empty part is not checked,
+                    target ids are the 1 based positions, e.g. "100:20:1,250::5"
+                -->
+                <sla_targets type="TextField">
+                    <Mask>/^(\d{0,5}:\d{0,5}:(\d{1,3}(\.\d{1,2})?)?)(,\d{0,5}:\d{0,5}:(\d{1,3}(\.\d{1,2})?)?){0,7}$/</Mask>
+                    <ValidationMessage>Each SLA target needs a latency, jitter or packet loss threshold.</ValidationMessage>
+                </sla_targets>
+                <comments type="DescriptionField"/>
+            </check>
+        </checks>
+        <rules>
+            <rule type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <sequence type="IntegerField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>999999</MaximumValue>
+                </sequence>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[^\r\n,]{1,64}$/</Mask>
+                    <ValidationMessage>Enter a name of up to 64 characters.</ValidationMessage>
+                </name>
+                <family type="OptionField">
+                    <Required>Y</Required>
+                    <Default>inet</Default>
+                    <OptionValues>
+                        <inet>IPv4</inet>
+                        <inet6>IPv6</inet6>
+                    </OptionValues>
+                </family>
+                <!-- incoming interfaces, empty: any -->
+                <srcintf type="InterfaceField">
+                    <Multiple>Y</Multiple>
+                    <Filters>
+                        <if>/^(?!lo0$).*/</if>
+                    </Filters>
+                    <AllowDynamic>Y</AllowDynamic>
+                </srcintf>
+                <source type="OPNsense\Policy\FieldTypes\PolicyNetworkField">
+                    <Default>any</Default>
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                </source>
+                <source_not type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </source_not>
+                <destination type="OPNsense\Policy\FieldTypes\PolicyNetworkField">
+                    <Default>any</Default>
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                </destination>
+                <destination_not type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </destination_not>
+                <!-- internet services (PolicyIsdb) as destination, plain text so a missing module never breaks loading -->
+                <internet_service type="TextField">
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9._-]{0,62}(,[A-Za-z0-9][A-Za-z0-9._-]{0,62}){0,63}$/</Mask>
+                    <ValidationMessage>Select one or more internet services.</ValidationMessage>
+                </internet_service>
+                <services type="ModelRelationField">
+                    <Model>
+                        <services>
+                            <source>OPNsense.Policy.Service</source>
+                            <items>services.service</items>
+                            <display>name</display>
+                        </services>
+                        <groups>
+                            <source>OPNsense.Policy.Service</source>
+                            <items>groups.group</items>
+                            <display>name</display>
+                        </groups>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                    <ValidationMessage>Related service not found.</ValidationMessage>
+                </services>
+                <strategy type="OptionField">
+                    <Required>Y</Required>
+                    <Default>manual</Default>
+                    <OptionValues>
+                        <manual>Manual</manual>
+                        <best_quality>Best quality</best_quality>
+                        <lowest_cost>Lowest cost (SLA)</lowest_cost>
+                    </OptionValues>
+                </strategy>
+                <!-- lowest cost: spread the sessions over every member meeting the SLA -->
+                <load_balance type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </load_balance>
+                <!-- lowest cost with load balancing: how the sessions are spread over the members meeting the SLA -->
+                <hash_mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>round_robin</Default>
+                    <OptionValues>
+                        <round_robin>Round robin</round_robin>
+                        <source_ip>Source IP</source_ip>
+                        <source_dest_ip>Source-Destination IP</source_dest_ip>
+                        <inbandwidth>Inbound bandwidth</inbandwidth>
+                        <outbandwidth>Outbound bandwidth</outbandwidth>
+                        <bibandwidth>Bidirectional bandwidth</bibandwidth>
+                    </OptionValues>
+                </hash_mode>
+                <!-- interface preference, in order (kept as entered) -->
+                <members type="ModelRelationField">
+                    <Model>
+                        <members>
+                            <source>OPNsense.PolicySdwan.PolicySdwan</source>
+                            <items>members.member</items>
+                            <display>interface</display>
+                        </members>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                    <ValidationMessage>Related member not found.</ValidationMessage>
+                </members>
+                <zones type="ModelRelationField">
+                    <Model>
+                        <zones>
+                            <source>OPNsense.PolicySdwan.PolicySdwan</source>
+                            <items>zones.zone</items>
+                            <display>name</display>
+                        </zones>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                    <ValidationMessage>Related zone not found.</ValidationMessage>
+                </zones>
+                <!-- best quality: measured SLA -->
+                <healthcheck type="ModelRelationField">
+                    <Model>
+                        <checks>
+                            <source>OPNsense.PolicySdwan.PolicySdwan</source>
+                            <items>checks.check</items>
+                            <display>name</display>
+                        </checks>
+                    </Model>
+                    <ValidationMessage>Related performance SLA not found.</ValidationMessage>
+                </healthcheck>
+                <quality type="OptionField">
+                    <Required>Y</Required>
+                    <Default>latency</Default>
+                    <OptionValues>
+                        <latency>Latency</latency>
+                        <jitter>Jitter</jitter>
+                        <loss>Packet loss</loss>
+                    </OptionValues>
+                </quality>
+                <!-- best quality: switch only when the new best is better by this percentage -->
+                <link_cost_threshold type="IntegerField">
+                    <Default>10</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>10000000</MaximumValue>
+                </link_cost_threshold>
+                <!-- lowest cost: required SLA targets, comma separated "<check uuid>:<target id>" -->
+                <sla type="TextField">
+                    <Mask>/^[0-9a-f-]{36}:[1-8](,[0-9a-f-]{36}:[1-8]){0,15}$/</Mask>
+                    <ValidationMessage>Select one or more SLA targets.</ValidationMessage>
+                </sla>
+                <comments type="DescriptionField"/>
+            </rule>
+        </rules>
+    </items>
+</model>
