@@ -1,0 +1,78 @@
+name: Upstream sync
+
+# Keeps the upstream branches and release tags of this repository identical to
+# the upstream project, every few hours, so new releases and security fixes are
+# picked up without delay. When a new upstream release tag exists that is not yet
+# merged into the boundgate branch, an issue is opened (one per tag) so the
+# release pipeline can merge, build and test it.
+
+on:
+  schedule:
+    - cron: "17 */4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: https://github.com/opnsense/core.git
+  BRANCHES: "master stable/26.7"
+  TAG_PATTERN: "26.*"
+  PRODUCT_BRANCH: boundgate
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          ref: ${{ env.PRODUCT_BRANCH }}
+
+      - name: Mirror upstream branches and tags
+        run: |
+          set -euo pipefail
+          git remote add upstream "$UPSTREAM"
+          refspecs=()
+          for b in $BRANCHES; do refspecs+=("+refs/heads/$b:refs/remotes/upstream/$b"); done
+          git fetch --no-tags upstream "${refspecs[@]}"
+          git fetch upstream "+refs/tags/${TAG_PATTERN}:refs/tags/${TAG_PATTERN}"
+          for b in $BRANCHES; do
+            git push --force origin "refs/remotes/upstream/$b:refs/heads/$b"
+          done
+          git push origin "refs/tags/${TAG_PATTERN}"
+
+      - name: Report upstream releases not merged into the product branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # release tags only (e.g. 26.7.11), not development tags (26.7.a/b/r)
+          for tag in $(git tag -l "${TAG_PATTERN}" | grep -E '^[0-9]+\.[0-9]+(\.[0-9]+)?$' | sort -V); do
+            if git merge-base --is-ancestor "$tag" "origin/${PRODUCT_BRANCH}"; then
+              continue
+            fi
+            # only releases of the series the product branch is on
+            series=$(git describe --tags --abbrev=0 --match "${TAG_PATTERN}" "origin/${PRODUCT_BRANCH}" | cut -d. -f1,2)
+            case "$tag" in "$series".*) ;; *) continue ;; esac
+            title="Upstream release ${tag} available"
+            if gh issue list --state all --search "in:title \"${title}\"" --json number --jq 'length' | grep -qx 0; then
+              gh label create upstream-release --color 0E8A16 --description "New upstream release to merge" 2>/dev/null || true
+              gh issue create --title "$title" --label upstream-release \
+                --body "Upstream published ${tag}. Merge it into \`${PRODUCT_BRANCH}\`, then build and test the release candidate. Security fixes in upstream releases should be released without delay."
+            fi
+          done
+
+      - name: Keep the schedule active
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # scheduled workflows are disabled after 60 days without repository activity
+          gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/upstream-sync.yml/enable" || true
