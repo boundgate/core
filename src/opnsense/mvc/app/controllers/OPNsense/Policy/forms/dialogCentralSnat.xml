@@ -1,0 +1,176 @@
+<form>
+    <field>
+        <id>rule.enabled</id>
+        <label>Enable</label>
+        <type>checkbox</type>
+        <help>Enable this rule.</help>
+        <grid_view>
+            <type>boolean</type>
+            <formatter>rowtoggle</formatter>
+            <sequence>5</sequence>
+            <width>60</width>
+            <align>center</align>
+        </grid_view>
+    </field>
+    <field>
+        <id>rule.sequence</id>
+        <label>Sequence</label>
+        <type>text</type>
+        <help>Rules are evaluated first match, in ascending sequence order.</help>
+        <advanced>true</advanced>
+        <grid_view>
+            <visible>false</visible>
+            <order>asc</order>
+        </grid_view>
+    </field>
+    <field>
+        <id>rule.name</id>
+        <label>Name</label>
+        <type>text</type>
+        <help>Short name to identify this rule.</help>
+        <grid_view>
+            <sequence>10</sequence>
+            <min-width>100</min-width>
+        </grid_view>
+    </field>
+    <field>
+        <type>header</type>
+        <label>Match</label>
+    </field>
+    <field>
+        <id>rule.srcintf</id>
+        <label>Incoming interface</label>
+        <type>select_multiple</type>
+        <help>Interfaces the traffic was received on. Matching relies on the tag set by the firewall policy ingress rule, so the interface must be used as incoming interface in an enabled firewall policy.</help>
+        <grid_view>
+            <label>From</label>
+            <formatter>interfaces</formatter>
+            <sequence>20</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>rule.dstintf</id>
+        <label>Outgoing interface</label>
+        <type>select_multiple</type>
+        <help>Interfaces the traffic leaves through, translation happens here.</help>
+        <grid_view>
+            <label>To</label>
+            <formatter>interfaces</formatter>
+            <sequence>30</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>rule.ipprotocol</id>
+        <label>Version</label>
+        <type>dropdown</type>
+        <help>IP version to translate.</help>
+        <advanced>true</advanced>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>rule.source</id>
+        <label>Source</label>
+        <type>text</type>
+        <style>net_selector net_selector_multi</style>
+        <help>Original source addresses, networks or aliases.</help>
+        <grid_view>
+            <formatter>alias</formatter>
+            <sequence>40</sequence>
+            <min-width>100</min-width>
+        </grid_view>
+    </field>
+    <field>
+        <id>rule.destination</id>
+        <label>Destination</label>
+        <type>text</type>
+        <style>net_selector net_selector_multi</style>
+        <help>Original destination addresses, networks or aliases.</help>
+        <grid_view>
+            <formatter>alias</formatter>
+            <sequence>50</sequence>
+            <min-width>100</min-width>
+        </grid_view>
+    </field>
+    <field>
+        <id>rule.services</id>
+        <label>Service</label>
+        <type>select_multiple</type>
+        <help>Services or service groups to match, leave empty to match all traffic.</help>
+        <grid_view>
+            <formatter>services</formatter>
+            <sequence>60</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <type>header</type>
+        <label>Translation</label>
+    </field>
+    <field>
+        <id>rule.mode</id>
+        <label>Translated address</label>
+        <type>dropdown</type>
+        <help>Outgoing interface address uses the primary address of the outgoing interface. No NAT leaves matching traffic untranslated and stops further source NAT processing.</help>
+        <grid_view>
+            <formatter>translation</formatter>
+            <sequence>70</sequence>
+            <min-width>120</min-width>
+        </grid_view>
+    </field>
+    <field>
+        <id>rule.target</id>
+        <label>Address / pool</label>
+        <type>text</type>
+        <style>net_selector</style>
+        <help>A single IP address for "IP address", a network (CIDR) or alias for "IP pool".</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>rule.poolopts</id>
+        <label>Pool type</label>
+        <type>dropdown</type>
+        <help>Round robin spreads connections over the pool, source hash keeps a client on the same translated address.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>rule.static_port</id>
+        <label>Static port</label>
+        <type>checkbox</type>
+        <help>Keep the original source port instead of picking a random one.</help>
+        <grid_view>
+            <type>boolean</type>
+            <formatter>boolean</formatter>
+            <sequence>80</sequence>
+            <width>90</width>
+            <align>center</align>
+        </grid_view>
+    </field>
+    <field>
+        <id>rule.log</id>
+        <label>Log</label>
+        <type>checkbox</type>
+        <help>Log packets that are handled by this rule.</help>
+        <grid_view>
+            <type>boolean</type>
+            <formatter>boolean</formatter>
+            <sequence>90</sequence>
+            <width>60</width>
+            <align>center</align>
+        </grid_view>
+    </field>
+    <field>
+        <id>rule.description</id>
+        <label>Description</label>
+        <type>text</type>
+        <help>Optional description.</help>
+        <grid_view>
+            <sequence>100</sequence>
+            <min-width>100</min-width>
+        </grid_view>
+    </field>
+</form>

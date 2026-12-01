@@ -1,0 +1,10 @@
+{
+  "sshlockout": {
+    "enabled": "1",
+    "name": "sshlockout",
+    "type": "external",
+    "description": "abuse lockout table (internal), expiry by System: Settings, Login lockout",
+    "expire": "",
+    "content": ""
+  }
+}

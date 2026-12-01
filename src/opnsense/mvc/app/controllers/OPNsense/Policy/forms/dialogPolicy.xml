@@ -1,0 +1,171 @@
+<form>
+    <field>
+        <id>policy.enabled</id>
+        <label>Enable</label>
+        <type>checkbox</type>
+        <help>Enable this policy.</help>
+        <grid_view>
+            <type>boolean</type>
+            <formatter>rowtoggle</formatter>
+            <sequence>5</sequence>
+            <width>60</width>
+            <align>center</align>
+        </grid_view>
+    </field>
+    <field>
+        <id>policy.sequence</id>
+        <label>ID</label>
+        <type>text</type>
+        <help>Policies are evaluated first match, in ascending order. Use "move before" in the table to reorder.</help>
+        <advanced>true</advanced>
+        <grid_view>
+            <label>ID</label>
+            <formatter>sequence</formatter>
+            <sequence>8</sequence>
+            <width>70</width>
+            <order>asc</order>
+        </grid_view>
+    </field>
+    <field>
+        <id>policy.name</id>
+        <label>Name</label>
+        <type>text</type>
+        <help>Short name to identify this policy.</help>
+        <grid_view>
+            <formatter>policyname</formatter>
+            <sequence>10</sequence>
+            <min-width>160</min-width>
+        </grid_view>
+    </field>
+    <field>
+        <id>policy.srcintf</id>
+        <label>Incoming interface</label>
+        <type>select_multiple</type>
+        <help>Interfaces the traffic enters the firewall on.</help>
+        <grid_view>
+            <label>From</label>
+            <formatter>interfaces</formatter>
+            <sequence>20</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>policy.dstintf</id>
+        <label>Outgoing interface</label>
+        <type>select_multiple</type>
+        <help>Interfaces the traffic leaves the firewall on, as decided by routing.</help>
+        <grid_view>
+            <label>To</label>
+            <formatter>interfaces</formatter>
+            <sequence>30</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>policy.source</id>
+        <label>Source</label>
+        <type>text</type>
+        <style>net_selector net_selector_multi</style>
+        <help>Source addresses, networks or aliases.</help>
+        <grid_view>
+            <formatter>alias</formatter>
+            <sequence>40</sequence>
+            <min-width>100</min-width>
+        </grid_view>
+    </field>
+    <field>
+        <id>policy.source_not</id>
+        <label>Negate source</label>
+        <type>checkbox</type>
+        <help>Match everything except the selected source (single entry only).</help>
+        <advanced>true</advanced>
+        <grid_view>
+            <ignore>true</ignore>
+        </grid_view>
+    </field>
+    <field>
+        <id>policy.destination</id>
+        <label>Destination</label>
+        <type>text</type>
+        <style>net_selector net_selector_multi</style>
+        <help>Destination addresses, networks, aliases or hostnames (e.g. github.com). Hostnames are kept in a managed host alias, so their addresses follow DNS changes.</help>
+        <grid_view>
+            <formatter>alias</formatter>
+            <sequence>50</sequence>
+            <min-width>100</min-width>
+        </grid_view>
+    </field>
+    <field>
+        <id>policy.destination_not</id>
+        <label>Negate destination</label>
+        <type>checkbox</type>
+        <help>Match everything except the selected destination (single entry only).</help>
+        <advanced>true</advanced>
+        <grid_view>
+            <ignore>true</ignore>
+        </grid_view>
+    </field>
+    <field>
+        <id>policy.services</id>
+        <label>Service</label>
+        <type>select_multiple</type>
+        <help>Services or service groups to match, leave empty to match all traffic (ALL).</help>
+        <grid_view>
+            <formatter>services</formatter>
+            <sequence>60</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>policy.action</id>
+        <label>Action</label>
+        <type>dropdown</type>
+        <help>ACCEPT passes and tracks the connection, DENY silently drops it.</help>
+        <grid_view>
+            <formatter>action</formatter>
+            <sequence>70</sequence>
+            <width>90</width>
+        </grid_view>
+    </field>
+    <field>
+        <id>policy.gateway</id>
+        <label>Gateway</label>
+        <type>dropdown</type>
+        <help>Leave empty to use the routing table, or choose a gateway or gateway group for policy based routing (ACCEPT only). Gateway rules on the regular interface rules no longer apply to traffic received on interfaces used by policies.</help>
+        <advanced>true</advanced>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>policy.schedule</id>
+        <label>Schedule</label>
+        <type>dropdown</type>
+        <help>Only apply this policy during the selected schedule (Firewall: Schedules).</help>
+        <advanced>true</advanced>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>policy.log</id>
+        <label>Log</label>
+        <type>checkbox</type>
+        <help>Log connections handled by this policy.</help>
+        <grid_view>
+            <type>boolean</type>
+            <formatter>boolean</formatter>
+            <sequence>80</sequence>
+            <width>60</width>
+            <align>center</align>
+        </grid_view>
+    </field>
+    <field>
+        <id>policy.description</id>
+        <label>Description</label>
+        <type>text</type>
+        <help>Optional description.</help>
+        <grid_view>
+            <sequence>100</sequence>
+            <min-width>100</min-width>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+</form>

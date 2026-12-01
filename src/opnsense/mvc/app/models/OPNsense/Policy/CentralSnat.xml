@@ -1,0 +1,136 @@
+<model>
+    <mount>//OPNsense/Policy/CentralSnat</mount>
+    <version>1.0.0</version>
+    <!-- own prefix, the default "M" would also glob the Service migrations (MS*) in this folder -->
+    <migration_prefix>MCS</migration_prefix>
+    <description>Central source NAT table (first match, evaluated on the outgoing interface)</description>
+    <items>
+        <rules>
+            <rule type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <sequence type="OPNsense\Firewall\FieldTypes\FilterSequenceField">
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>999999</MaximumValue>
+                    <ValidationMessage>Sequence shall be between 1 and 999999.</ValidationMessage>
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                </sequence>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[^,\r\n]{1,64}$/u</Mask>
+                    <ValidationMessage>A name is required and may contain up to 64 characters (no commas).</ValidationMessage>
+                </name>
+                <srcintf type=".\PolicyInterfaceField">
+                    <SdwanZones>Y</SdwanZones>
+                    <InterfaceZones>Y</InterfaceZones>
+                    <ZoneExclusive>Y</ZoneExclusive>
+                    <SdwanExclusive>Y</SdwanExclusive>
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                    <Filters>
+                        <if>/^(?!lo0$).*/</if>
+                    </Filters>
+                    <AllowDynamic>Y</AllowDynamic>
+                </srcintf>
+                <dstintf type=".\PolicyInterfaceField">
+                    <SdwanZones>Y</SdwanZones>
+                    <InterfaceZones>Y</InterfaceZones>
+                    <ZoneExclusive>Y</ZoneExclusive>
+                    <SdwanExclusive>Y</SdwanExclusive>
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                    <Filters>
+                        <if>/^(?!lo0$).*/</if>
+                    </Filters>
+                    <AllowDynamic>Y</AllowDynamic>
+                </dstintf>
+                <ipprotocol type="OptionField">
+                    <Required>Y</Required>
+                    <Default>inet</Default>
+                    <OptionValues>
+                        <inet>IPv4</inet>
+                        <inet6>IPv6</inet6>
+                    </OptionValues>
+                </ipprotocol>
+                <!--
+                    translate the address family (IPv4: NAT46, IPv6: NAT64): not a classification rule, it gives the
+                    source of the NAT46 / NAT64 policies on these interfaces (SnatCompiler::afEntries())
+                -->
+                <af_translate type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </af_translate>
+                <source type=".\PolicyNetworkField">
+                    <Default>any</Default>
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                </source>
+                <destination type=".\PolicyNetworkField">
+                    <Default>any</Default>
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                </destination>
+                <services type="ModelRelationField">
+                    <Model>
+                        <services>
+                            <source>OPNsense.Policy.Service</source>
+                            <items>services.service</items>
+                            <display>name</display>
+                        </services>
+                        <groups>
+                            <source>OPNsense.Policy.Service</source>
+                            <items>groups.group</items>
+                            <display>name</display>
+                        </groups>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                    <ValidationMessage>Related service not found.</ValidationMessage>
+                </services>
+                <mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>interface_address</Default>
+                    <OptionValues>
+                        <interface_address>Outgoing interface address</interface_address>
+                        <ip>IP address</ip>
+                        <pool>IP pool</pool>
+                        <ippool>Dynamic IP pool</ippool>
+                        <none>No NAT</none>
+                    </OptionValues>
+                </mode>
+                <target type="NetworkAliasField"/>
+                <!-- mode ippool: an IP pool object (Policy & Objects > IP Pools) of the translated family -->
+                <ippool type="ModelRelationField">
+                    <Model>
+                        <pools>
+                            <source>OPNsense.Policy.IpPool</source>
+                            <items>pools.pool</items>
+                            <display>name</display>
+                        </pools>
+                    </Model>
+                    <ValidationMessage>Related IP pool not found.</ValidationMessage>
+                </ippool>
+                <poolopts type="OptionField">
+                    <Required>Y</Required>
+                    <Default>round-robin</Default>
+                    <OptionValues>
+                        <round-robin>Round robin</round-robin>
+                        <source-hash>Source hash</source-hash>
+                        <bitmask>Prefix (keep host bits)</bitmask>
+                    </OptionValues>
+                </poolopts>
+                <static_port type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </static_port>
+                <log type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </log>
+                <description type="DescriptionField"/>
+            </rule>
+        </rules>
+    </items>
+</model>

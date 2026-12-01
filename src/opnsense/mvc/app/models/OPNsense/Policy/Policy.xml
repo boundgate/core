@@ -1,0 +1,265 @@
+<model>
+    <mount>//OPNsense/Policy/Policy</mount>
+    <version>1.0.2</version>
+    <!-- own prefix, the default "M" would also glob the Service migrations (MS*) in this folder -->
+    <migration_prefix>MP</migration_prefix>
+    <description>Firewall policies (first match, interface pair based)</description>
+    <items>
+        <general>
+            <enabled type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </enabled>
+            <!-- implicit deny logging per family: implicit_deny_log IPv4, implicit_deny_log6 IPv6 (MP1_0_1) -->
+            <implicit_deny_log type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </implicit_deny_log>
+            <implicit_deny_log6 type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </implicit_deny_log6>
+            <!--
+                NAT mode (see boundgate/docs-internal/nat-modes.md, NatObjects): central (Central SNAT table, virtual IPs
+                applied on their own) or policy (NAT per policy, virtual IPs as policy destination). Switching to
+                central is refused while policies use virtual IPs or IP pools (Policy::performValidation()).
+            -->
+            <nat_mode type="OptionField">
+                <Required>Y</Required>
+                <Default>central</Default>
+                <OptionValues>
+                    <central>Central SNAT</central>
+                    <policy>Policy-based NAT</policy>
+                </OptionValues>
+            </nat_mode>
+        </general>
+        <policies>
+            <policy type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <sequence type="OPNsense\Firewall\FieldTypes\FilterSequenceField">
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>999999</MaximumValue>
+                    <ValidationMessage>Sequence shall be between 1 and 999999.</ValidationMessage>
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                </sequence>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[^,\r\n]{1,64}$/u</Mask>
+                    <ValidationMessage>A name is required and may contain up to 64 characters (no commas).</ValidationMessage>
+                </name>
+                <srcintf type=".\PolicyInterfaceField">
+                    <SdwanZones>Y</SdwanZones>
+                    <VpnInterfaces>Y</VpnInterfaces>
+                    <InterfaceZones>Y</InterfaceZones>
+                    <ZoneExclusive>Y</ZoneExclusive>
+                    <SdwanExclusive>Y</SdwanExclusive>
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                    <Filters>
+                        <if>/^(?!lo0$).*/</if>
+                    </Filters>
+                    <AllowDynamic>Y</AllowDynamic>
+                    <ValidationMessage>Select at least one incoming interface.</ValidationMessage>
+                </srcintf>
+                <dstintf type=".\PolicyInterfaceField">
+                    <SdwanZones>Y</SdwanZones>
+                    <VpnInterfaces>Y</VpnInterfaces>
+                    <InterfaceZones>Y</InterfaceZones>
+                    <ZoneExclusive>Y</ZoneExclusive>
+                    <SdwanExclusive>Y</SdwanExclusive>
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                    <Filters>
+                        <if>/^(?!lo0$).*/</if>
+                    </Filters>
+                    <AllowDynamic>Y</AllowDynamic>
+                    <ValidationMessage>Select at least one outgoing interface.</ValidationMessage>
+                </dstintf>
+                <!-- IP version: both (default), IPv4 or IPv6 only -->
+                <ipprotocol type="OptionField">
+                    <Required>Y</Required>
+                    <Default>inet46</Default>
+                    <OptionValues>
+                        <inet46>IPv4 + IPv6</inet46>
+                        <inet>IPv4</inet>
+                        <inet6>IPv6</inet6>
+                    </OptionValues>
+                </ipprotocol>
+                <source type=".\PolicyNetworkField">
+                    <Default>any</Default>
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                </source>
+                <source_not type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </source_not>
+                <!-- users / user groups of the source (User &amp; Authentication): "group:<name>" / "user:<name>", comma
+                     separated; the policy then matches only identified addresses of them (identity store, pf table
+                     per policy, see PolicyUser\PolicyTables) inside the source addresses -->
+                <source_users type="TextField">
+                    <Mask>/^((group|user):[^,\r\n]{1,128})?(,(group|user):[^,\r\n]{1,128})*$/u</Mask>
+                    <ValidationMessage>Select users or user groups.</ValidationMessage>
+                </source_users>
+                <!-- networks, hosts, aliases and FQDN hostnames, validated in Policy::performValidation() -->
+                <destination type=".\PolicyIpField">
+                    <IpKind>network</IpKind>
+                    <IpSeparator>,</IpSeparator>
+                    <Default>any</Default>
+                    <Required>Y</Required>
+                    <Mask>/^[^\s]{1,4096}$/</Mask>
+                    <ValidationMessage>Enter valid networks, hosts, aliases or hostnames (one per row).</ValidationMessage>
+                </destination>
+                <destination_not type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </destination_not>
+                <!--
+                    Internet services (Internet Service Database, module PolicyIsdb): service / group names, checked
+                    by Policy::performValidation(), plain text so a missing module never breaks loading this model.
+                    Destination: replaces the destination addresses and the services (protocols and ports come from
+                    the internet service). Source: replaces the source addresses, the services still apply.
+                -->
+                <internet_service_dst type="TextField">
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9._-]{0,62}(,[A-Za-z0-9][A-Za-z0-9._-]{0,62}){0,63}$/</Mask>
+                    <ValidationMessage>Select one or more internet services.</ValidationMessage>
+                </internet_service_dst>
+                <internet_service_src type="TextField">
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9._-]{0,62}(,[A-Za-z0-9][A-Za-z0-9._-]{0,62}){0,63}$/</Mask>
+                    <ValidationMessage>Select one or more internet services.</ValidationMessage>
+                </internet_service_src>
+                <services type="ModelRelationField">
+                    <Model>
+                        <services>
+                            <source>OPNsense.Policy.Service</source>
+                            <items>services.service</items>
+                            <display>name</display>
+                        </services>
+                        <groups>
+                            <source>OPNsense.Policy.Service</source>
+                            <items>groups.group</items>
+                            <display>name</display>
+                        </groups>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                    <ValidationMessage>Related service not found.</ValidationMessage>
+                </services>
+                <action type="OptionField">
+                    <Required>Y</Required>
+                    <Default>accept</Default>
+                    <OptionValues>
+                        <accept>ACCEPT</accept>
+                        <deny>DENY</deny>
+                    </OptionValues>
+                </action>
+                <!-- former per policy gateway, not applied any more: migrated into policy routes (MP1_0_2, Network > Policy Routes), kept for that migration -->
+                <gateway type="JsonKeyValueStoreField">
+                    <ConfigdPopulateAct>interface gateways list -g</ConfigdPopulateAct>
+                    <ValidationMessage>Specify a valid gateway or gateway group.</ValidationMessage>
+                </gateway>
+                <!--
+                    Security profiles (see boundgate/docs-internal/security-profiles-integration.md): uuids of the profiles of
+                    the engine modules (PolicyIps, PolicyProxy, PolicyDns), plain text so a missing engine module never
+                    breaks loading this model; checked by \OPNsense\PolicySecurity\Profiles::validateSelection()
+                -->
+                <inspection_mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>flow</Default>
+                    <OptionValues>
+                        <flow>Flow-based</flow>
+                        <proxy>Proxy-based</proxy>
+                    </OptionValues>
+                </inspection_mode>
+                <av_profile type="TextField">
+                    <Mask>/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/</Mask>
+                    <ValidationMessage>Select a valid AntiVirus profile.</ValidationMessage>
+                </av_profile>
+                <webfilter_profile type="TextField">
+                    <Mask>/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/</Mask>
+                    <ValidationMessage>Select a valid web filter profile.</ValidationMessage>
+                </webfilter_profile>
+                <dnsfilter_profile type="TextField">
+                    <Mask>/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/</Mask>
+                    <ValidationMessage>Select a valid DNS filter profile.</ValidationMessage>
+                </dnsfilter_profile>
+                <appcontrol_profile type="TextField">
+                    <Mask>/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/</Mask>
+                    <ValidationMessage>Select a valid application control profile.</ValidationMessage>
+                </appcontrol_profile>
+                <ips_profile type="TextField">
+                    <Mask>/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/</Mask>
+                    <ValidationMessage>Select a valid IPS profile.</ValidationMessage>
+                </ips_profile>
+                <filefilter_profile type="TextField">
+                    <Mask>/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/</Mask>
+                    <ValidationMessage>Select a valid file filter profile.</ValidationMessage>
+                </filefilter_profile>
+                <!-- Geo Blocking profile (PolicyGeo): country tables in front of the policy, see PolicyCompiler::geoRules() -->
+                <geoip_profile type="TextField">
+                    <Mask>/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/</Mask>
+                    <ValidationMessage>Select a valid Geo Blocking profile.</ValidationMessage>
+                </geoip_profile>
+                <!-- flow: certificate inspection profile (PolicyIps), proxy: SSL/SSH inspection profile (PolicyProxy) -->
+                <ssl_profile type="TextField">
+                    <Mask>/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/</Mask>
+                    <ValidationMessage>Select a valid SSL/SSH inspection profile.</ValidationMessage>
+                </ssl_profile>
+                <!-- policy-based NAT mode only (ACCEPT policies), ignored in central mode -->
+                <nat type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </nat>
+                <nat_pool type="OptionField">
+                    <Required>Y</Required>
+                    <Default>interface</Default>
+                    <OptionValues>
+                        <interface>Use Outgoing Interface Address</interface>
+                        <pool>Use Dynamic IP Pool</pool>
+                    </OptionValues>
+                </nat_pool>
+                <ippools type="ModelRelationField">
+                    <Model>
+                        <pools>
+                            <source>OPNsense.Policy.IpPool</source>
+                            <items>pools.pool</items>
+                            <display>name</display>
+                        </pools>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                    <ValidationMessage>Related IP pool not found.</ValidationMessage>
+                </ippools>
+                <!--
+                    NAT46 / NAT64 (ACCEPT policies, pf af-to, see PolicyCompiler::afRules()): policy-based NAT mode the
+                    NAT | NAT46 | NAT64 choice under the NAT switch, central NAT mode the policy's own switch (the
+                    source comes from the central SNAT NAT46 / NAT64 rules); empty: plain NAT / no NAT
+                -->
+                <nat_af type="OptionField">
+                    <OptionValues>
+                        <nat46>NAT46</nat46>
+                        <nat64>NAT64</nat64>
+                    </OptionValues>
+                </nat_af>
+                <!-- always: random port, conflict: keep the port when free (pf: as always), never: static port -->
+                <port_translation type="OptionField">
+                    <Required>Y</Required>
+                    <Default>conflict</Default>
+                    <OptionValues>
+                        <always>Always</always>
+                        <conflict>When port conflicts</conflict>
+                        <never>Never</never>
+                    </OptionValues>
+                </port_translation>
+                <log type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </log>
+                <schedule type="OPNsense\Firewall\FieldTypes\ScheduleField"/>
+                <description type="DescriptionField"/>
+            </policy>
+        </policies>
+    </items>
+</model>

@@ -1,0 +1,124 @@
+<model>
+    <mount>//OPNsense/Policy/Service</mount>
+    <version>1.0.2</version>
+    <migration_prefix>MS</migration_prefix>
+    <description>Policy service objects and service groups</description>
+    <items>
+        <services>
+            <service type="ArrayField">
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9_.\-]([A-Za-z0-9_. \-]{0,30}[A-Za-z0-9_.\-])?$/</Mask>
+                    <ValidationMessage>A name may contain up to 32 letters, digits, spaces (not leading or trailing) and _ . - characters.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A service with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <category type="TextField">
+                    <Mask>/^.{0,64}$/</Mask>
+                    <ValidationMessage>The category may contain up to 64 characters.</ValidationMessage>
+                    <AllowNewlines>N</AllowNewlines>
+                </category>
+                <protocol type="OptionField">
+                    <Required>Y</Required>
+                    <Default>TCP</Default>
+                    <OptionValues>
+                        <TCP>TCP</TCP>
+                        <UDP>UDP</UDP>
+                        <tcpudp value="TCP/UDP">TCP/UDP</tcpudp>
+                        <ICMP>ICMP</ICMP>
+                        <ICMPv6>ICMPv6</ICMPv6>
+                        <IP>IP</IP>
+                    </OptionValues>
+                </protocol>
+                <dst_ports type="TextField">
+                    <Mask>/^[0-9]{1,5}(-[0-9]{1,5})?(,[0-9]{1,5}(-[0-9]{1,5})?)*$/</Mask>
+                    <ValidationMessage>Enter valid ports or ranges, one per row, e.g. 443 or 8000-8080.</ValidationMessage>
+                    <AllowSpaces>N</AllowSpaces>
+                </dst_ports>
+                <src_ports type="TextField">
+                    <Mask>/^[0-9]{1,5}(-[0-9]{1,5})?(,[0-9]{1,5}(-[0-9]{1,5})?)*$/</Mask>
+                    <ValidationMessage>Enter valid ports or ranges, one per row, e.g. 1024-65535.</ValidationMessage>
+                    <AllowSpaces>N</AllowSpaces>
+                </src_ports>
+                <icmptype type="OptionField">
+                    <BlankDesc>any</BlankDesc>
+                    <OptionValues>
+                        <echoreq>Echo Request</echoreq>
+                        <echorep>Echo Reply</echorep>
+                        <unreach>Destination Unreachable</unreach>
+                        <timex>Time Exceeded</timex>
+                        <paramprob>Parameter Problem</paramprob>
+                        <redir>Redirect</redir>
+                        <routeradv>Router Advertisement</routeradv>
+                        <routersol>Router Solicitation</routersol>
+                        <timereq>Timestamp (ICMP only)</timereq>
+                        <timerep>Timestamp Reply (ICMP only)</timerep>
+                        <toobig>Packet Too Big (ICMPv6 only)</toobig>
+                        <neighbrsol>Neighbor Solicitation (ICMPv6 only)</neighbrsol>
+                        <neighbradv>Neighbor Advertisement (ICMPv6 only)</neighbradv>
+                    </OptionValues>
+                </icmptype>
+                <ipproto type="IntegerField">
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>255</MaximumValue>
+                    <ValidationMessage>The IP protocol number must be between 1 and 255.</ValidationMessage>
+                </ipproto>
+                <!--
+                    Predefined services the engine relies on (ALL, ALL_TCP, ALL_UDP, ALL_ICMP and the dynamic ADMIN-*),
+                    set by migration MS1_0_1: not deletable, name / protocol / ports not editable (category and
+                    comments are). A flag rather than the name, so copies and user services named alike differ.
+                -->
+                <builtin type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </builtin>
+                <!--
+                    Built-in dynamic services (seeded by migrations MS1_0_1 / MS1_0_2, read only): resolved when the rules are
+                    compiled to the current port of the management service (Policy\AdminPorts), ports stay empty.
+                -->
+                <dynamic type="OptionField">
+                    <BlankDesc>static</BlankDesc>
+                    <OptionValues>
+                        <admin_https>web GUI port</admin_https>
+                        <admin_http>web GUI HTTP redirect</admin_http>
+                        <admin_ssh>SSH port</admin_ssh>
+                        <admin_snmp>SNMP query port</admin_snmp>
+                    </OptionValues>
+                </dynamic>
+                <description type="DescriptionField"/>
+            </service>
+        </services>
+        <groups>
+            <group type="ArrayField">
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9_.\-]([A-Za-z0-9_. \-]{0,30}[A-Za-z0-9_.\-])?$/</Mask>
+                    <ValidationMessage>A name may contain up to 32 letters, digits, spaces (not leading or trailing) and _ . - characters.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A service group with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <members type="ModelRelationField">
+                    <Model>
+                        <services>
+                            <source>OPNsense.Policy.Service</source>
+                            <items>services.service</items>
+                            <display>name</display>
+                        </services>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                    <Required>Y</Required>
+                    <ValidationMessage>Related service not found.</ValidationMessage>
+                </members>
+                <description type="DescriptionField"/>
+            </group>
+        </groups>
+    </items>
+</model>

@@ -1,0 +1,215 @@
+<model>
+    <mount>//OPNsense/Policy/LocalIn</mount>
+    <version>1.0.1</version>
+    <!-- own prefix, the default "M" would also glob the Service migrations (MS*) in this folder -->
+    <migration_prefix>MLI</migration_prefix>
+    <description>Local-In policies: traffic to the firewall itself, first match before the implicit services and the administrative access. They only restrict: DENY drops, ACCEPT opens nothing (it exempts the traffic from later denies); Administrative Access opens the management services.</description>
+    <items>
+        <general>
+            <!-- read by PolicyNet (administrative access is only enforced while this is set) -->
+            <enabled type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </enabled>
+            <!--
+                system: traffic no Local-In policy, administrative access or system service accepted falls through
+                        to the firewall's automatic rules and the system default deny (logged per the system
+                        logging settings);
+                strict: it is blocked at the end of the Local-In policy.
+            -->
+            <implicit_deny type="OptionField">
+                <Required>Y</Required>
+                <Default>system</Default>
+                <OptionValues>
+                    <system>After the automatic system rules (system default deny)</system>
+                    <strict>Strict (block everything else in the Local-In policy)</strict>
+                </OptionValues>
+            </implicit_deny>
+            <implicit_deny_log type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </implicit_deny_log>
+            <!--
+                Geo Blocking of the traffic to the firewall itself (module PolicyGeo, anchor ospolicy_geo, evaluated before
+                the firewall and Local-In policies, also while the Local-In policies are off): profile uuid, empty = off
+            -->
+            <geo_profile type="TextField">
+                <Mask>/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/</Mask>
+                <ValidationMessage>Select a valid Geo Blocking profile.</ValidationMessage>
+            </geo_profile>
+            <geo_interfaces type="InterfaceField">
+                <Multiple>Y</Multiple>
+                <Filters>
+                    <if>/^(?!lo0$).*/</if>
+                </Filters>
+            </geo_interfaces>
+            <!-- also the connections the firewall opens itself on these interfaces -->
+            <geo_out type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </geo_out>
+            <!--
+                Scan protection (\OPNsense\Policy\ScanProtection, scripts/policy/scanwatch.py, anchor ospolicy_scan
+                before all other policy anchors, also while the Local-In policies are off): sources whose blocked
+                connection attempts on the selected interfaces reach the threshold of distinct ports within the window
+                are blocked on these interfaces (to the firewall and through it) for the block duration. Off by default.
+            -->
+            <scan_enabled type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </scan_enabled>
+            <scan_interfaces type="InterfaceField">
+                <Multiple>Y</Multiple>
+                <Filters>
+                    <if>/^(?!lo0$).*/</if>
+                </Filters>
+            </scan_interfaces>
+            <!-- distinct TCP ports (SYN) / UDP ports, 0 = not detected -->
+            <scan_tcp_ports type="IntegerField">
+                <Default>10</Default>
+                <Required>Y</Required>
+                <MinimumValue>0</MinimumValue>
+                <MaximumValue>65535</MaximumValue>
+                <ValidationMessage>Enter a number of ports between 0 (off) and 65535.</ValidationMessage>
+            </scan_tcp_ports>
+            <scan_udp_ports type="IntegerField">
+                <Default>10</Default>
+                <Required>Y</Required>
+                <MinimumValue>0</MinimumValue>
+                <MaximumValue>65535</MaximumValue>
+                <ValidationMessage>Enter a number of ports between 0 (off) and 65535.</ValidationMessage>
+            </scan_udp_ports>
+            <!-- seconds -->
+            <scan_window type="IntegerField">
+                <Default>300</Default>
+                <Required>Y</Required>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>86400</MaximumValue>
+                <ValidationMessage>Enter a number of seconds between 1 and 86400.</ValidationMessage>
+            </scan_window>
+            <!-- minutes -->
+            <scan_duration type="IntegerField">
+                <Default>60</Default>
+                <Required>Y</Required>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>43200</MaximumValue>
+                <ValidationMessage>Enter a number of minutes between 1 and 43200.</ValidationMessage>
+            </scan_duration>
+            <scan_log type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </scan_log>
+            <!-- never blocked: address object names and literal addresses / networks -->
+            <scan_exceptions type=".\PolicyIpField">
+                <IpKind>network</IpKind>
+                <IpSeparator>,</IpSeparator>
+                <Mask>/^[A-Za-z0-9_.:\/,-]{0,4096}$/</Mask>
+                <ValidationMessage>Only address objects and addresses can be entered.</ValidationMessage>
+            </scan_exceptions>
+        </general>
+        <policies>
+            <policy type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <sequence type="OPNsense\Firewall\FieldTypes\FilterSequenceField">
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>999999</MaximumValue>
+                    <ValidationMessage>Sequence shall be between 1 and 999999.</ValidationMessage>
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                </sequence>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[^,\r\n]{1,64}$/u</Mask>
+                    <ValidationMessage>A name is required and may contain up to 64 characters (no commas).</ValidationMessage>
+                </name>
+                <interface type=".\PolicyInterfaceField">
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                    <Default>any</Default>
+                    <Filters>
+                        <if>/^(?!lo0$).*/</if>
+                    </Filters>
+                    <AllowDynamic>Y</AllowDynamic>
+                    <ValidationMessage>Select at least one interface or any.</ValidationMessage>
+                </interface>
+                <ipprotocol type="OptionField">
+                    <Required>Y</Required>
+                    <Default>inet46</Default>
+                    <OptionValues>
+                        <inet46>IPv4 + IPv6</inet46>
+                        <inet>IPv4</inet>
+                        <inet6>IPv6</inet6>
+                    </OptionValues>
+                </ipprotocol>
+                <!-- networks, hosts and aliases, validated in LocalIn::performValidation() -->
+                <source type=".\PolicyIpField">
+                    <IpKind>network</IpKind>
+                    <IpSeparator>,</IpSeparator>
+                    <Default>any</Default>
+                    <Required>Y</Required>
+                    <Mask>/^[^\s]{1,4096}$/</Mask>
+                    <ValidationMessage>Enter valid networks, hosts or aliases (one per row).</ValidationMessage>
+                </source>
+                <source_not type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </source_not>
+                <!--
+                    "(self)": this firewall (all its addresses, plus the broadcasts and multicasts it receives),
+                    otherwise firewall addresses (<if>ip, literal addresses) or networks / aliases, of which only
+                    the firewall's own addresses are matched.
+                -->
+                <destination type=".\PolicyIpField">
+                    <IpKind>network</IpKind>
+                    <IpSeparator>,</IpSeparator>
+                    <Default>(self)</Default>
+                    <Required>Y</Required>
+                    <Mask>/^[^\s]{1,4096}$/</Mask>
+                    <ValidationMessage>Enter this firewall or valid firewall addresses (one per row).</ValidationMessage>
+                </destination>
+                <destination_not type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </destination_not>
+                <services type="ModelRelationField">
+                    <Model>
+                        <services>
+                            <source>OPNsense.Policy.Service</source>
+                            <items>services.service</items>
+                            <display>name</display>
+                        </services>
+                        <groups>
+                            <source>OPNsense.Policy.Service</source>
+                            <items>groups.group</items>
+                            <display>name</display>
+                        </groups>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                    <ValidationMessage>Related service not found.</ValidationMessage>
+                </services>
+                <action type="OptionField">
+                    <Required>Y</Required>
+                    <Default>accept</Default>
+                    <OptionValues>
+                        <accept>ACCEPT</accept>
+                        <deny>DENY</deny>
+                    </OptionValues>
+                </action>
+                <log type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </log>
+                <schedule type="OPNsense\Firewall\FieldTypes\ScheduleField"/>
+                <!-- Geo Blocking profile (PolicyGeo): ACCEPT policies only, blocks their traffic from blocked countries -->
+                <geoip_profile type="TextField">
+                    <Mask>/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/</Mask>
+                    <ValidationMessage>Select a valid Geo Blocking profile.</ValidationMessage>
+                </geoip_profile>
+                <description type="DescriptionField"/>
+            </policy>
+        </policies>
+    </items>
+</model>

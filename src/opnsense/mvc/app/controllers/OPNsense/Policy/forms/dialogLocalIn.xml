@@ -1,0 +1,93 @@
+<form>
+    <field>
+        <id>policy.enabled</id>
+        <label>Enable</label>
+        <type>checkbox</type>
+        <help>Enable this Local-In policy.</help>
+    </field>
+    <field>
+        <id>policy.sequence</id>
+        <label>ID</label>
+        <type>text</type>
+        <help>Local-In policies are evaluated first match, in ascending order. Drag the policies in the list to reorder them.</help>
+        <advanced>true</advanced>
+    </field>
+    <field>
+        <id>policy.name</id>
+        <label>Name</label>
+        <type>text</type>
+        <help>Short name to identify this policy.</help>
+    </field>
+    <field>
+        <id>policy.interface</id>
+        <label>Interface</label>
+        <type>select_multiple</type>
+        <help>Interfaces the traffic to the firewall arrives on, or any.</help>
+    </field>
+    <field>
+        <id>policy.ipprotocol</id>
+        <label>IP version</label>
+        <type>dropdown</type>
+        <help>Address family matched by this policy.</help>
+    </field>
+    <field>
+        <id>policy.source</id>
+        <label>Source</label>
+        <type>text</type>
+        <help>Source addresses, networks, aliases or countries.</help>
+    </field>
+    <field>
+        <id>policy.source_not</id>
+        <label>Negate source</label>
+        <type>checkbox</type>
+        <help>Match everything except the selected source (single entry only).</help>
+    </field>
+    <field>
+        <id>policy.destination</id>
+        <label>Destination</label>
+        <type>text</type>
+        <help>This firewall (all its addresses), or specific addresses of the firewall such as the WAN address.</help>
+    </field>
+    <field>
+        <id>policy.destination_not</id>
+        <label>Negate destination</label>
+        <type>checkbox</type>
+        <help>Match every firewall address except the selected one (single entry only).</help>
+    </field>
+    <field>
+        <id>policy.services</id>
+        <label>Service</label>
+        <type>select_multiple</type>
+        <help>Services or service groups to match, leave empty to match all traffic (ALL).</help>
+    </field>
+    <field>
+        <id>policy.schedule</id>
+        <label>Schedule</label>
+        <type>dropdown</type>
+        <help>Only apply this policy during the selected schedule (Firewall: Schedules).</help>
+    </field>
+    <field>
+        <id>policy.action</id>
+        <label>Action</label>
+        <type>dropdown</type>
+        <help>ACCEPT lets the traffic reach the firewall, DENY silently drops it.</help>
+    </field>
+    <field>
+        <id>policy.geoip_profile</id>
+        <label>Geo Blocking</label>
+        <type>dropdown</type>
+        <help>A Geo Blocking profile (Security Profiles): traffic of this policy from blocked countries is dropped before the policy applies. The Never lock out list and private addresses are never blocked.</help>
+    </field>
+    <field>
+        <id>policy.log</id>
+        <label>Log</label>
+        <type>checkbox</type>
+        <help>Log connections handled by this policy.</help>
+    </field>
+    <field>
+        <id>policy.description</id>
+        <label>Comments</label>
+        <type>text</type>
+        <help>Optional description.</help>
+    </field>
+</form>

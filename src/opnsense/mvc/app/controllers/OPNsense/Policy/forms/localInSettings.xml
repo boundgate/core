@@ -1,0 +1,86 @@
+<form>
+    <field>
+        <id>localin.general.enabled</id>
+        <label>Enable Local-In policy</label>
+        <type>checkbox</type>
+        <help>Local-In policies decide traffic to the firewall itself, followed by the administrative access set per interface (Interfaces page), the automatic system services (DHCP/DHCPv6, neighbour discovery, DNS and NTP where the firewall serves them, VPN listeners) and the implicit deny. A hidden anti-lockout rule always keeps HTTPS (GUI) and SSH reachable on the LAN interface ahead of all Local-In policies; it is not listed here and can only be turned off with System: Settings: Administration "Disable anti-lockout" (do that only after an Administrative Access or Local-In policy lets you in). Changes are applied with a 60 second rollback timer.</help>
+    </field>
+    <field>
+        <id>localin.general.implicit_deny</id>
+        <label>Implicit deny</label>
+        <type>dropdown</type>
+        <help>What happens to traffic to the firewall that no Local-In policy, administrative access or system service accepted.</help>
+    </field>
+    <field>
+        <id>localin.general.implicit_deny_log</id>
+        <label>Log implicit deny</label>
+        <type>checkbox</type>
+        <help>Log traffic to the firewall blocked by the implicit deny.</help>
+    </field>
+    <field>
+        <id>localin.general.geo_profile</id>
+        <label>Geo Blocking profile</label>
+        <type>dropdown</type>
+        <help>Countries blocked (or, Allow-list, the only ones allowed) for connections to this firewall, from Security Profiles > Geo Blocking. Off by default.</help>
+    </field>
+    <field>
+        <id>localin.general.geo_interfaces</id>
+        <label>Interfaces</label>
+        <type>select_multiple</type>
+        <help>Usually the internet-facing (WAN) interfaces. Internal interfaces are not needed: their clients have private addresses, which are never blocked.</help>
+    </field>
+    <field>
+        <id>localin.general.geo_out</id>
+        <label>Also connections from this firewall</label>
+        <type>checkbox</type>
+        <help>Also blocks connections the firewall opens itself towards blocked countries on these interfaces (e.g. site-to-site VPN peers, update or DNS servers). Off by default.</help>
+    </field>
+    <field>
+        <id>localin.general.scan_enabled</id>
+        <label>Block port scanners</label>
+        <type>checkbox</type>
+        <help>Sources whose connection attempts are blocked on many different ports within a short time are blocked on the selected interfaces for the block duration: to this firewall and through it (port forwards, routed networks). Before the Geo Blocking and the Local-In policies, also while the Local-In policies are off. Private addresses, the networks of the firewall's interfaces, the Never lock out list and the exceptions are never blocked. Detection reads the logged blocks: keep logging of the default deny (or of the Local-In implicit deny) on. Off by default.</help>
+    </field>
+    <field>
+        <id>localin.general.scan_interfaces</id>
+        <label>Interfaces</label>
+        <type>select_multiple</type>
+        <help>Usually the internet-facing (WAN) interfaces.</help>
+    </field>
+    <field>
+        <id>localin.general.scan_tcp_ports</id>
+        <label>TCP port scan: ports</label>
+        <type>text</type>
+        <help>Blocked TCP connection attempts (SYN) to this many different ports within the detection window block the source. 0 turns TCP detection off. Default 10.</help>
+    </field>
+    <field>
+        <id>localin.general.scan_udp_ports</id>
+        <label>UDP scan: ports</label>
+        <type>text</type>
+        <help>Blocked UDP datagrams to this many different ports within the detection window block the source. Traceroute probes (ports 33434-33534) and late answers from DNS, NTP, QUIC and STUN servers are not counted. 0 turns UDP detection off. Default 10.</help>
+    </field>
+    <field>
+        <id>localin.general.scan_window</id>
+        <label>Detection window (seconds)</label>
+        <type>text</type>
+        <help>The ports are counted over this many seconds. Default 300: slow scanners that try one port every few seconds are caught as well.</help>
+    </field>
+    <field>
+        <id>localin.general.scan_duration</id>
+        <label>Block duration (minutes)</label>
+        <type>text</type>
+        <help>How long a detected source stays blocked (default 60). Blocked sources are listed below and can be unblocked at once.</help>
+    </field>
+    <field>
+        <id>localin.general.scan_log</id>
+        <label>Log blocked traffic of blocked sources</label>
+        <type>checkbox</type>
+        <help>Also log every packet dropped because its source is blocked (Log &amp; Report, Local Traffic). The block itself is always recorded as a security event (Port scan). Off by default.</help>
+    </field>
+    <field>
+        <id>localin.general.scan_exceptions</id>
+        <label>Exceptions</label>
+        <type>select_multiple</type>
+        <help>Address objects, groups and addresses that are never blocked, in addition to the Never lock out list (System > Settings, Login lockout).</help>
+    </field>
+</form>

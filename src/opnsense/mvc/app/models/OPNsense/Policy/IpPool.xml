@@ -1,0 +1,128 @@
+<model>
+    <mount>//OPNsense/Policy/IpPool</mount>
+    <version>1.0.0</version>
+    <!-- own prefix, the default "M" would also glob the Service migrations (MS*) in this folder -->
+    <migration_prefix>MIP</migration_prefix>
+    <description>IP pools: source NAT address pools of firewall policies (policy-based NAT mode)</description>
+    <items>
+        <pools>
+            <pool type="ArrayField">
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9_-]{1,63}$/</Mask>
+                    <ValidationMessage>A name of up to 63 letters, digits, "_" or "-" is required.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>An IP pool with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <!-- reference firewall pool types, see boundgate/docs-internal/nat-modes.md for the pf mapping -->
+                <type type="OptionField">
+                    <Required>Y</Required>
+                    <Default>overload</Default>
+                    <OptionValues>
+                        <overload>Overload</overload>
+                        <one-to-one>One-to-One</one-to-one>
+                        <fixed-port-range>Fixed Port Range</fixed-port-range>
+                        <port-block-allocation>Port Block Allocation</port-block-allocation>
+                        <!-- IPv6 only, shown as "One-to-One (1:1)": address / range / network mapped by position (NatObjects::nptBlocks()) -->
+                        <nptv6>One-to-One (1:1)</nptv6>
+                    </OptionValues>
+                </type>
+                <!--
+                    external range, both ends of one address family (IPv4: IP Pool, IPv6: IPv6 IP Pool); required for
+                    every type but NPTv6 (IpPool::performValidation())
+                -->
+                <startip type=".\PolicyIpField">
+                    <IpKind>host</IpKind>
+                    <Mask>/^[0-9a-fA-F:.]{2,45}$/</Mask>
+                    <ValidationMessage>Enter an IP address.</ValidationMessage>
+                </startip>
+                <endip type=".\PolicyIpField">
+                    <IpKind>host</IpKind>
+                    <Mask>/^[0-9a-fA-F:.]{2,45}$/</Mask>
+                    <ValidationMessage>Enter an IP address.</ValidationMessage>
+                </endip>
+                <!--
+                    IPv6 one-to-one (type nptv6, shown as "One-to-One (1:1)"): internal and external address, range
+                    "a-b" or network of equal size, mapped by position (NatObjects::nptBlocks())
+                -->
+                <internal_prefix type=".\PolicyIpField">
+                    <IpKind>network</IpKind>
+                    <Mask>/^[0-9a-fA-F:]{2,39}(-[0-9a-fA-F:]{2,39}|\/[0-9]{1,3})?$/</Mask>
+                    <ValidationMessage>Enter an IPv6 address, range (first-last) or network.</ValidationMessage>
+                </internal_prefix>
+                <external_prefix type=".\PolicyIpField">
+                    <IpKind>network</IpKind>
+                    <Mask>/^[0-9a-fA-F:]{2,39}(-[0-9a-fA-F:]{2,39}|\/[0-9]{1,3})?$/</Mask>
+                    <ValidationMessage>Enter an IPv6 address, range (first-last) or network.</ValidationMessage>
+                </external_prefix>
+                <!--
+                    associated interface (reference: associated-interface): the pool translates only towards this
+                    outgoing interface, e.g. one pool per SD-WAN member; empty for every interface
+                -->
+                <interface type="InterfaceField">
+                    <Filters>
+                        <if>/^(?!lo0$).*/</if>
+                    </Filters>
+                    <AllowDynamic>Y</AllowDynamic>
+                </interface>
+                <!-- IPv4 pool: source of NAT64 policies (IPv6 clients translated to these IPv4 addresses) -->
+                <nat64 type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>0</Default>
+                </nat64>
+                <!-- IPv6 pool: source of NAT46 policies (a /96 range embeds the IPv4 client address) -->
+                <nat46 type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>0</Default>
+                </nat46>
+                <!-- fixed port range: the internal addresses mapped to the external range -->
+                <source_startip type=".\PolicyIpField">
+                    <IpKind>host</IpKind>
+                    <Mask>/^[0-9a-fA-F:.]{2,45}$/</Mask>
+                    <ValidationMessage>Enter an IP address.</ValidationMessage>
+                </source_startip>
+                <source_endip type=".\PolicyIpField">
+                    <IpKind>host</IpKind>
+                    <Mask>/^[0-9a-fA-F:.]{2,45}$/</Mask>
+                    <ValidationMessage>Enter an IP address.</ValidationMessage>
+                </source_endip>
+                <startport type="IntegerField">
+                    <Required>Y</Required>
+                    <Default>5117</Default>
+                    <MinimumValue>1024</MinimumValue>
+                    <MaximumValue>65535</MaximumValue>
+                    <ValidationMessage>The port must be between 1024 and 65535.</ValidationMessage>
+                </startport>
+                <endport type="IntegerField">
+                    <Required>Y</Required>
+                    <Default>65533</Default>
+                    <MinimumValue>1024</MinimumValue>
+                    <MaximumValue>65535</MaximumValue>
+                    <ValidationMessage>The port must be between 1024 and 65535.</ValidationMessage>
+                </endport>
+                <block_size type="IntegerField">
+                    <Required>Y</Required>
+                    <Default>128</Default>
+                    <MinimumValue>64</MinimumValue>
+                    <MaximumValue>4096</MaximumValue>
+                </block_size>
+                <blocks_per_user type="IntegerField">
+                    <Required>Y</Required>
+                    <Default>8</Default>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>128</MaximumValue>
+                </blocks_per_user>
+                <!-- answer ARP for the external addresses on their connected interface (IPv4, see NatObjects) -->
+                <arp_reply type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                </arp_reply>
+                <comments type="DescriptionField"/>
+            </pool>
+        </pools>
+    </items>
+</model>

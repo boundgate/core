@@ -1,0 +1,30 @@
+<form>
+    <field>
+        <id>group.name</id>
+        <label>Name</label>
+        <type>text</type>
+        <help>Unique name of this service group, it may not be used by a service as well.</help>
+        <grid_view>
+            <sequence>10</sequence>
+            <order>asc</order>
+        </grid_view>
+    </field>
+    <field>
+        <id>group.members</id>
+        <label>Members</label>
+        <type>select_multiple</type>
+        <help>Services contained in this group.</help>
+        <grid_view>
+            <sequence>20</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>group.description</id>
+        <label>Description</label>
+        <type>text</type>
+        <help>You may enter a description here for your reference.</help>
+        <grid_view>
+            <sequence>30</sequence>
+        </grid_view>
+    </field>
+</form>

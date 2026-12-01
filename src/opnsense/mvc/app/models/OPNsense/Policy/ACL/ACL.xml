@@ -1,0 +1,57 @@
+<acl>
+    <page-policy-policy>
+        <name>Policy &amp; Objects: Firewall Policy</name>
+        <patterns>
+            <pattern>ui/policy/policy/*</pattern>
+            <pattern>api/policy/policy/*</pattern>
+            <pattern>api/policy/policy_users/*</pattern>
+            <pattern>ui/policy/policy_edit*</pattern>
+        </patterns>
+    </page-policy-policy>
+    <page-policy-local-in>
+        <name>Policy &amp; Objects: Local-In Policy</name>
+        <patterns>
+            <pattern>ui/policy/local_in/*</pattern>
+            <pattern>api/policy/local_in/*</pattern>
+            <pattern>ui/policy/local_in_edit*</pattern>
+        </patterns>
+    </page-policy-local-in>
+    <page-policy-service>
+        <name>Policy &amp; Objects: Services</name>
+        <patterns>
+            <pattern>ui/policy/service/*</pattern>
+            <pattern>api/policy/service/*</pattern>
+        </patterns>
+    </page-policy-service>
+    <page-policy-central-snat>
+        <name>Policy &amp; Objects: Central SNAT</name>
+        <patterns>
+            <pattern>ui/policy/central_snat/*</pattern>
+            <pattern>api/policy/central_snat/*</pattern>
+        </patterns>
+    </page-policy-central-snat>
+    <page-policy-vip>
+        <name>Policy &amp; Objects: DNAT &amp; Virtual IPs</name>
+        <patterns>
+            <pattern>ui/policy/vip</pattern>
+            <pattern>ui/policy/vip/*</pattern>
+            <pattern>api/policy/vip/*</pattern>
+        </patterns>
+    </page-policy-vip>
+    <page-policy-system-settings>
+        <name>System: Settings (host name, time, administration, view, NAT mode)</name>
+        <patterns>
+            <pattern>ui/policy/system_settings</pattern>
+            <pattern>ui/policy/system_settings/*</pattern>
+            <pattern>api/policy/system_settings/*</pattern>
+            <pattern>api/policy/nat/*</pattern>
+        </patterns>
+    </page-policy-system-settings>
+    <page-policy-traffic>
+        <name>Policy &amp; Objects: Forward Traffic</name>
+        <patterns>
+            <pattern>ui/policy/traffic/*</pattern>
+            <pattern>api/policy/traffic/*</pattern>
+        </patterns>
+    </page-policy-traffic>
+</acl>

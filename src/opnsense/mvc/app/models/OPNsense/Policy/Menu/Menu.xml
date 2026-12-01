@@ -1,0 +1,32 @@
+<menu>
+    <PolicyObjects order="25" VisibleName="Policy &amp; Objects" cssClass="fa fa-shield">
+        <FirewallPolicy order="10" VisibleName="Firewall Policy" url="/ui/policy/policy" cssClass="fa fa-list-ol fa-fw">
+            <Edit url="/ui/policy/policy#*" visibility="hidden"/>
+            <PolicyEdit VisibleName="Edit" url="/ui/policy/policy_edit*" visibility="hidden"/>
+        </FirewallPolicy>
+        <LocalIn order="15" VisibleName="Local-In Policy" url="/ui/policy/local_in" cssClass="fa fa-sign-in fa-fw">
+            <Edit url="/ui/policy/local_in#*" visibility="hidden"/>
+            <LocalInEdit VisibleName="Edit" url="/ui/policy/local_in_edit*" visibility="hidden"/>
+        </LocalIn>
+        <Addresses order="20" VisibleName="Addresses" url="/ui/policy/address" cssClass="fa fa-list-alt fa-fw"/>
+        <Services order="30" VisibleName="Services" url="/ui/policy/service" cssClass="fa fa-plug fa-fw">
+            <Edit url="/ui/policy/service#*" visibility="hidden"/>
+        </Services>
+        <CentralSnat order="12" VisibleName="Central SNAT" url="/ui/policy/central_snat" cssClass="fa fa-exchange fa-fw">
+            <Edit url="/ui/policy/central_snat#*" visibility="hidden"/>
+        </CentralSnat>
+        <!-- named per NAT mode by Menu.php: "DNAT & Virtual IPs" (central) / "Virtual IPs" (policy-based) -->
+        <VirtualIPs order="42" VisibleName="DNAT &amp; Virtual IPs" url="/ui/policy/vip" cssClass="fa fa-random fa-fw">
+            <Edit url="/ui/policy/vip#*" visibility="hidden"/>
+        </VirtualIPs>
+    </PolicyObjects>
+    <System>
+        <!--
+            System > Settings (reference layout, NAT mode included), after Firmware & Updates like the reference
+            (the stock "Settings" group moves to To Sort, see PolicyUi/Menu/Menu.php)
+        -->
+        <SettingsPage order="20" VisibleName="Settings" url="/ui/policy/system_settings" cssClass="fa fa-cogs fa-fw">
+            <Hash url="/ui/policy/system_settings#*" visibility="hidden"/>
+        </SettingsPage>
+    </System>
+</menu>

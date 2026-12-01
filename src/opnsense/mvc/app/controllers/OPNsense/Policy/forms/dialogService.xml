@@ -1,0 +1,84 @@
+<form>
+    <field>
+        <id>service.name</id>
+        <label>Name</label>
+        <type>text</type>
+        <help>Unique name of this service, up to 32 letters, digits, spaces and _ . - characters.</help>
+        <grid_view>
+            <sequence>10</sequence>
+            <order>asc</order>
+        </grid_view>
+    </field>
+    <field>
+        <id>service.category</id>
+        <label>Category</label>
+        <type>text</type>
+        <help>Optional category used to group services in the overview, e.g. Web Access or Email.</help>
+        <grid_view>
+            <sequence>20</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>service.protocol</id>
+        <label>Protocol</label>
+        <type>dropdown</type>
+        <help>Protocol matched by this service. IP without a protocol number matches any protocol.</help>
+        <grid_view>
+            <sequence>30</sequence>
+            <formatter>protocol</formatter>
+        </grid_view>
+    </field>
+    <field>
+        <id>service.dst_ports</id>
+        <label>Destination ports</label>
+        <type>text</type>
+        <hint>any</hint>
+        <help>Destination ports or ranges, one per row, e.g. 443 or 8000-8080. Leave empty to match any port (TCP and UDP only).</help>
+        <grid_view>
+            <sequence>40</sequence>
+            <formatter>ports</formatter>
+        </grid_view>
+    </field>
+    <field>
+        <id>service.src_ports</id>
+        <label>Source ports</label>
+        <type>text</type>
+        <hint>any</hint>
+        <advanced>true</advanced>
+        <help>Source ports or ranges, one per row. Usually left empty to match any port.</help>
+        <grid_view>
+            <sequence>50</sequence>
+            <formatter>ports</formatter>
+        </grid_view>
+    </field>
+    <field>
+        <id>service.icmptype</id>
+        <label>ICMP type</label>
+        <type>dropdown</type>
+        <help>Only match this ICMP type (ICMP and ICMPv6 only).</help>
+        <grid_view>
+            <sequence>60</sequence>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>service.ipproto</id>
+        <label>IP protocol number</label>
+        <type>text</type>
+        <hint>any</hint>
+        <help>IANA protocol number to match, e.g. 47 for GRE or 50 for ESP (IP only). Leave empty to match any protocol.</help>
+        <grid_view>
+            <sequence>70</sequence>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>service.description</id>
+        <label>Description</label>
+        <type>text</type>
+        <help>You may enter a description here for your reference.</help>
+        <grid_view>
+            <sequence>80</sequence>
+        </grid_view>
+    </field>
+</form>

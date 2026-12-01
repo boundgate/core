@@ -1,0 +1,10 @@
+{
+  "pol_scan_block": {
+    "enabled": "1",
+    "name": "pol_scan_block",
+    "type": "external",
+    "description": "scan protection: blocked scanners (internal), expiry by Local-In settings, Scan protection",
+    "expire": "",
+    "content": ""
+  }
+}

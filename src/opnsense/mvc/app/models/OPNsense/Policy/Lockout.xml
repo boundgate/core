@@ -1,0 +1,40 @@
+<model>
+    <mount>//OPNsense/Policy/Lockout</mount>
+    <version>1.0.0</version>
+    <!-- own prefix, the default "M" would also glob the other migrations (MP*, MS*, MLI*) in this folder -->
+    <migration_prefix>MLO</migration_prefix>
+    <description>Login lockout: failed SSH / web GUI logins that lock a source address out (pf table sshlockout), and addresses that are never locked out</description>
+    <items>
+        <!-- failed logins within the window that lock the address out (stock: the 6th within an hour) -->
+        <attempts type="IntegerField">
+            <Default>6</Default>
+            <Required>Y</Required>
+            <MinimumValue>1</MinimumValue>
+            <MaximumValue>100</MaximumValue>
+            <ValidationMessage>Enter a number between 1 and 100.</ValidationMessage>
+        </attempts>
+        <!-- minutes the failed logins are counted for -->
+        <window type="IntegerField">
+            <Default>60</Default>
+            <Required>Y</Required>
+            <MinimumValue>1</MinimumValue>
+            <MaximumValue>1440</MaximumValue>
+            <ValidationMessage>Enter a number of minutes between 1 and 1440.</ValidationMessage>
+        </window>
+        <!-- minutes an address stays locked out, 0 = until unlocked (stock: about an hour) -->
+        <duration type="IntegerField">
+            <Default>60</Default>
+            <Required>Y</Required>
+            <MinimumValue>0</MinimumValue>
+            <MaximumValue>43200</MaximumValue>
+            <ValidationMessage>Enter a number of minutes between 0 and 43200.</ValidationMessage>
+        </duration>
+        <!-- never locked out: address object names and literal addresses / networks, comma separated -->
+        <whitelist type=".\PolicyIpField">
+            <IpKind>network</IpKind>
+            <IpSeparator>,</IpSeparator>
+            <Mask>/^[A-Za-z0-9_.:\/,-]{0,4096}$/</Mask>
+            <ValidationMessage>Only address objects and addresses can be entered.</ValidationMessage>
+        </whitelist>
+    </items>
+</model>

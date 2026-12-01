@@ -1,0 +1,58 @@
+<model>
+    <mount>//OPNsense/Policy/AddressMeta</mount>
+    <version>1.0.1</version>
+    <migration_prefix>MAM</migration_prefix>
+    <description>Display names, colours and interface bindings of address objects (firewall aliases)</description>
+    <items>
+        <addresses>
+            <address type="ArrayField">
+                <!-- uuid of the firewall alias -->
+                <alias type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/</Mask>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>This address already has a display name.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </alias>
+                <!-- display name: letters, digits, spaces (not leading or trailing) and _ . -, up to 79 -->
+                <display_name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[\p{L}\p{N}_.\-]([\p{L}\p{N}_. \-]{0,77}[\p{L}\p{N}_.\-])?$/u</Mask>
+                    <ValidationMessage>A name may contain up to 79 letters, digits, spaces (not leading or trailing) and _ . - characters.</ValidationMessage>
+                </display_name>
+                <color type="OptionField">
+                    <BlankDesc>none</BlankDesc>
+                    <ValidationMessage>Select a colour of the palette.</ValidationMessage>
+                    <OptionValues>
+                        <red>Red</red>
+                        <orange>Orange</orange>
+                        <yellow>Yellow</yellow>
+                        <lime>Lime</lime>
+                        <green>Green</green>
+                        <teal>Teal</teal>
+                        <cyan>Cyan</cyan>
+                        <blue>Blue</blue>
+                        <indigo>Indigo</indigo>
+                        <purple>Purple</purple>
+                        <pink>Pink</pink>
+                        <brown>Brown</brown>
+                        <grey>Grey</grey>
+                    </OptionValues>
+                </color>
+                <!-- interface key (lan, opt1, ...), empty = any; only offered for policies on this interface -->
+                <interface type="TextField">
+                    <Mask>/^[a-z0-9_]{1,32}$/</Mask>
+                    <ValidationMessage>Select an interface.</ValidationMessage>
+                </interface>
+                <!-- predefined object (seeded by Migrations/MAM1_0_1): not deletable, definition locked -->
+                <predefined type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </predefined>
+            </address>
+        </addresses>
+    </items>
+</model>
