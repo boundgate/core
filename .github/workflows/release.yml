@@ -10,8 +10,8 @@ name: Release
 # 2. ci       the full CI pipeline (static checks, package build, integration tests) on that commit with
 #             the release version
 # 3. release  signed tag vYYYY.MM.DDHHMM, GitHub Release with the packages, SHA256SUMS and the release notes,
-#             then the package repository: the packages are attached to a release in boundgate/pkg and its
-#             "publish" workflow is triggered (channel latest)
+#             then waits until boundgate/pkg (which pulls new releases every 15 minutes, no token needed)
+#             lists the version in the signed catalogue of the channel (latest; testing for pre-releases)
 # 4. report   a failed run opens (or comments on) the issue "Release pipeline failed"; a successful run
 #             closes it and the "Upstream release X available" issues it included
 #
@@ -24,6 +24,11 @@ on:
   issues:
     types: [opened]
   workflow_dispatch:
+    inputs:
+      prerelease:
+        description: "Publish as a pre-release (testing channel) instead of a release (latest)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -102,6 +107,7 @@ jobs:
       SHA: ${{ needs.prepare.outputs.sha }}
       UPSTREAM_VERSION: ${{ needs.prepare.outputs.upstream }}
       PREVIOUS: ${{ needs.prepare.outputs.previous }}
+      PRERELEASE: ${{ inputs.prerelease || false }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -139,32 +145,33 @@ jobs:
           git tag -s "$tag" -m "Boundgate ${VERSION}" "$SHA"
           git tag -v "$tag"
           git push origin "refs/tags/$tag"
-          gh release create "$tag" --verify-tag --latest --title "Boundgate ${VERSION}" \
+          kind=--latest; [ "$PRERELEASE" = true ] && kind=--prerelease
+          gh release create "$tag" --verify-tag $kind --title "Boundgate ${VERSION}" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             "$RUNNER_TEMP"/packages/*.pkg "$RUNNER_TEMP/packages/SHA256SUMS"
 
-      - name: Package repository
-        env:
-          PKG_DISPATCH_TOKEN: ${{ secrets.PKG_DISPATCH_TOKEN }}
+      - name: Published in the package repository
+        # boundgate/pkg pulls new releases every 15 minutes (no token here); wait until the signed catalogue
+        # of the channel lists this version, so the run reports the release end to end
         run: |
           set -eu
-          if [ -z "$PKG_DISPATCH_TOKEN" ]; then
-            echo "::error::secret PKG_DISPATCH_TOKEN is not set: the release is on GitHub but not in the package repository"
-            exit 1
-          fi
-          tag="v${VERSION}"
-          export GH_TOKEN="$PKG_DISPATCH_TOKEN"
-          if ! gh release view "$tag" -R "$PKG_REPOSITORY" > /dev/null 2>&1; then
-            gh release create "$tag" -R "$PKG_REPOSITORY" --title "Boundgate ${VERSION}" \
-              --notes "Packages of Boundgate ${VERSION} (platform ${SERIES}), built and tested by https://github.com/${GITHUB_REPOSITORY}/releases/tag/${tag}" \
-              "$RUNNER_TEMP"/packages/*.pkg "$RUNNER_TEMP/packages/SHA256SUMS"
-          fi
-          gh api "repos/$PKG_REPOSITORY/dispatches" --method POST --input - <<JSON
-          {"event_type": "publish", "client_payload": {"release": "$tag", "abi": "$ABI", "series": "$SERIES", "channel": "$CHANNEL"}}
-          JSON
-          echo "publish of $tag requested in $PKG_REPOSITORY (channel $ABI/$SERIES/$CHANNEL)" | tee -a "$GITHUB_STEP_SUMMARY"
+          ch=latest; [ "$PRERELEASE" = true ] && ch=testing
+          url="https://pkg.boundgate.org/$ABI/$SERIES/$ch/packagesite.pkg"
+          for i in $(seq 1 30); do
+            dir=$(mktemp -d)
+            if curl -sSf -o "$dir/p.pkg" "$url" 2>/dev/null && tar -xf "$dir/p.pkg" -C "$dir" packagesite.yaml 2>/dev/null \
+               && jq -e --arg v "$VERSION" 'select(.name == "boundgate" and .version == $v)' "$dir/packagesite.yaml" > /dev/null; then
+              echo "boundgate $VERSION is in $ABI/$SERIES/$ch" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            rm -rf "$dir"
+            sleep 60
+          done
+          echo "::error::boundgate $VERSION did not appear in $url within 30 minutes (see the publish workflow of $PKG_REPOSITORY)"
+          exit 1
 
       - name: Close the issues this release resolves
+        if: inputs.prerelease != true
         run: sh boundgate/ci/release/close-issues.sh
 
   report:
