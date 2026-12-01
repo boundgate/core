@@ -21,7 +21,7 @@ body:
     attributes:
       label: Version
       description: As shown in Help > About or on the console banner.
-      placeholder: Boundgate 2026.12.01001, based on OPNsense 26.7.10
+      placeholder: Boundgate 2026.12.011530, based on OPNsense 26.7.10
     validations:
       required: true
   - type: dropdown

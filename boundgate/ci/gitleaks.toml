@@ -1,0 +1,15 @@
+# Secret scan configuration (gitleaks): the default rules plus the false positives of this tree.
+# Every entry needs a reason; keep the list short.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "placeholders and variable names, not secrets"
+regexTarget = "line"
+regexes = [
+  # documentation of the API key dialog: curl example with placeholder credentials
+  '''curl -k -u 'KEY:SECRET' ''',
+  # captive portal login: timeout constant of the authentication helper call
+  '''timeout=AUTH_TIMEOUT, preexec_fn=as_root''',
+]

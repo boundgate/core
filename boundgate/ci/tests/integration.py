@@ -1,0 +1,357 @@
+#!/usr/bin/env python3
+"""Integration checks of an installed Boundgate firewall (the CI test VM, see ../vm/vm.sh).
+
+usage: integration.py [--expect-version VERSION] [--only CHECK[,CHECK...]] [--report FILE]
+
+Checks (in this order):
+  product     installed product, version, package database consistency
+  install     package install steps: takeover report, migrations re-run cleanly
+  configd     configd knows the product's actions; read-only status actions answer
+  filter      filter reload, generated rules accepted by pfctl -nf, policy anchors loaded
+  api         API smoke tests of the product's modules (policies, zones, SD-WAN, IPsec, WireGuard,
+              OpenVPN, Wi-Fi, users)
+  match       policy match: which policy a packet would hit
+  gui         login to the web GUI over HTTPS, every menu page returns 200 without PHP errors
+  unit        the PHP unit tests of boundgate/tests (they need the firewall's framework)
+  phplog      no PHP errors were logged during the run
+
+Credentials and URL come from the environment (vm.sh creds). Exit code: number of failed checks.
+"""
+import argparse
+import html.parser
+import http.cookiejar
+import json
+import os
+import re
+import ssl
+import subprocess
+import sys
+import time
+import urllib.parse
+import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bgapi  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+VM = os.path.join(HERE, "..", "vm", "vm.sh")
+PHP_ERROR_MARKERS = re.compile(r"(Fatal error|Parse error|Uncaught (Error|Exception)|Stack trace:|<b>Warning</b>:|"
+                               r"<b>Notice</b>:|<b>Deprecated</b>:|Volt\\Exception|Phalcon\\\\Mvc\\\\View\\\\Exception)")
+RESULTS = []
+
+
+class CheckFailed(Exception):
+    pass
+
+
+def ssh(cmd, check=True, timeout=600):
+    proc = subprocess.run(["sh", VM, "ssh", cmd], capture_output=True, text=True, timeout=timeout)
+    if check and proc.returncode != 0:
+        raise CheckFailed("command failed on the firewall (exit %d): %s\n%s%s" % (
+            proc.returncode, cmd, proc.stdout[-2000:], proc.stderr[-2000:]))
+    return proc.stdout
+
+
+def expect(cond, message):
+    if not cond:
+        raise CheckFailed(message)
+
+
+# --------------------------------------------------------------------------------------------- checks
+def check_product(args):
+    name = ssh("opnsense-version -n").strip()
+    expect(name == "boundgate", "installed product is %r, expected 'boundgate'" % name)
+    version = ssh("opnsense-version -v").strip()
+    if args.expect_version:
+        expect(version == args.expect_version, "installed version %s, expected %s" % (version, args.expect_version))
+    info = ssh("pkg query '%n %v %R' boundgate").strip()
+    expect(info.startswith("boundgate "), "pkg does not list the boundgate package: %r" % info)
+    upstream = ssh("pkg info -e opnsense && echo present || echo absent").strip()
+    expect(upstream.endswith("absent"), "the upstream core package is still installed next to boundgate")
+    missing = ssh("pkg check -d -n 2>&1 || true")
+    expect("has a missing dependency" not in missing, "missing package dependencies:\n" + missing[-2000:])
+    ver = bgapi.get("/api/core/firmware/info")
+    product = ver.get("product", {}) if isinstance(ver, dict) else {}
+    return "boundgate %s (pkg: %s), firmware API product %s" % (
+        version, info, product.get("product_name", "?") if isinstance(product, dict) else "?")
+
+
+def check_install(args):
+    log = ssh("cat /var/db/ospolicy/takeover-install.log 2>/dev/null || echo NO-LOG")
+    expect("NO-LOG" not in log, "the package install steps did not run (no takeover log)")
+    expect("rolled back" not in log.lower(), "takeover was rolled back:\n" + log[-2000:])
+    report = ssh("cat /var/db/ospolicy/takeover-report.json 2>/dev/null || echo '{}'")
+    try:
+        data = json.loads(report)
+    except ValueError:
+        raise CheckFailed("takeover report is not JSON: %s" % report[:400])
+    failures = [str(x) for x in (data.get("failures") or data.get("errors") or [])] if isinstance(data, dict) else []
+    expect(not failures, "takeover reported failures: %s" % "; ".join(failures)[:2000])
+    out = ssh("/usr/local/opnsense/mvc/script/run_migrations.php 2>&1; echo EXIT=$?")
+    expect("EXIT=0" in out, "model migrations failed on re-run:\n" + out[-2000:])
+    expect(not re.search(r"(?i)(error|exception|failed)", out.replace("EXIT=0", "")),
+           "model migrations reported errors on re-run:\n" + out[-2000:])
+    return "takeover: %s; migrations re-run clean" % (log.strip().splitlines() or ["?"])[-1][:200]
+
+
+def check_configd(args):
+    actions = ssh("configctl configd actions json")
+    try:
+        names = set(json.loads(actions).keys())
+    except ValueError:
+        raise CheckFailed("configd action list is not JSON: %s" % actions[:400])
+    wanted = ["policy_appcontrol status", "policy_assets status", "policy_cert status", "policy_dashboard status",
+              "policy_ips status", "policy_isdb status", "policy_lb status", "policy_ovpn status",
+              "policy_route status", "policy_sdwan status", "policy_vpn status", "policy_wireguard status",
+              "policylog status", "policywifi status"]
+    missing = [a for a in wanted if a not in names]
+    expect(not missing, "configd does not know: " + ", ".join(missing))
+    bad = []
+    for action in wanted:
+        out = ssh("timeout 120 configctl %s 2>&1; echo EXIT=$?" % action, check=False)
+        if "EXIT=0" not in out or re.search(r"Action not allowed|Execute error|Traceback", out):
+            bad.append("%s: %s" % (action, out.strip()[-300:]))
+    expect(not bad, "configd actions failed:\n" + "\n".join(bad))
+    return "%d actions known, %d status actions answered" % (len(names), len(wanted))
+
+
+def check_filter(args):
+    out = ssh("configctl filter reload")
+    expect("OK" in out, "filter reload did not report OK: %s" % out[-500:])
+    out = ssh("pfctl -nf /tmp/rules.debug 2>&1; echo EXIT=$?")
+    expect("EXIT=0" in out, "pfctl rejects the generated ruleset:\n" + out[-3000:])
+    anchors = ssh("pfctl -sA 2>/dev/null")
+    expect("ospolicy" in anchors, "no policy anchors loaded:\n" + anchors[-1000:])
+    rules = ssh("for A in $(pfctl -sA | grep ospolicy); do pfctl -a \"$A\" -sr 2>/dev/null; done | wc -l").strip()
+    expect(int(rules or 0) > 0, "the policy anchors hold no rules")
+    return "ruleset accepted, %d rules in the policy anchors" % int(rules)
+
+
+API_SMOKE = [
+    # (area, method, path, expected top-level key)
+    ("policies", "GET", "/api/policy/policy/search_policy", "rows"),
+    ("policies", "GET", "/api/policy/policy/apply_status", None),
+    ("central SNAT", "POST", "/api/policy/central_snat/search_rule", "rows"),
+    ("zones", "POST", "/api/policy_net/zones/search_zone", "rows"),
+    ("interfaces", "POST", "/api/policy_net/interfaces/search_item", "rows"),
+    ("SD-WAN", "POST", "/api/policy_sdwan/members/search_member", "rows"),
+    ("SD-WAN", "POST", "/api/policy_sdwan/zones/search_zone", "rows"),
+    ("IPsec", "GET", "/api/policy_vpn/tunnels/list", "rows"),
+    ("WireGuard", "GET", "/api/policy_wireguard/wireguard/list_instances", "rows"),
+    ("WireGuard", "GET", "/api/policy_wireguard/wireguard/list_peers", "rows"),
+    ("OpenVPN", "POST", "/api/policy_ovpn/instances/search_instance", "rows"),
+    ("Wi-Fi", "POST", "/api/policy_wifi/aps/search_ap", "rows"),
+    ("Wi-Fi", "POST", "/api/policy_wifi/ssids/search_ssid", "rows"),
+    ("users", "POST", "/api/policy_user/users/search", "rows"),
+    ("users", "POST", "/api/policy_user/groups/search", "rows"),
+    ("addresses", "GET", "/api/policy/address/names", None),
+    ("services", "POST", "/api/policy/service/search_service", "rows"),
+    ("routing", "GET", "/api/policy_route/routes/list", "rows"),
+]
+
+EXPECTED_OBJECTS = [
+    # area, path, method, name field, names created by setup_config.py
+    ("policies", "/api/policy/policy/search_policy", "GET", "name", ["LAN to DMZ", "LAN to Internet"]),
+    ("zones", "/api/policy_net/zones/search_zone", "POST", "name", ["Internal", "Untrusted"]),
+    ("IPsec", "/api/policy_vpn/tunnels/list", "GET", "name", ["Branch-Office", "Remote-Access"]),
+    ("WireGuard", "/api/policy_wireguard/wireguard/list_instances", "GET", "name", ["Remote-Users"]),
+    ("users", "/api/policy_user/users/search", "POST", "name", ["alice", "bob", "carol"]),
+    ("SD-WAN", "/api/policy_sdwan/members/search_member", "POST", "comments", ["ISP-A", "ISP-B"]),
+]
+
+
+def check_api(args):
+    bad = []
+    for area, method, path, key in API_SMOKE:
+        body = {"current": 1, "rowCount": -1} if method == "POST" else None
+        status, res = bgapi.call(method, path, body)
+        if status != 200:
+            bad.append("%s: HTTP %d %s %s" % (area, status, method, path))
+        elif not isinstance(res, (dict, list)) or (key and key not in res):
+            bad.append("%s: unexpected answer from %s: %s" % (area, path, json.dumps(res)[:200]))
+    if not args.no_config:
+        for area, path, method, field, names in EXPECTED_OBJECTS:
+            body = {"current": 1, "rowCount": -1} if method == "POST" else None
+            status, res = bgapi.call(method, path, body)
+            have = {r.get(field) for r in (res.get("rows", []) if isinstance(res, dict) else [])}
+            missing = [n for n in names if n not in have]
+            if missing:
+                bad.append("%s: test objects missing after setup: %s" % (area, ", ".join(missing)))
+    # read only: an unknown endpoint is a clean 404, not a PHP error page
+    status, text = bgapi.call("GET", "/api/policy/policy/no_such_action", raw=True)
+    if status not in (404, 400) or PHP_ERROR_MARKERS.search(text):
+        bad.append("unknown endpoint answered HTTP %d: %s" % (status, text[:200]))
+    expect(not bad, "API smoke tests failed:\n" + "\n".join(bad))
+    return "%d endpoints answered" % len(API_SMOKE)
+
+
+def check_match(args):
+    if args.no_config:
+        return "skipped (no test configuration loaded)"
+    status, res = bgapi.call("POST", "/api/policy/policy/match_policy", {"match": {
+        "srcintf": "lan", "dstintf": "wan", "protocol": "tcp", "source": "192.0.2.20", "source_port": "40000",
+        "destination": "198.51.100.200", "destination_port": "443"}})
+    expect(status == 200 and isinstance(res, dict) and res.get("status") == "ok",
+           "policy match request failed: HTTP %d %s" % (status, json.dumps(res)[:500]))
+    policies = {r["uuid"]: r["name"] for r in bgapi.get("/api/policy/policy/search_policy").get("rows", [])}
+    hit = policies.get(res.get("match"), res.get("match"))
+    expect(hit == "LAN to Internet" and res.get("action") == "accept",
+           "LAN -> internet HTTPS matched %r (%s), expected 'LAN to Internet' (accept); trace: %s" % (
+               hit, res.get("action"), json.dumps(res.get("trace", []))[:800]))
+    # a guest has no way into the internal zone
+    status, res2 = bgapi.call("POST", "/api/policy/policy/match_policy", {"match": {
+        "srcintf": guest_ifkey(), "dstintf": "lan", "protocol": "tcp", "source": "192.0.2.170",
+        "destination": "192.0.2.20", "destination_port": "445"}})
+    expect(status == 200 and res2.get("action") == "deny",
+           "guest -> LAN SMB was not denied: %s" % json.dumps(res2)[:800])
+    hit2 = policies.get(res2.get("match"), res2.get("match"))
+    return "LAN->internet: %s (%s); guest->LAN: %s (%s)" % (hit, res.get("action"), hit2, res2.get("action"))
+
+
+def guest_ifkey():
+    stack = list(bgapi.post("/api/policy_net/interfaces/search_item", {"current": 1, "rowCount": -1}).get("rows", []))
+    while stack:
+        row = stack.pop(0)
+        if row.get("descr") == "Guest":
+            return row["id"]
+        stack.extend(row.get("_children", []))
+    raise CheckFailed("interface Guest not found")
+
+
+class _Form(html.parser.HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.hidden = {}
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "input" and a.get("type") == "hidden" and a.get("name"):
+            self.hidden[a["name"]] = a.get("value", "")
+
+
+def menu_urls(nodes, out):
+    for node in nodes or []:
+        url = node.get("Url") or node.get("url") or ""
+        if url and not url.startswith("http") and "logout" not in url and url not in out:
+            out.append(url)
+        menu_urls(node.get("Children") or node.get("children"), out)
+    return out
+
+
+def check_gui(args):
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    jar = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ctx),
+                                         urllib.request.HTTPCookieProcessor(jar))
+    base = bgapi.BASE
+
+    def fetch(path, data=None):
+        req = urllib.request.Request(base + path, data=data)
+        try:
+            with opener.open(req, timeout=120) as resp:
+                return resp.status, resp.geturl(), resp.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as exc:
+            return exc.code, path, exc.read().decode("utf-8", "replace")
+
+    status, _, page = fetch("/")
+    expect(status == 200, "login page answered HTTP %d" % status)
+    form = _Form()
+    form.feed(page)
+    fields = dict(form.hidden)
+    fields.update({"usernamefld": "root", "passwordfld": os.environ["BG_ROOT_PASS"], "login": "1"})
+    status, url, page = fetch("/", urllib.parse.urlencode(fields).encode())
+    expect(status == 200 and "passwordfld" not in page,
+           "GUI login failed (HTTP %d, %s): still on the login page" % (status, url))
+
+    tree = bgapi.get("/api/core/menu/tree")
+    urls = menu_urls(tree if isinstance(tree, list) else tree.get("items", tree.get("menu", [])), [])
+    expect(len(urls) > 20, "menu tree has only %d pages" % len(urls))
+    bad = []
+    started = time.time()
+    for url in urls:
+        status, final, page = fetch(url)
+        if status != 200:
+            bad.append("%s: HTTP %d" % (url, status))
+        elif "passwordfld" in page and "usernamefld" in page:
+            bad.append("%s: redirected to the login page" % url)
+        else:
+            m = PHP_ERROR_MARKERS.search(page)
+            if m:
+                start = max(0, m.start() - 80)
+                bad.append("%s: PHP error in the page: %s" % (url, re.sub(r"<[^>]+>", "", page[start:m.end() + 200])
+                                                              .replace("\n", " ")[:300]))
+    expect(not bad, "%d of %d menu pages failed:\n%s" % (len(bad), len(urls), "\n".join(bad)))
+    return "logged in, %d menu pages answered 200 in %d s" % (len(urls), time.time() - started)
+
+
+def check_unit(args):
+    tests = sorted(f for f in os.listdir(os.path.join(HERE, "..", "..", "tests")) if f.endswith("_test.php"))
+    ssh("rm -rf /tmp/bgtests && mkdir -p /tmp/bgtests")
+    for name in tests:
+        subprocess.run(["sh", VM, "put", os.path.join(HERE, "..", "..", "tests", name), "/tmp/bgtests/" + name],
+                       check=True, timeout=120)
+    bad = []
+    for name in tests:
+        out = ssh("cd /tmp/bgtests && /usr/local/bin/php %s 2>&1; echo EXIT=$?" % name, check=False)
+        if not out.rstrip().endswith("EXIT=0"):
+            bad.append("%s:\n%s" % (name, out.strip()[-1500:]))
+    expect(not bad, "PHP unit tests failed:\n" + "\n".join(bad))
+    return "%d PHP unit test files passed" % len(tests)
+
+
+def check_phplog(args):
+    out = ssh("cat /tmp/PHP_errors.log 2>/dev/null | tail -n 200")
+    lines = [line for line in out.splitlines() if line.strip()]
+    expect(not lines, "PHP errors were logged (/tmp/PHP_errors.log):\n" + "\n".join(lines[-40:]))
+    return "no PHP errors logged"
+
+
+CHECKS = ["product", "install", "unit", "configd", "filter", "api", "match", "gui", "phplog"]
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--expect-version", default="")
+    parser.add_argument("--only", default="")
+    parser.add_argument("--no-config", action="store_true", help="the test configuration was not loaded")
+    parser.add_argument("--report", default="")
+    args = parser.parse_args()
+    checks = args.only.split(",") if args.only else CHECKS
+    failed = 0
+    for name in checks:
+        started = time.time()
+        try:
+            detail = globals()["check_" + name](args)
+            ok = True
+        except (CheckFailed, bgapi.ApiError) as exc:
+            detail, ok = str(exc), False
+        except Exception as exc:  # a broken check is a failure too, with its cause
+            detail, ok = "%s: %s" % (type(exc).__name__, exc), False
+        took = time.time() - started
+        RESULTS.append({"check": name, "ok": ok, "seconds": round(took, 1), "detail": detail})
+        print("%s %-8s %5.1fs  %s" % ("PASS" if ok else "FAIL", name, took, detail if ok else ""))
+        if not ok:
+            failed += 1
+            print("    " + detail.replace("\n", "\n    "))
+            if os.environ.get("GITHUB_ACTIONS"):
+                print("::error title=Integration check %s failed::%s" % (
+                    name, detail.splitlines()[0][:300] if detail else name))
+    if args.report:
+        with open(args.report, "w") as fh:
+            json.dump(RESULTS, fh, indent=1)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a") as fh:
+            fh.write("| Check | Result | Time | Detail |\n|---|---|---|---|\n")
+            for r in RESULTS:
+                fh.write("| %s | %s | %ss | %s |\n" % (r["check"], "pass" if r["ok"] else "**FAIL**", r["seconds"],
+                                                       r["detail"].splitlines()[0][:200].replace("|", "/")
+                                                       if r["detail"] else ""))
+    print("%d of %d checks failed" % (failed, len(checks)) if failed else "all %d checks passed" % len(checks))
+    return min(failed, 100)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

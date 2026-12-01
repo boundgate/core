@@ -1,0 +1,17 @@
+# Allow-list for content-check.sh: one shell glob per line, matched against the path of a
+# file relative to the scanned root (the source tree).
+# Every entry needs a reason; keep the list short.
+
+# the checker and this list name the vendor on purpose
+boundgate/ci/content-check.sh
+boundgate/ci/content-check.allow
+
+# IEEE OUI registry (third-party data): MAC prefixes registered by the vendor
+contrib/ieee/oui.csv
+
+# device identification data: recognises the vendor's appliances on the network by their
+# domains, DHCP vendor class and SNMP enterprise number (functional, not branding)
+src/opnsense/scripts/policy_assets/fingerprints_vendor_domains.json
+
+# the build work directory
+work/*

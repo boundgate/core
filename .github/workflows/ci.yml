@@ -1,0 +1,404 @@
+name: CI
+
+# Static checks, package build and integration tests of the boundgate branch.
+#
+# - push / pull request: everything below, the packages get the version of the build time
+#   (YYYY.MM.DDHHMM, UTC); they are never released.
+# - workflow_call: the release workflow runs the same pipeline on the release candidate with the release
+#   version, so the packages it publishes are the ones tested here (artifact "packages").
+
+on:
+  push:
+    branches: [boundgate]
+  pull_request:
+    branches: [boundgate]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: "Package version (YYYY.MM.DDHHMM)"
+        type: string
+        required: true
+      ref:
+        description: "Commit to build"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ inputs.ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  SERIES: "26.7"
+  REF: ${{ inputs.ref || github.sha }}
+  GITLEAKS_VERSION: "8.30.1"
+  GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+
+jobs:
+  static:
+    name: Static checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REF }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+          v=${INPUT_VERSION:-$(date -u +%Y.%m.%d%H%M)}
+          echo "$v" | grep -Eq '^[0-9]{4}\.(0[1-9]|1[0-2])\.(0[1-9]|[12][0-9]|3[01])([01][0-9]|2[0-3])[0-5][0-9]$' || {
+            echo "::error::invalid version '$v' (expected YYYY.MM.DDHHMM)"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Package version: $v" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Workflow allow-list
+        # an upstream merge must never bring a workflow that runs with this repository's secrets
+        run: |
+          set -eu
+          found=$(cd .github/workflows && ls | sort | tr '\n' ' ')
+          want="ci.yml release.yml upstream-sync.yml "
+          [ "$found" = "$want" ] || { echo "::error::unexpected workflow files: $found (allowed: $want)"; exit 1; }
+
+      - name: Content check (vendor names)
+        run: sh boundgate/ci/content-check.sh
+
+      - name: Brand check (upstream service links)
+        run: sh boundgate/ci/brand-check.sh
+
+      - name: Secret scan
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          curl -sSfLO "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | sha256sum -c -
+          tar xzf "gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" gitleaks
+          cd "$GITHUB_WORKSPACE"
+          base=$(git describe --tags --abbrev=0 --match "${SERIES}*" HEAD)
+          "$RUNNER_TEMP/gitleaks" dir --no-banner --redact -c boundgate/ci/gitleaks.toml .
+          # our commits since the upstream release (upstream history is not ours to rewrite)
+          "$RUNNER_TEMP/gitleaks" git --no-banner --redact -c boundgate/ci/gitleaks.toml \
+            --log-opts="${base}..HEAD" .
+
+      - name: Changed files
+        # everything that differs from the upstream release the branch is based on
+        run: |
+          set -eu
+          base=$(git describe --tags --abbrev=0 --match "${SERIES}*" HEAD)
+          echo "upstream base: $base"
+          git diff --name-only --diff-filter=AMR "$base" HEAD > "$RUNNER_TEMP/changed.txt"
+          wc -l < "$RUNNER_TEMP/changed.txt"
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.5"
+          coverage: none
+          tools: none
+
+      - name: PHP syntax
+        run: |
+          set -eu
+          : > "$RUNNER_TEMP/php.txt"
+          while IFS= read -r f; do
+            [ -f "$f" ] || continue
+            case "$f" in
+              *.php|*.inc) echo "$f" ;;
+              src/*) head -c 200 "$f" | head -n 1 | grep -q 'php' && echo "$f" || true ;;
+            esac
+          done < "$RUNNER_TEMP/changed.txt" > "$RUNNER_TEMP/php.txt"
+          echo "$(wc -l < "$RUNNER_TEMP/php.txt") PHP files"
+          fail=0
+          while IFS= read -r f; do
+            out=$(php -l "$f" 2>&1) || { echo "::error file=$f::$out"; fail=1; }
+          done < "$RUNNER_TEMP/php.txt"
+          exit $fail
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Python syntax
+        run: |
+          set -eu
+          fail=0
+          while IFS= read -r f; do
+            [ -f "$f" ] || continue
+            case "$f" in
+              *.py) ;;
+              src/opnsense/scripts/*|src/opnsense/service/*|src/sbin/*)
+                head -n 1 "$f" | grep -q python || continue ;;
+              *) continue ;;
+            esac
+            out=$(python3 -c 'import sys, ast; ast.parse(open(sys.argv[1], "rb").read(), sys.argv[1])' "$f" 2>&1) || {
+              echo "::error file=$f::$out"; fail=1; }
+          done < "$RUNNER_TEMP/changed.txt"
+          exit $fail
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
+      - name: JavaScript syntax
+        run: |
+          set -eu
+          fail=0
+          while IFS= read -r f; do
+            case "$f" in *.js) ;; *) continue ;; esac
+            [ -f "$f" ] || continue
+            out=$(node --check "$f" 2>&1) || { echo "::error file=$f::$out"; fail=1; }
+          done < "$RUNNER_TEMP/changed.txt"
+          exit $fail
+
+      - name: XML well-formed
+        run: |
+          set -eu
+          sudo apt-get install -y -qq libxml2-utils bmake shellcheck > /dev/null
+          fail=0
+          while IFS= read -r f; do
+            case "$f" in *.xml) ;; *) continue ;; esac
+            [ -f "$f" ] || continue
+            out=$(xmllint --noout "$f" 2>&1) || { echo "::error file=$f::$out"; fail=1; }
+          done < "$RUNNER_TEMP/changed.txt"
+          exit $fail
+
+      - name: Shell scripts (boundgate/)
+        run: find boundgate -name '*.sh' -print0 | xargs -0 shellcheck -S warning
+
+      - name: Package file list
+        run: |
+          set -eu
+          LC_ALL=C bmake plist CORE_ABI="$SERIES" CORE_PHP=85 CORE_PYTHON=313 > "$RUNNER_TEMP/plist" 2>/dev/null
+          if ! diff -u plist "$RUNNER_TEMP/plist"; then
+            echo "::error file=plist::plist does not match the source tree (run 'make plist-fix' with LC_ALL=C)"
+            exit 1
+          fi
+
+      - name: Unit tests (Python, JavaScript)
+        run: |
+          set -eu
+          for t in boundgate/tests/*_test.py; do echo "== $t"; python3 "$t"; done
+          node boundgate/tests/run_js_tests.js
+
+  build:
+    name: Build packages
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.static.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REF }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Source identity
+        run: |
+          set -eu
+          {
+            echo "CORE_HASH=$(git rev-parse --short=9 HEAD)"
+            echo "CORE_TREE=$(git rev-parse 'HEAD^{tree}')"
+            echo "CORE_UPSTREAM_VERSION=$(git describe --tags --abbrev=0 --match "${SERIES}*" HEAD)"
+          } | tee -a "$GITHUB_ENV"
+
+      - name: Build in a FreeBSD VM
+        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
+        with:
+          release: "15.1"
+          usesh: true
+          mem: 8192
+          envs: "VERSION SERIES CORE_HASH CORE_TREE CORE_UPSTREAM_VERSION"
+          prepare: |
+            pkg -v > /dev/null 2>&1 || env ASSUME_ALWAYS_YES=yes pkg bootstrap -f
+          run: |
+            set -e
+            sh boundgate/ci/build-packages.sh "$VERSION" "$SERIES" "$PWD/out"
+
+      - name: Packages
+        run: |
+          set -eu
+          ls -l out
+          cd out
+          sha256sum ./*.pkg | sed 's| \./| |' > SHA256SUMS
+          cat SHA256SUMS
+          {
+            echo "### Packages ${VERSION}"
+            echo '```'
+            cat SHA256SUMS
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: |
+            out/*.pkg
+            out/SHA256SUMS
+            out/core-depends.txt
+            out/upstream.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  integration:
+    name: Integration tests (${{ matrix.scenario }})
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [install, upgrade]
+    env:
+      VERSION: ${{ needs.static.outputs.version }}
+      SCENARIO: ${{ matrix.scenario }}
+      BG_VM_DIR: ${{ github.workspace }}/../bgvm
+      BG_CACHE: ${{ github.workspace }}/../bgcache
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REF }}
+          persist-credentials: false
+
+      - name: Previous release
+        id: previous
+        run: |
+          set -eu
+          tag=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases \
+                --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName' || true)
+          if [ "$SCENARIO" = upgrade ] && [ -z "$tag" ]; then
+            echo "No published release yet: the upgrade scenario installs this build twice (reinstall)."
+            echo "Upgrade scenario: no previous release, reinstall of this build checked instead" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: KVM
+        run: |
+          set -eu
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | \
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          [ -w /dev/kvm ] || { echo "::error::/dev/kvm is not available on this runner"; exit 1; }
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils lbzip2 dosfstools mtools > /dev/null
+          qemu-system-x86_64 --version | head -1
+
+      - name: Image cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.BG_CACHE }}
+          key: opnsense-nano-${{ env.SERIES }}-v1
+
+      - name: Test firewall (stock ${{ env.SERIES }})
+        run: |
+          set -eu
+          sh boundgate/ci/vm/vm.sh image
+          sh boundgate/ci/vm/vm.sh creds
+          sh boundgate/ci/vm/vm.sh provision
+          sh boundgate/ci/vm/vm.sh ssh 'opnsense-version; uname -r'
+
+      - name: Wait for the package build
+        # the VM is prepared while the build job runs; continue once its artifact exists
+        run: |
+          set -eu
+          for i in $(seq 1 90); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
+                --jq '[.artifacts[] | select(.name == "packages")] | length')
+            [ "$n" -gt 0 ] && { echo "packages available"; exit 0; }
+            state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" \
+                    --jq '[.jobs[] | select(.name | endswith("Build packages"))][0].conclusion // ""')
+            case "$state" in failure|cancelled|skipped)
+              echo "::error::the package build did not succeed ($state)"; exit 1 ;; esac
+            sleep 20
+          done
+          echo "::error::no packages after 30 minutes"; exit 1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: ${{ runner.temp }}/packages
+
+      - name: Install the previous release
+        if: matrix.scenario == 'upgrade' && steps.previous.outputs.tag != ''
+        env:
+          PREVIOUS: ${{ steps.previous.outputs.tag }}
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/previous"
+          gh release download "$PREVIOUS" -R "$GITHUB_REPOSITORY" -p '*.pkg' -p SHA256SUMS -D "$RUNNER_TEMP/previous"
+          (cd "$RUNNER_TEMP/previous" && sha256sum -c SHA256SUMS)
+          sh boundgate/ci/vm/push-packages.sh "$RUNNER_TEMP/previous" /var/tmp/bgprev
+          sh boundgate/ci/vm/vm.sh ssh 'sh /var/tmp/bgci/install-packages.sh install /var/tmp/bgprev'
+
+      - name: Install the packages of this build
+        if: matrix.scenario == 'install' || steps.previous.outputs.tag == ''
+        run: |
+          set -eu
+          sh boundgate/ci/vm/push-packages.sh "$RUNNER_TEMP/packages" /var/tmp/bgpkg
+          sh boundgate/ci/vm/vm.sh ssh 'sh /var/tmp/bgci/install-packages.sh install /var/tmp/bgpkg'
+
+      - name: Load the test configuration
+        run: |
+          set -eu
+          set -a; . "$BG_VM_DIR/creds.env"; set +a
+          python3 boundgate/ci/vm/setup_config.py
+
+      - name: Upgrade to the packages of this build
+        if: matrix.scenario == 'upgrade'
+        run: |
+          set -eu
+          if [ -n "${{ steps.previous.outputs.tag }}" ]; then
+            sh boundgate/ci/vm/push-packages.sh "$RUNNER_TEMP/packages" /var/tmp/bgprev
+            sh boundgate/ci/vm/vm.sh ssh 'sh /var/tmp/bgci/install-packages.sh upgrade /var/tmp/bgprev'
+          else
+            sh boundgate/ci/vm/vm.sh ssh 'pkg install -fy boundgate'
+          fi
+
+      - name: Reboot
+        run: |
+          set -eu
+          sh boundgate/ci/vm/vm.sh ssh 'shutdown -r now' || true
+          sleep 20
+          sh boundgate/ci/vm/vm.sh wait 600
+
+      - name: Integration checks
+        run: |
+          set -eu
+          set -a; . "$BG_VM_DIR/creds.env"; set +a
+          python3 boundgate/ci/tests/integration.py --expect-version "$VERSION" --report "$RUNNER_TEMP/report.json"
+
+      - name: Collect logs
+        if: always()
+        run: |
+          set +e
+          mkdir -p "$RUNNER_TEMP/logs"
+          cp "$BG_VM_DIR/console.log" "$BG_VM_DIR/provision.log" "$RUNNER_TEMP/report.json" "$RUNNER_TEMP/logs/" 2>/dev/null
+          for f in /tmp/PHP_errors.log /var/db/ospolicy/takeover-install.log /var/db/ospolicy/takeover-report.json \
+                   /var/log/system/latest.log /var/log/configd/latest.log /var/log/pkg.log; do
+            sh boundgate/ci/vm/vm.sh get "$f" "$RUNNER_TEMP/logs/$(echo "$f" | tr / _)" 2>/dev/null
+          done
+          sh boundgate/ci/vm/vm.sh stop
+          ls -l "$RUNNER_TEMP/logs"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: integration-${{ matrix.scenario }}-logs
+          path: ${{ runner.temp }}/logs
+          retention-days: 14

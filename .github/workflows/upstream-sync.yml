@@ -3,8 +3,9 @@ name: Upstream sync
 # Keeps the upstream branches and release tags of this repository identical to
 # the upstream project, every few hours, so new releases and security fixes are
 # picked up without delay. When a new upstream release tag exists that is not yet
-# merged into the boundgate branch, an issue is opened (one per tag) so the
-# release pipeline can merge, build and test it.
+# merged into the boundgate branch, an issue is opened (one per tag) and the
+# release pipeline (release.yml) is started: it merges, builds, tests and
+# publishes without waiting for anyone.
 
 on:
   schedule:
@@ -31,7 +32,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Check out
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ env.PRODUCT_BRANCH }}
@@ -66,7 +67,9 @@ jobs:
             if gh issue list --state all --search "in:title \"${title}\"" --json number --jq 'length' | grep -qx 0; then
               gh label create upstream-release --color 0E8A16 --description "New upstream release to merge" 2>/dev/null || true
               gh issue create --title "$title" --label upstream-release \
-                --body "Upstream published ${tag}. Merge it into \`${PRODUCT_BRANCH}\`, then build and test the release candidate. Security fixes in upstream releases should be released without delay."
+                --body "Upstream published ${tag}. The release pipeline merges it into \`${PRODUCT_BRANCH}\`, builds and tests the release candidate and publishes it when the tests pass; this issue is closed by the release that includes it."
+              # issues opened with the workflow token start no workflows: start the release pipeline directly
+              gh workflow run release.yml --ref "${PRODUCT_BRANCH}" || echo "::warning::could not start the release workflow"
             fi
           done
 
@@ -75,4 +78,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # scheduled workflows are disabled after 60 days without repository activity
-          gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/upstream-sync.yml/enable" || true
+          for wf in upstream-sync.yml release.yml; do
+            gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/${wf}/enable" || true
+          done

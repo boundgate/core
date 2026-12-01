@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Boundgate is released as calendar versions (for example `2026.12.01001`) on top of an upstream
+Boundgate is released as calendar versions (for example `2026.12.011530`) on top of an upstream
 platform series (for example 26.7).
 
 | Version | Security updates |
