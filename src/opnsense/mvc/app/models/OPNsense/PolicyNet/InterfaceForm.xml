@@ -1,0 +1,203 @@
+<model>
+    <!-- dialog only, nothing is stored: InterfaceManager writes the stock device, assignment and InterfaceMeta models -->
+    <mount>:memory:</mount>
+    <version>1.0.0</version>
+    <description>Interface dialog: device, assignment and addressing in one step</description>
+    <items>
+        <kind type="OptionField">
+            <Required>Y</Required>
+            <Default>vlan</Default>
+            <OptionValues>
+                <vlan>VLAN</vlan>
+                <lagg>Aggregate (LAGG)</lagg>
+                <bridge>Bridge</bridge>
+                <loopback>Loopback</loopback>
+                <physical>Physical</physical>
+                <tunnel>Tunnel</tunnel>
+                <other>Other</other>
+            </OptionValues>
+        </kind>
+        <device type="TextField" volatile="true"/>
+        <identifier type="TextField" volatile="true"/>
+        <enable type="BooleanField">
+            <Default>1</Default>
+            <Required>Y</Required>
+        </enable>
+        <!-- port name (physical, InterfaceNames) or chosen name (virtual, InterfaceMeta), checked in InterfaceManager -->
+        <name type="TextField"/>
+        <!-- alias, stored as the stock interface description, which only accepts these characters (the stock
+             assignment model, Interfaces/NetworkInterface.xml); VPN tunnel interfaces show their VPN name instead -->
+        <descr type="TextField">
+            <Mask>/^[a-z0-9_]{0,32}$/i</Mask>
+            <ValidationMessage>Up to 32 letters, digits or underscores.</ValidationMessage>
+        </descr>
+        <role type="OptionField">
+            <Required>Y</Required>
+            <Default>undefined</Default>
+            <OptionValues>
+                <lan>LAN</lan>
+                <wan>WAN</wan>
+                <dmz>DMZ</dmz>
+                <undefined>Undefined</undefined>
+            </OptionValues>
+        </role>
+        <vlan_parent type=".\VlanParentField"/>
+        <vlan_tag type="IntegerField">
+            <MinimumValue>1</MinimumValue>
+            <MaximumValue>4094</MaximumValue>
+            <ValidationMessage>The VLAN ID must be between 1 and 4094.</ValidationMessage>
+        </vlan_tag>
+        <lagg_members type="OPNsense\Interfaces\FieldTypes\LaggInterfaceField">
+            <Multiple>Y</Multiple>
+        </lagg_members>
+        <lagg_proto type="OptionField">
+            <Required>Y</Required>
+            <Default>lacp</Default>
+            <OptionValues>
+                <lacp>LACP</lacp>
+                <failover>Failover</failover>
+                <loadbalance>Load balance</loadbalance>
+                <roundrobin>Round robin</roundrobin>
+                <none>None</none>
+            </OptionValues>
+        </lagg_proto>
+        <bridge_members type="OPNsense\Interfaces\FieldTypes\BridgeMemberField">
+            <Multiple>Y</Multiple>
+        </bridge_members>
+        <!-- device detection: '' role default (LAN on, DMZ / Undefined off), '1' on, '0' off; never on WAN -->
+        <device_detection type="TextField">
+            <Mask>/^[01]?$/</Mask>
+        </device_detection>
+        <!-- secondary addresses: JSON [{address, admin_access: []}], checked by SecondaryAddresses -->
+        <secondary type="TextField"/>
+        <!-- LLDP like the reference: empty = global setting, enable, disable -->
+        <lldp_rx type="OptionField">
+            <BlankDesc>Use global setting</BlankDesc>
+            <OptionValues>
+                <enable>Enable</enable>
+                <disable>Disable</disable>
+            </OptionValues>
+        </lldp_rx>
+        <lldp_tx type="OptionField">
+            <BlankDesc>Use global setting</BlankDesc>
+            <OptionValues>
+                <enable>Enable</enable>
+                <disable>Disable</disable>
+            </OptionValues>
+        </lldp_tx>
+        <!-- WAN role: estimated bandwidth in kbps (see PolicyNet\Bandwidth: shaping pipes, SD-WAN weights, utilisation) -->
+        <bw_up type="IntegerField">
+            <MinimumValue>0</MinimumValue>
+            <MaximumValue>100000000</MaximumValue>
+            <ValidationMessage>Enter a bandwidth from 0 to 100 Gbps (stored in kbps, 0 to 100000000).</ValidationMessage>
+        </bw_up>
+        <bw_down type="IntegerField">
+            <MinimumValue>0</MinimumValue>
+            <MaximumValue>100000000</MaximumValue>
+            <ValidationMessage>Enter a bandwidth from 0 to 100 Gbps (stored in kbps, 0 to 100000000).</ValidationMessage>
+        </bw_down>
+        <mtu type="IntegerField">
+            <MinimumValue>576</MinimumValue>
+            <MaximumValue>65535</MaximumValue>
+            <ValidationMessage>The MTU must be between 576 and 65535.</ValidationMessage>
+        </mtu>
+        <ipv4_mode type="OptionField">
+            <Required>Y</Required>
+            <Default>none</Default>
+            <OptionValues>
+                <none>None</none>
+                <static>Static</static>
+                <dhcp>DHCP client</dhcp>
+                <keep>Keep current (configured on the classic interface page)</keep>
+            </OptionValues>
+        </ipv4_mode>
+        <ipv4_address type="NetworkField">
+            <AddressFamily>ipv4</AddressFamily>
+            <NetMaskRequired>Y</NetMaskRequired>
+            <ValidationMessage>Enter an address with prefix length, e.g. 192.168.10.1/24.</ValidationMessage>
+        </ipv4_address>
+        <ipv6_mode type="OptionField">
+            <Required>Y</Required>
+            <Default>none</Default>
+            <OptionValues>
+                <none>None</none>
+                <static>Static</static>
+                <routed>Host in a routed prefix</routed>
+                <slaac>SLAAC client</slaac>
+                <dhcp6>DHCPv6 client</dhcp6>
+                <track>Delegated prefix from WAN (track)</track>
+                <keep>Keep current (configured on the classic interface page)</keep>
+            </OptionValues>
+        </ipv6_mode>
+        <ipv6_address type="NetworkField">
+            <AddressFamily>ipv6</AddressFamily>
+            <NetMaskRequired>Y</NetMaskRequired>
+            <ValidationMessage>Enter an address with prefix length, e.g. 2001:db8:1::1/64.</ValidationMessage>
+        </ipv6_address>
+        <ipv6_routed_prefix type="NetworkField">
+            <AddressFamily>ipv6</AddressFamily>
+            <NetMaskRequired>Y</NetMaskRequired>
+            <ValidationMessage>Enter the routed prefix, e.g. 2001:db8:5000::/64.</ValidationMessage>
+        </ipv6_routed_prefix>
+        <ipv6_host type="TextField">
+            <Mask>/^[0-9a-f:]{2,39}$/i</Mask>
+            <ValidationMessage>Enter the host part as an IPv6 suffix, e.g. ::1.</ValidationMessage>
+        </ipv6_host>
+        <ipv6_pd_len type="OptionField">
+            <Required>Y</Required>
+            <Default>none</Default>
+            <!-- values follow the stock dhcp6-ia-pd-len option (64 minus the requested length) -->
+            <OptionValues>
+                <none>Do not request a prefix</none>
+                <pd64 value="0">/64</pd64>
+                <pd63 value="1">/63</pd63>
+                <pd62 value="2">/62</pd62>
+                <pd61 value="3">/61</pd61>
+                <pd60 value="4">/60</pd60>
+                <pd59 value="5">/59</pd59>
+                <pd58 value="6">/58</pd58>
+                <pd57 value="7">/57</pd57>
+                <pd56 value="8">/56</pd56>
+                <pd55 value="9">/55</pd55>
+                <pd54 value="10">/54</pd54>
+                <pd53 value="11">/53</pd53>
+                <pd52 value="12">/52</pd52>
+                <pd51 value="13">/51</pd51>
+                <pd50 value="14">/50</pd50>
+                <pd49 value="15">/49</pd49>
+                <pd48 value="16">/48</pd48>
+            </OptionValues>
+        </ipv6_pd_len>
+        <ipv6_track_interface type="InterfaceField">
+            <Filters>
+                <enable>/^(?!0).*$/</enable>
+                <ipaddrv6>/^6rd|6to4|dhcp6$/</ipaddrv6>
+            </Filters>
+        </ipv6_track_interface>
+        <ipv6_prefix_id type="TextField">
+            <Default>0x0</Default>
+            <Mask>/^(0x)?[0-9a-f]{1,8}$/i</Mask>
+            <ValidationMessage>The prefix ID is a hexadecimal number, e.g. 0x1.</ValidationMessage>
+        </ipv6_prefix_id>
+        <admin_access type="OptionField">
+            <Multiple>Y</Multiple>
+            <OptionValues>
+                <https>HTTPS</https>
+                <http>HTTP (redirect to HTTPS)</http>
+                <ssh>SSH</ssh>
+                <ping>PING</ping>
+                <snmp>SNMP</snmp>
+            </OptionValues>
+        </admin_access>
+        <admin_access6 type="OptionField">
+            <Multiple>Y</Multiple>
+            <OptionValues>
+                <https>HTTPS</https>
+                <http>HTTP (redirect to HTTPS)</http>
+                <ssh>SSH</ssh>
+                <ping>PING</ping>
+                <snmp>SNMP</snmp>
+            </OptionValues>
+        </admin_access6>
+    </items>
+</model>

@@ -1,0 +1,25 @@
+<menu>
+    <!-- shared top-level "Network" menu, other PolicyNet pages (e.g. DHCP / DNS) merge into the same node -->
+    <Network order="22" VisibleName="Network" cssClass="fa fa-sitemap">
+        <Interfaces order="10" VisibleName="Interfaces" url="/ui/policy_net/interfaces" cssClass="fa fa-ethernet fa-fw">
+            <Edit VisibleName="Edit Interface" url="/ui/policy_net/interfaces/edit*" visibility="hidden"/>
+            <EditZone VisibleName="Edit Zone" url="/ui/policy_net/interfaces/zone*" visibility="hidden"/>
+        </Interfaces>
+        <DNS order="20" VisibleName="DNS" url="/ui/policy_net/dns" cssClass="fa fa-tags fa-fw"/>
+        <DNSServers order="30" VisibleName="DNS Servers" url="/ui/policy_net/dns_servers" cssClass="fa fa-server fa-fw">
+            <Edit url="/ui/policy_net/dns_servers#*" visibility="hidden"/>
+        </DNSServers>
+        <Devices order="45" VisibleName="Devices" url="/ui/policy_net/devices" cssClass="fa fa-laptop fa-fw">
+            <Edit url="/ui/policy_net/devices#*" visibility="hidden"/>
+        </Devices>
+    </Network>
+    <!-- DHCP is configured per interface (Network > Interfaces > DHCP Server); the clients are shown like the
+         reference firewall's DHCP monitor, under Dashboard -->
+    <Lobby>
+        <DhcpMonitor order="40" VisibleName="DHCP Monitor" url="/ui/policy_net/leases" cssClass="fa fa-list fa-fw">
+            <Edit url="/ui/policy_net/leases?*" visibility="hidden"/>
+        </DhcpMonitor>
+        <!-- reference firewall: Security Fabric > Asset Identity Center (device detection), no Security Fabric section here -->
+        <AssetIdentityCenter order="31" VisibleName="Asset Identity Center" url="/ui/policy_net/assets" cssClass="fa fa-laptop fa-fw"/>
+    </Lobby>
+</menu>

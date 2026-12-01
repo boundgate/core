@@ -1,0 +1,363 @@
+<model>
+    <mount>//OPNsense/PolicyNet/NetServices</mount>
+    <version>1.0.6</version>
+    <description>Simplified DHCP and DNS settings, applied to the dnsmasq (DHCP, RA) and Unbound (DNS) models</description>
+    <items>
+        <dhcp>
+            <scope type="ArrayField">
+                <interface type="InterfaceField">
+                    <Required>Y</Required>
+                    <Filters>
+                        <if>/^(?!lo0$).*/</if>
+                        <type>/(?s)^((?!group).)*$/</type>
+                    </Filters>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>DHCP settings for this interface already exist.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </interface>
+                <v4_enabled type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>0</Default>
+                </v4_enabled>
+                <v4_start type="NetworkField">
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <AddressFamily>ipv4</AddressFamily>
+                    <ValidationMessage>Please enter a valid IPv4 address.</ValidationMessage>
+                </v4_start>
+                <v4_end type="NetworkField">
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <AddressFamily>ipv4</AddressFamily>
+                    <ValidationMessage>Please enter a valid IPv4 address.</ValidationMessage>
+                </v4_end>
+                <v4_gateway type="NetworkField">
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <AddressFamily>ipv4</AddressFamily>
+                    <ValidationMessage>Please enter a valid IPv4 address.</ValidationMessage>
+                </v4_gateway>
+                <v4_dns type="NetworkField">
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <AddressFamily>ipv4</AddressFamily>
+                    <AsList>Y</AsList>
+                    <ValidationMessage>Please enter one or more valid IPv4 addresses.</ValidationMessage>
+                </v4_dns>
+                <!-- DNS servers handed out: this interface (empty option, the server's own address), the system DNS
+                     servers (System > Settings > General) or the v4_dns list -->
+                <v4_dns_mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>interface</Default>
+                    <OptionValues>
+                        <system>Same as system DNS</system>
+                        <interface>Same as interface IP</interface>
+                        <specify>Specify</specify>
+                    </OptionValues>
+                </v4_dns_mode>
+                <!-- NTP servers (option 42): none, this interface (the firewall's NTP service) or the v4_ntp list -->
+                <v4_ntp_mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>none</Default>
+                    <OptionValues>
+                        <none>None</none>
+                        <local>Local</local>
+                        <specify>Specify</specify>
+                    </OptionValues>
+                </v4_ntp_mode>
+                <v4_ntp type="NetworkField">
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <AddressFamily>ipv4</AddressFamily>
+                    <AsList>Y</AsList>
+                    <ValidationMessage>Please enter one or more valid IPv4 addresses.</ValidationMessage>
+                </v4_ntp>
+                <v6_mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>off</Default>
+                    <OptionValues>
+                        <off>Off</off>
+                        <slaac>SLAAC</slaac>
+                        <slaac_dns>SLAAC + DNS (RDNSS)</slaac_dns>
+                        <managed>DHCPv6 (managed)</managed>
+                    </OptionValues>
+                </v6_mode>
+                <v6_start type="TextField">
+                    <Mask>/^::[0-9a-fA-F:]{1,37}$/</Mask>
+                    <ValidationMessage>Enter the host part of an address, e.g. ::1000.</ValidationMessage>
+                </v6_start>
+                <v6_end type="TextField">
+                    <Mask>/^::[0-9a-fA-F:]{1,37}$/</Mask>
+                    <ValidationMessage>Enter the host part of an address, e.g. ::2000.</ValidationMessage>
+                </v6_end>
+                <!-- IPv6 DNS servers (RDNSS and DHCPv6 option 23): the interface address (default), the system's IPv6
+                     DNS servers or the v6_dns list -->
+                <v6_dns_mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>interface</Default>
+                    <OptionValues>
+                        <system>Same as system DNS</system>
+                        <interface>Same as interface IP</interface>
+                        <specify>Specify</specify>
+                    </OptionValues>
+                </v6_dns_mode>
+                <v6_dns type="NetworkField">
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <AddressFamily>ipv6</AddressFamily>
+                    <AsList>Y</AsList>
+                    <ValidationMessage>Please enter one or more valid IPv6 addresses.</ValidationMessage>
+                </v6_dns>
+                <!-- managed mode: also let clients pick their own address (autonomous flag on the prefix) -->
+                <v6_slaac type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                </v6_slaac>
+                <!-- router advertisement tuning, empty means the engine default -->
+                <v6_ra_priority type="OptionField">
+                    <BlankDesc>Medium</BlankDesc>
+                    <OptionValues>
+                        <high>High</high>
+                        <low>Low</low>
+                    </OptionValues>
+                </v6_ra_priority>
+                <v6_ra_interval type="IntegerField">
+                    <MinimumValue>4</MinimumValue>
+                    <MaximumValue>1800</MaximumValue>
+                    <ValidationMessage>The interval must be between 4 and 1800 seconds.</ValidationMessage>
+                </v6_ra_interval>
+                <v6_ra_lifetime type="IntegerField">
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>9000</MaximumValue>
+                    <ValidationMessage>The router lifetime must be between 0 and 9000 seconds (0: not a default router).</ValidationMessage>
+                </v6_ra_lifetime>
+                <v6_ra_mtu type="IntegerField">
+                    <MinimumValue>1280</MinimumValue>
+                    <MaximumValue>65535</MaximumValue>
+                    <ValidationMessage>The MTU must be between 1280 and 65535.</ValidationMessage>
+                </v6_ra_mtu>
+                <domain type="HostnameField">
+                    <IsDNSName>Y</IsDNSName>
+                    <IpAllowed>N</IpAllowed>
+                    <ValidationMessage>Please enter a valid domain name.</ValidationMessage>
+                </domain>
+                <lease_time type="IntegerField">
+                    <Required>Y</Required>
+                    <Default>86400</Default>
+                    <MinimumValue>120</MinimumValue>
+                    <MaximumValue>31536000</MaximumValue>
+                    <ValidationMessage>The lease time must be between 120 seconds and one year.</ValidationMessage>
+                </lease_time>
+                <!-- server: this firewall serves DHCP; relay: requests are relayed to the relay servers (stock dhcrelay) -->
+                <v4_role type="OptionField">
+                    <Required>Y</Required>
+                    <Default>server</Default>
+                    <OptionValues>
+                        <server>Server</server>
+                        <relay>Relay</relay>
+                    </OptionValues>
+                </v4_role>
+                <v4_relay type="NetworkField">
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <AddressFamily>ipv4</AddressFamily>
+                    <AsList>Y</AsList>
+                    <ValidationMessage>Please enter valid IPv4 addresses.</ValidationMessage>
+                </v4_relay>
+                <v6_role type="OptionField">
+                    <Required>Y</Required>
+                    <Default>server</Default>
+                    <OptionValues>
+                        <server>Server</server>
+                        <relay>Relay</relay>
+                    </OptionValues>
+                </v6_role>
+                <v6_relay type="NetworkField">
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <AddressFamily>ipv6</AddressFamily>
+                    <AsList>Y</AsList>
+                    <ValidationMessage>Please enter valid IPv6 addresses.</ValidationMessage>
+                </v6_relay>
+                <!-- relay agent information (option 82 / DHCPv6 interface id), the reference default is on -->
+                <relay_agent_info type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                </relay_agent_info>
+                <!-- radvd entry owned by this scope (IPv6 relay: router advertisements without the local DHCPv6 server) -->
+                <v6_radvd type="TextField"/>
+                <!-- IPv6 domain search list (RA DNSSL + DHCPv6 option 24): the DHCPv4 domain, or the v6_domains list -->
+                <v6_domain_mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>same</Default>
+                    <OptionValues>
+                        <same>Same as DHCPv4 domain</same>
+                        <specify>Specify</specify>
+                    </OptionValues>
+                </v6_domain_mode>
+                <v6_domains type="HostnameField">
+                    <IsDNSName>Y</IsDNSName>
+                    <IpAllowed>N</IpAllowed>
+                    <AsList>Y</AsList>
+                    <ValidationMessage>Please enter valid domain names.</ValidationMessage>
+                </v6_domains>
+                <!-- additional DHCP options, JSON list checked by DhcpOptions -->
+                <v4_options type="TextField"/>
+                <v6_options type="TextField"/>
+                <description type="DescriptionField"/>
+            </scope>
+        </dhcp>
+        <dns>
+            <upstream type="OptionField">
+                <Required>Y</Required>
+                <Default>resolver</Default>
+                <OptionValues>
+                    <resolver>Recursive resolver (root servers)</resolver>
+                    <isp>ISP / system DNS servers</isp>
+                    <custom>Custom DNS servers</custom>
+                </OptionValues>
+            </upstream>
+            <!-- specified upstream servers in failover order: IPv4 primary, secondary, additional, then IPv6 -->
+            <servers type="NetworkField">
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <AsList>Y</AsList>
+                <ValidationMessage>Please enter one or more valid IPv4 or IPv6 addresses.</ValidationMessage>
+            </servers>
+            <!-- protocols to the specified servers, any combination (DnsUpstream selects the one in use) -->
+            <protocols type="OptionField">
+                <Required>Y</Required>
+                <Multiple>Y</Multiple>
+                <Default>dns</Default>
+                <OptionValues>
+                    <dns>DNS (UDP/53)</dns>
+                    <dot>TLS (TCP/853)</dot>
+                    <doh>HTTPS (TCP/443)</doh>
+                </OptionValues>
+                <ValidationMessage>Select at least one protocol.</ValidationMessage>
+            </protocols>
+            <!-- TLS server name per server: address=hostname, comma separated -->
+            <server_names type="TextField">
+                <Mask>/^([0-9a-fA-F:.]+=[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?)?(,[0-9a-fA-F:.]+=[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?)*$/</Mask>
+                <ValidationMessage>Please enter valid host names, e.g. dns.quad9.net.</ValidationMessage>
+            </server_names>
+            <select_method type="OptionField">
+                <Required>Y</Required>
+                <Default>least_rtt</Default>
+                <OptionValues>
+                    <least_rtt>Least round trip time</least_rtt>
+                    <failover>Failover</failover>
+                </OptionValues>
+            </select_method>
+            <timeout type="IntegerField">
+                <Required>Y</Required>
+                <Default>5</Default>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>10</MaximumValue>
+                <ValidationMessage>The timeout must be between 1 and 10 seconds.</ValidationMessage>
+            </timeout>
+            <retry type="IntegerField">
+                <Required>Y</Required>
+                <Default>2</Default>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>5</MaximumValue>
+                <ValidationMessage>The number of attempts must be between 1 and 5.</ValidationMessage>
+            </retry>
+            <!-- cache, empty: the Unbound default -->
+            <cache_size type="IntegerField">
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>1024</MaximumValue>
+                <ValidationMessage>The cache size must be between 1 and 1024 MB.</ValidationMessage>
+            </cache_size>
+            <cache_ttl type="IntegerField">
+                <MinimumValue>60</MinimumValue>
+                <MaximumValue>604800</MaximumValue>
+                <ValidationMessage>The maximum TTL must be between 60 and 604800 seconds.</ValidationMessage>
+            </cache_ttl>
+            <cache_negative type="BooleanField">
+                <Required>Y</Required>
+                <Default>1</Default>
+            </cache_negative>
+            <domain type="HostnameField">
+                <IsDNSName>Y</IsDNSName>
+                <IpAllowed>N</IpAllowed>
+                <ValidationMessage>Please enter a valid domain name.</ValidationMessage>
+            </domain>
+            <register type="BooleanField">
+                <Required>Y</Required>
+                <Default>1</Default>
+            </register>
+            <dns64 type="BooleanField">
+                <Required>Y</Required>
+                <Default>0</Default>
+            </dns64>
+            <dns64prefix type="NetworkField">
+                <NetMaskRequired>Y</NetMaskRequired>
+                <AddressFamily>ipv6</AddressFamily>
+                <ValidationMessage>Please enter an IPv6 prefix, e.g. 64:ff9b::/96.</ValidationMessage>
+            </dns64prefix>
+            <!-- derived from the DNS service list (interfaces answering on port 53), kept for the Local-In rules -->
+            <interfaces type="InterfaceField">
+                <Multiple>Y</Multiple>
+                <Filters>
+                    <if>/^(?!lo0$).*/</if>
+                </Filters>
+            </interfaces>
+            <!-- DNS over TLS / HTTPS for clients: server certificate (trust store) and the DoH port -->
+            <tls_cert type="CertificateField">
+                <ValidationMessage>Please select a certificate.</ValidationMessage>
+            </tls_cert>
+            <doh_port type="PortField">
+                <Required>Y</Required>
+                <Default>443</Default>
+            </doh_port>
+            <!-- DNS service on interface -->
+            <service type="ArrayField">
+                <interface type="InterfaceField">
+                    <Required>Y</Required>
+                    <Filters>
+                        <if>/^(?!lo0$).*/</if>
+                        <type>/(?s)^((?!group).)*$/</type>
+                    </Filters>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>The DNS service is already configured on this interface.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </interface>
+                <!-- recursive: DNS database, then the upstream servers; nonrecursive: DNS database only;
+                     forward: upstream servers only (no DNS database) -->
+                <mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>recursive</Default>
+                    <OptionValues>
+                        <recursive>Recursive</recursive>
+                        <nonrecursive>Non-Recursive</nonrecursive>
+                        <forward>Forward to System DNS</forward>
+                    </OptionValues>
+                </mode>
+                <view type="OptionField">
+                    <Required>Y</Required>
+                    <Default>shadow</Default>
+                    <OptionValues>
+                        <shadow>Shadow</shadow>
+                        <public>Public</public>
+                    </OptionValues>
+                </view>
+                <dns type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                </dns>
+                <dot type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>0</Default>
+                </dot>
+                <doh type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>0</Default>
+                </doh>
+                <!-- DNS filter profile (PolicyDns) for the clients of this interface, empty = off. Applied as the
+                     keyed assignment "dnsservice:<interface>", see DnsServer::syncDnsFilter() -->
+                <dnsfilter_profile type="TextField">
+                    <Mask>/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/</Mask>
+                    <ValidationMessage>Select a valid DNS filter profile.</ValidationMessage>
+                </dnsfilter_profile>
+            </service>
+        </dns>
+    </items>
+</model>

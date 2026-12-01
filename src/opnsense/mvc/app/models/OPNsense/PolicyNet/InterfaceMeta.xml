@@ -1,0 +1,125 @@
+<model>
+    <mount>//OPNsense/PolicyNet/Interfaces</mount>
+    <version>1.0.2</version>
+    <description>Interface role and administrative access, keyed by interface identifier (lan, wan, optN)</description>
+    <items>
+        <!-- global escape hatch, API only, like a CLI-only setting: overlapping interface subnets are rejected unless set -->
+        <allow_subnet_overlap type="BooleanField">
+            <Default>0</Default>
+            <Required>Y</Required>
+        </allow_subnet_overlap>
+        <!-- LLDP global defaults: reception on, transmission off (product default) -->
+        <lldp_rx_global type="BooleanField">
+            <Default>1</Default>
+            <Required>Y</Required>
+        </lldp_rx_global>
+        <lldp_tx_global type="BooleanField">
+            <Default>0</Default>
+            <Required>Y</Required>
+        </lldp_tx_global>
+        <interface type="ArrayField">
+            <ifkey type="TextField">
+                <Required>Y</Required>
+                <Mask>/^[a-z0-9_]{1,32}$/i</Mask>
+                <Constraints>
+                    <check001>
+                        <ValidationMessage>Only one entry per interface is allowed.</ValidationMessage>
+                        <type>UniqueConstraint</type>
+                    </check001>
+                </Constraints>
+            </ifkey>
+            <!-- name of a virtual interface (VLAN, aggregate, ...), physical ports are named in InterfaceNames -->
+            <name type="TextField">
+                <Mask>/^[a-z][a-z0-9_.-]{0,14}$/i</Mask>
+            </name>
+            <role type="OptionField">
+                <Required>Y</Required>
+                <Default>undefined</Default>
+                <OptionValues>
+                    <lan>LAN</lan>
+                    <wan>WAN</wan>
+                    <dmz>DMZ</dmz>
+                    <undefined>Undefined</undefined>
+                </OptionValues>
+            </role>
+            <!-- device detection: '' role default (LAN on, DMZ / Undefined off), '1' on, '0' off; never on WAN -->
+            <device_detection type="TextField">
+                <Mask>/^[01]?$/</Mask>
+            </device_detection>
+            <!-- LLDP like the reference: empty = global setting, enable, disable -->
+            <lldp_rx type="OptionField">
+                <BlankDesc>Use global setting</BlankDesc>
+                <OptionValues>
+                    <enable>Enable</enable>
+                    <disable>Disable</disable>
+                </OptionValues>
+            </lldp_rx>
+            <lldp_tx type="OptionField">
+                <BlankDesc>Use global setting</BlankDesc>
+                <OptionValues>
+                    <enable>Enable</enable>
+                    <disable>Disable</disable>
+                </OptionValues>
+            </lldp_tx>
+            <!-- WAN role: estimated bandwidth in kbps (see PolicyNet\Bandwidth: shaping pipes, SD-WAN weights, utilisation) -->
+            <bw_up type="IntegerField">
+                <MinimumValue>0</MinimumValue>
+                <MaximumValue>100000000</MaximumValue>
+                <ValidationMessage>Enter the bandwidth in kbps (0 to 100000000).</ValidationMessage>
+            </bw_up>
+            <bw_down type="IntegerField">
+                <MinimumValue>0</MinimumValue>
+                <MaximumValue>100000000</MaximumValue>
+                <ValidationMessage>Enter the bandwidth in kbps (0 to 100000000).</ValidationMessage>
+            </bw_down>
+            <!-- consumed by the Local-In policy: services the firewall itself answers on this interface, per family -->
+            <admin_access type="OptionField">
+                <Multiple>Y</Multiple>
+                <OptionValues>
+                    <https>HTTPS</https>
+                    <http>HTTP (redirect to HTTPS)</http>
+                    <ssh>SSH</ssh>
+                    <ping>PING</ping>
+                    <snmp>SNMP</snmp>
+                </OptionValues>
+            </admin_access>
+            <admin_access6 type="OptionField">
+                <Multiple>Y</Multiple>
+                <OptionValues>
+                    <https>HTTPS</https>
+                    <http>HTTP (redirect to HTTPS)</http>
+                    <ssh>SSH</ssh>
+                    <ping>PING</ping>
+                    <snmp>SNMP</snmp>
+                </OptionValues>
+            </admin_access6>
+            <!-- remembers how a static IPv6 address was entered (routed prefix + host part) -->
+            <ipv6_routed_prefix type="NetworkField">
+                <AddressFamily>ipv6</AddressFamily>
+                <NetMaskRequired>Y</NetMaskRequired>
+            </ipv6_routed_prefix>
+            <ipv6_host type="TextField"/>
+        </interface>
+        <!-- secondary IPv4 / additional IPv6 addresses (IP alias virtual IPs) with their own administrative access -->
+        <secondary type="ArrayField">
+            <ifkey type="TextField">
+                <Required>Y</Required>
+                <Mask>/^[a-z0-9_]{1,32}$/i</Mask>
+            </ifkey>
+            <address type="NetworkField">
+                <Required>Y</Required>
+                <NetMaskRequired>Y</NetMaskRequired>
+            </address>
+            <admin_access type="OptionField">
+                <Multiple>Y</Multiple>
+                <OptionValues>
+                    <https>HTTPS</https>
+                    <http>HTTP (redirect to HTTPS)</http>
+                    <ssh>SSH</ssh>
+                    <ping>PING</ping>
+                    <snmp>SNMP</snmp>
+                </OptionValues>
+            </admin_access>
+        </secondary>
+    </items>
+</model>

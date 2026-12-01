@@ -1,0 +1,31 @@
+<model>
+    <mount>//OPNsense/PolicyNet/InterfaceNames</mount>
+    <version>1.0.0</version>
+    <description>Stable port names (port1..portN) of physical interfaces, assigned once per hardware address</description>
+    <items>
+        <port type="ArrayField">
+            <mac type="MacAddressField">
+                <Required>Y</Required>
+                <Constraints>
+                    <check001>
+                        <ValidationMessage>Only one name per port is allowed.</ValidationMessage>
+                        <type>UniqueConstraint</type>
+                    </check001>
+                </Constraints>
+            </mac>
+            <name type="TextField">
+                <Required>Y</Required>
+                <Mask>/^[a-z][a-z0-9_.-]{0,14}$/i</Mask>
+                <ValidationMessage>Up to 15 letters, digits, dots, dashes or underscores, starting with a letter.</ValidationMessage>
+                <Constraints>
+                    <check001>
+                        <ValidationMessage>This name is already used by another port.</ValidationMessage>
+                        <type>UniqueConstraint</type>
+                    </check001>
+                </Constraints>
+            </name>
+            <!-- kernel device the port was last seen as, informational -->
+            <device type="TextField"/>
+        </port>
+    </items>
+</model>

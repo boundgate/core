@@ -1,0 +1,91 @@
+<model>
+    <mount>//OPNsense/PolicyNet/Devices</mount>
+    <version>1.0.1</version>
+    <description>Known devices: DHCP reservations, DNS names and firewall address objects</description>
+    <items>
+        <devices>
+            <device type="ArrayField">
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z][A-Za-z0-9_\-]{0,26}$/</Mask>
+                    <ValidationMessage>A name starts with a letter and may contain up to 27 letters, digits and _ - characters.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A device with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                            <caseInsensitive>Y</caseInsensitive>
+                        </check001>
+                    </Constraints>
+                </name>
+                <interface type="InterfaceField">
+                    <BlankDesc>Any</BlankDesc>
+                    <Filters>
+                        <if>/^(?!lo0$).*/</if>
+                        <type>/(?s)^((?!group).)*$/</type>
+                    </Filters>
+                </interface>
+                <mac type="MacAddressField">
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A device with this MAC address already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                            <caseInsensitive>Y</caseInsensitive>
+                        </check001>
+                    </Constraints>
+                </mac>
+                <ipv4 type="NetworkField">
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <AddressFamily>ipv4</AddressFamily>
+                    <ValidationMessage>Please enter a valid IPv4 address.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>This address is already reserved for another device.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </ipv4>
+                <ipv6 type="OPNsense\Policy\FieldTypes\PolicyIpField">
+                    <IpKind>host</IpKind>
+                    <Mask>/^[0-9a-fA-F:]{2,39}$/</Mask>
+                    <ValidationMessage>Enter a full IPv6 address or a host part like ::50.</ValidationMessage>
+                </ipv6>
+                <duid type="TextField">
+                    <Mask>/^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){3,129}$/</Mask>
+                    <ValidationMessage>The DUID must be a colon separated hexadecimal sequence, e.g. 00:01:00:01:2a:...</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A device with this DUID already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                            <caseInsensitive>Y</caseInsensitive>
+                        </check001>
+                    </Constraints>
+                </duid>
+                <dns_name type="TextField">
+                    <Mask>/^([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])$/</Mask>
+                    <ValidationMessage>The DNS name must be a single label of letters, digits and hyphens.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>Another device already uses this DNS name.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                            <caseInsensitive>Y</caseInsensitive>
+                        </check001>
+                    </Constraints>
+                </dns_name>
+                <!-- DHCP: reserve the IPv4 address for this MAC, or never answer it (block) -->
+                <dhcp_action type="OptionField">
+                    <Required>Y</Required>
+                    <Default>reserve</Default>
+                    <OptionValues>
+                        <reserve>Reserve IP</reserve>
+                        <block>Block</block>
+                    </OptionValues>
+                </dhcp_action>
+                <address_object type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                </address_object>
+                <description type="DescriptionField"/>
+            </device>
+        </devices>
+    </items>
+</model>

@@ -1,0 +1,47 @@
+<acl>
+    <page-policynet-interfaces>
+        <name>Network: Interfaces</name>
+        <patterns>
+            <pattern>ui/policy_net/interfaces</pattern>
+            <pattern>ui/policy_net/interfaces/*</pattern>
+            <pattern>api/policy_net/interfaces/*</pattern>
+            <pattern>api/policy_net/zones/*</pattern>
+            <pattern>api/policy_net/lldp/*</pattern>
+            <pattern>api/policy_portal/*</pattern>
+        </patterns>
+    </page-policynet-interfaces>
+    <page-policynet-dhcp>
+        <name>Network: DHCP (interface editor)</name>
+        <patterns>
+            <pattern>ui/policy_net/dhcp/*</pattern>
+            <pattern>ui/policy_net/dhcp?*</pattern>
+            <pattern>api/policy_net/dhcp/*</pattern>
+        </patterns>
+    </page-policynet-dhcp>
+    <page-policynet-dns>
+        <name>Network: DNS</name>
+        <patterns>
+            <pattern>ui/policy_net/dns/*</pattern>
+            <pattern>api/policy_net/dns/*</pattern>
+            <pattern>ui/policy_net/dns_servers/*</pattern>
+            <pattern>api/policy_net/dns_database/*</pattern>
+        </patterns>
+    </page-policynet-dns>
+    <page-policynet-devices>
+        <name>Network: Devices</name>
+        <patterns>
+            <pattern>ui/policy_net/devices/*</pattern>
+            <pattern>api/policy_net/devices/*</pattern>
+        </patterns>
+    </page-policynet-devices>
+    <page-policynet-leases>
+        <name>Dashboard: DHCP Monitor and Asset Identity Center</name>
+        <patterns>
+            <pattern>ui/policy_net/leases/*</pattern>
+            <pattern>ui/policy_net/leases?*</pattern>
+            <pattern>api/policy_net/leases/*</pattern>
+            <pattern>ui/policy_net/assets</pattern>
+            <pattern>ui/policy_net/assets/*</pattern>
+        </patterns>
+    </page-policynet-leases>
+</acl>

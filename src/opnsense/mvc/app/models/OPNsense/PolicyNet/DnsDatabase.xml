@@ -1,0 +1,139 @@
+<model>
+    <mount>//OPNsense/PolicyNet/DnsDatabase</mount>
+    <version>1.0.0</version>
+    <description>DNS database: local zones and their records, served by Unbound per view</description>
+    <items>
+        <zones>
+            <zone type="ArrayField">
+                <enabled type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                </enabled>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9_.\-]{0,34}$/</Mask>
+                    <ValidationMessage>Enter a name of up to 35 letters, digits, dots, dashes or underscores.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A DNS zone with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <domain type="HostnameField">
+                    <Required>Y</Required>
+                    <IsDNSName>Y</IsDNSName>
+                    <IpAllowed>N</IpAllowed>
+                    <ValidationMessage>Please enter a valid domain name, e.g. example.com.</ValidationMessage>
+                </domain>
+                <!-- shadow: clients of interfaces with the shadow view (internal), public: interfaces with the public view -->
+                <view type="OptionField">
+                    <Required>Y</Required>
+                    <Default>shadow</Default>
+                    <OptionValues>
+                        <shadow>Shadow</shadow>
+                        <public>Public</public>
+                    </OptionValues>
+                </view>
+                <!-- authoritative: names not listed are answered NXDOMAIN (Unbound static zone), otherwise they
+                     are resolved normally (transparent zone, split DNS) -->
+                <authoritative type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                </authoritative>
+                <ttl type="IntegerField">
+                    <Required>Y</Required>
+                    <Default>86400</Default>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>2147483647</MaximumValue>
+                    <ValidationMessage>The TTL must be between 0 and 2147483647 seconds.</ValidationMessage>
+                </ttl>
+                <primary_name type="TextField">
+                    <Required>Y</Required>
+                    <Default>dns</Default>
+                    <Mask>/^[A-Za-z0-9]([A-Za-z0-9\-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9\-]{0,61}[A-Za-z0-9])?)*\.?$/</Mask>
+                    <ValidationMessage>Enter a host name (e.g. dns) or a fully qualified name ending with a dot.</ValidationMessage>
+                </primary_name>
+                <contact type="TextField">
+                    <Required>Y</Required>
+                    <Default>host</Default>
+                    <Mask>/^[A-Za-z0-9._%+\-]{1,64}(@[A-Za-z0-9.\-]{1,190})?$/</Mask>
+                    <ValidationMessage>Enter a mailbox name (e.g. host) or an email address.</ValidationMessage>
+                </contact>
+                <forwarder type="NetworkField">
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <AsList>Y</AsList>
+                    <ValidationMessage>Enter one or more IPv4 or IPv6 addresses.</ValidationMessage>
+                </forwarder>
+                <description type="DescriptionField"/>
+            </zone>
+        </zones>
+        <entries>
+            <entry type="ArrayField">
+                <enabled type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                </enabled>
+                <zone type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/</Mask>
+                </zone>
+                <type type="OptionField">
+                    <Required>Y</Required>
+                    <Default>A</Default>
+                    <OptionValues>
+                        <A>Address (A)</A>
+                        <AAAA>IPv6 Address (AAAA)</AAAA>
+                        <CNAME>Canonical Name (CNAME)</CNAME>
+                        <MX>Mail Exchange (MX)</MX>
+                        <NS>Name Server (NS)</NS>
+                        <PTR>Pointer (PTR)</PTR>
+                        <TXT>Text (TXT)</TXT>
+                        <SRV>Service (SRV)</SRV>
+                    </OptionValues>
+                </type>
+                <!-- relative to the zone domain, empty or @ for the domain itself -->
+                <hostname type="TextField">
+                    <Mask>/^(@|[A-Za-z0-9_]([A-Za-z0-9_\-]{0,61}[A-Za-z0-9_])?(\.[A-Za-z0-9_]([A-Za-z0-9_\-]{0,61}[A-Za-z0-9_])?)*)$/</Mask>
+                    <ValidationMessage>Enter a host name relative to the zone, e.g. www, mail or _sip._tcp (empty or @ for the domain itself).</ValidationMessage>
+                </hostname>
+                <ip type="NetworkField">
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <ValidationMessage>Please enter a valid IP address.</ValidationMessage>
+                </ip>
+                <!-- CNAME canonical name, MX / NS / SRV target, PTR host name -->
+                <target type="TextField">
+                    <Mask>/^[A-Za-z0-9_]([A-Za-z0-9_\-]{0,61}[A-Za-z0-9_])?(\.[A-Za-z0-9_]([A-Za-z0-9_\-]{0,61}[A-Za-z0-9_])?)*\.?$/</Mask>
+                    <ValidationMessage>Enter a host name, e.g. www or mail.example.com.</ValidationMessage>
+                </target>
+                <preference type="IntegerField">
+                    <Default>10</Default>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>65535</MaximumValue>
+                    <ValidationMessage>Enter a value between 0 and 65535.</ValidationMessage>
+                </preference>
+                <weight type="IntegerField">
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>65535</MaximumValue>
+                    <ValidationMessage>Enter a value between 0 and 65535.</ValidationMessage>
+                </weight>
+                <port type="PortField"/>
+                <text type="TextField">
+                    <Mask>/^[^'"\\\x00-\x1f]{1,1024}$/u</Mask>
+                    <ValidationMessage>Enter up to 1024 characters, without quotes or backslashes.</ValidationMessage>
+                </text>
+                <ttl type="IntegerField">
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>2147483647</MaximumValue>
+                    <ValidationMessage>The TTL must be between 0 and 2147483647 seconds.</ValidationMessage>
+                </ttl>
+                <!-- reverse (PTR) record for A / AAAA entries -->
+                <ptr type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                </ptr>
+                <description type="DescriptionField"/>
+            </entry>
+        </entries>
+    </items>
+</model>

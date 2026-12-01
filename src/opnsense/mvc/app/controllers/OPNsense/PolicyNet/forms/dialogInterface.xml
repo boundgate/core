@@ -1,0 +1,209 @@
+<form>
+    <field>
+        <type>header</type>
+        <label>Interface</label>
+    </field>
+    <field>
+        <id>netif.kind</id>
+        <label>Type</label>
+        <type>dropdown</type>
+        <style>selectpicker policynet-toggle</style>
+        <help>The kind of interface to create. Device, assignment and addresses are configured in one step and the interface is ready after saving.</help>
+    </field>
+    <field>
+        <id>netif.device</id>
+        <label>Device</label>
+        <type>info</type>
+        <style>policynet-existing</style>
+        <help>Device name, as shown on Interfaces > Devices.</help>
+    </field>
+    <field>
+        <id>netif.identifier</id>
+        <label>Identifier</label>
+        <type>info</type>
+        <style>policynet-existing</style>
+        <help>Internal identifier of the assignment (lan, wan, optN), used by rules and services.</help>
+    </field>
+    <field>
+        <id>netif.name</id>
+        <label>Name</label>
+        <type>text</type>
+        <hint>guest</hint>
+        <help>Short name of the interface, up to 15 letters, digits, dots, dashes or underscores. Physical ports are named port1, port2, ... by hardware address and can be renamed; the kernel device name never changes.</help>
+    </field>
+    <field>
+        <id>netif.descr</id>
+        <label>Alias</label>
+        <type>text</type>
+        <hint>GUEST</hint>
+        <help>Description shown next to the name and on the classic pages, letters, digits and underscores. Defaults to the name.</help>
+    </field>
+    <field>
+        <id>netif.enable</id>
+        <label>Status</label>
+        <type>checkbox</type>
+    </field>
+    <field>
+        <id>netif.role</id>
+        <label>Role</label>
+        <type>dropdown</type>
+        <help>What this interface connects to. Used to suggest defaults in policies and services.</help>
+    </field>
+    <field>
+        <id>netif.device_detection</id>
+        <label>Device detection</label>
+        <type>checkbox</type>
+        <help>Detect the devices on this interface (MAC address, addresses, vendor) for the device lists, the address picker and the DHCP monitor. On by default for LAN, off for DMZ and Undefined, never on WAN.</help>
+    </field>
+    <field>
+        <id>netif.bw_up</id>
+        <label>Estimated bandwidth</label>
+        <type>text</type>
+        <hint>0</hint>
+        <help>Upstream and downstream capacity of the link in kbps: the bandwidth of the traffic shaping profiles of this interface, the automatic weights of SD-WAN members and the utilisation shown on the dashboard and SD-WAN pages. 0: not set.</help>
+    </field>
+    <field>
+        <id>netif.bw_down</id>
+        <label>Downstream</label>
+        <type>text</type>
+        <hint>0</hint>
+    </field>
+    <field>
+        <id>netif.mtu</id>
+        <label>MTU</label>
+        <type>text</type>
+        <hint>default</hint>
+        <help>Leave empty to use the device default (usually 1500).</help>
+    </field>
+    <field>
+        <type>header</type>
+        <label>Device</label>
+    </field>
+    <field>
+        <id>netif.vlan_parent</id>
+        <label>Parent interface</label>
+        <type>dropdown</type>
+        <style>selectpicker kind kind_vlan</style>
+        <help>Port or aggregate carrying the tagged traffic. Choose a VLAN to stack (QinQ).</help>
+    </field>
+    <field>
+        <id>netif.vlan_tag</id>
+        <label>VLAN ID</label>
+        <type>text</type>
+        <style>kind kind_vlan</style>
+        <hint>1-4094</hint>
+    </field>
+    <field>
+        <id>netif.lagg_members</id>
+        <label>Members</label>
+        <type>select_multiple</type>
+        <style>selectpicker kind kind_lagg</style>
+        <help>Unassigned physical ports to bundle.</help>
+    </field>
+    <field>
+        <id>netif.lagg_proto</id>
+        <label>Protocol</label>
+        <type>dropdown</type>
+        <style>selectpicker kind kind_lagg</style>
+        <help>LACP needs a matching configuration on the switch, failover does not.</help>
+    </field>
+    <field>
+        <id>netif.bridge_members</id>
+        <label>Members</label>
+        <type>select_multiple</type>
+        <style>selectpicker kind kind_bridge</style>
+        <help>Interfaces to bridge. Members usually carry no addresses of their own.</help>
+    </field>
+    <field>
+        <type>header</type>
+        <label>IPv4</label>
+    </field>
+    <field>
+        <id>netif.ipv4_mode</id>
+        <label>Addressing mode</label>
+        <type>dropdown</type>
+        <style>selectpicker policynet-toggle policynet-addressing</style>
+    </field>
+    <field>
+        <id>netif.ipv4_address</id>
+        <label>IP/Netmask</label>
+        <type>text</type>
+        <style>ipv4_mode ipv4_mode_static</style>
+        <hint>192.168.10.1/24</hint>
+    </field>
+    <field>
+        <type>header</type>
+        <label>IPv6</label>
+    </field>
+    <field>
+        <id>netif.ipv6_mode</id>
+        <label>Addressing mode</label>
+        <type>dropdown</type>
+        <style>selectpicker policynet-toggle policynet-addressing</style>
+        <help>Delegated: a /64 out of the prefix an upstream interface receives by DHCPv6, follows prefix changes. Routed prefix: a prefix routed to this firewall plus a fixed host part.</help>
+    </field>
+    <field>
+        <id>netif.ipv6_address</id>
+        <label>IP/Netmask</label>
+        <type>text</type>
+        <style>ipv6_mode ipv6_mode_static</style>
+        <hint>2001:db8:10::1/64</hint>
+    </field>
+    <field>
+        <id>netif.ipv6_routed_prefix</id>
+        <label>Routed prefix</label>
+        <type>text</type>
+        <style>ipv6_mode ipv6_mode_routed</style>
+        <hint>2001:db8:5000::/64</hint>
+        <help>Prefix your provider routes to this firewall.</help>
+    </field>
+    <field>
+        <id>netif.ipv6_host</id>
+        <label>Host part</label>
+        <type>text</type>
+        <style>ipv6_mode ipv6_mode_routed</style>
+        <hint>::1</hint>
+        <help>Interface address inside the prefix, e.g. ::1 gives 2001:db8:5000::1/64.</help>
+    </field>
+    <field>
+        <id>netif.ipv6_pd_len</id>
+        <label>Request prefix</label>
+        <type>dropdown</type>
+        <style>selectpicker ipv6_mode ipv6_mode_dhcp6</style>
+        <help>Size of the prefix to request from the provider for delegation to internal interfaces.</help>
+    </field>
+    <field>
+        <id>netif.ipv6_track_interface</id>
+        <label>Upstream interface</label>
+        <type>dropdown</type>
+        <style>selectpicker ipv6_mode ipv6_mode_track</style>
+        <help>Interface receiving the delegated prefix (DHCPv6 with a prefix request).</help>
+    </field>
+    <field>
+        <id>netif.ipv6_prefix_id</id>
+        <label>Prefix ID</label>
+        <type>text</type>
+        <style>ipv6_mode ipv6_mode_track</style>
+        <hint>0x1</hint>
+        <help>Hexadecimal number of the /64 to use out of the delegated prefix, unique per interface.</help>
+    </field>
+    <field>
+        <type>header</type>
+        <label>Administrative access</label>
+    </field>
+    <field>
+        <id>netif.admin_access</id>
+        <label>Administrative access</label>
+        <type>select_multiple</type>
+        <help>Administrative Access opens a management service of the firewall on this interface (separately for IPv4 and IPv6): the service listens and is allowed here. PING: ICMP echo (IPv4) / ICMPv6 echo request 128 (IPv6); HTTP only redirects to HTTPS and requires HTTPS. Local-In policies only restrict access (a DENY policy blocks it, e.g. to limit the sources); they never open a service. Takes effect when Local-In Policy is enabled.</help>
+    </field>
+    <field>
+        <type>header</type>
+        <label>Network services</label>
+    </field>
+    <field>
+        <id>netif.services</id>
+        <label>DHCP and DNS</label>
+        <type>info</type>
+    </field>
+</form>

@@ -1,0 +1,42 @@
+<model>
+    <mount>//OPNsense/PolicyNet/Zones</mount>
+    <version>1.0.0</version>
+    <description>Interface zones: named groups of interfaces used as one interface by policies (reference firewall "zone")</description>
+    <items>
+        <zones>
+            <zone type="ArrayField">
+                <!-- referenced as "zone:<name>" by the policy interface fields (PolicyInterfaceField) -->
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9_.-]{0,34}$/</Mask>
+                    <ValidationMessage>A zone name may contain up to 35 letters, digits and the characters _ . - and must start with a letter or digit.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A zone with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <!-- on (default, like the reference): traffic between members needs a policy; off: it passes without one -->
+                <block_intrazone type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </block_intrazone>
+                <!-- assigned interfaces of any kind (port, VLAN, aggregate, bridge, tunnel interface), not interface
+                     groups, dynamic tunnel groups or lo0; exclusivity checked in InterfaceZones::performValidation() -->
+                <members type="InterfaceField">
+                    <Multiple>Y</Multiple>
+                    <Filters>
+                        <if>/^(?!lo0$).*/</if>
+                        <virtual>/^(?!1$).*/</virtual>
+                    </Filters>
+                    <ValidationMessage>Select interfaces of this firewall.</ValidationMessage>
+                </members>
+                <description type="TextField">
+                    <Mask>/^[^\r\n]{0,127}$/u</Mask>
+                    <ValidationMessage>Up to 127 characters on one line.</ValidationMessage>
+                </description>
+            </zone>
+        </zones>
+    </items>
+</model>

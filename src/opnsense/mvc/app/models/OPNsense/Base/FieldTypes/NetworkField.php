@@ -67,7 +67,14 @@ class NetworkField extends BaseSetField
      */
     public function setValue($value)
     {
-        parent::setValue(trim(strtolower($value)));
+        $value = trim(strtolower($value));
+        /* os-policy: also accept "a.b.c.d m.m.m.m" / "a.b.c.d/m.m.m.m" and full IPv6, stored as CIDR (host bits kept) */
+        if ($value !== '' && class_exists('OPNsense\Policy\IpInput')) {
+            $value = $this->internalAsList
+                ? \OPNsense\Policy\IpInput::normalizeList($value, $this->internalFieldSeparator, 'prefix')
+                : \OPNsense\Policy\IpInput::normalize($value, 'prefix');
+        }
+        parent::setValue($value);
     }
 
     /**
@@ -132,6 +139,12 @@ class NetworkField extends BaseSetField
      */
     protected function defaultValidationMessage()
     {
+        if ($this->internalNetMaskAllowed === false && strpos((string)$this->internalValue, '/') !== false) {
+            return gettext('Enter an address without a netmask or prefix length.');
+        }
+        if ($this->internalNetMaskRequired === true && strpos((string)$this->internalValue, '/') === false) {
+            return gettext('Enter the address with its prefix length (/24) or netmask (255.255.255.0).');
+        }
         return gettext('Please specify a valid network segment or IP address.');
     }
 

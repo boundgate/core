@@ -1,0 +1,90 @@
+<form>
+    <field>
+        <id>device.name</id>
+        <label>Name</label>
+        <type>text</type>
+        <help>Unique name, also used for the firewall address object dev_name (letters, digits, _ and -).</help>
+        <grid_view>
+            <sequence>10</sequence>
+            <order>asc</order>
+        </grid_view>
+    </field>
+    <field>
+        <id>device.interface</id>
+        <label>Interface</label>
+        <type>dropdown</type>
+        <help>Network the device lives on, needed when the IPv6 reservation is a host part.</help>
+        <grid_view>
+            <sequence>20</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>device.mac</id>
+        <label>MAC address</label>
+        <type>text</type>
+        <hint>aa:bb:cc:dd:ee:ff</hint>
+        <help>Hardware address, used for the DHCP reservations and to find all addresses of the device.</help>
+        <grid_view>
+            <sequence>30</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>device.ipv4</id>
+        <label>IPv4 reservation</label>
+        <type>text</type>
+        <hint>dynamic</hint>
+        <help>Fixed IPv4 address handed out by DHCP. Leave empty for a dynamic address.</help>
+        <grid_view>
+            <sequence>40</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>device.ipv6</id>
+        <label>IPv6 reservation</label>
+        <type>text</type>
+        <hint>::50</hint>
+        <help>Full IPv6 address, or a host part like ::50 that is combined with the current prefix of the interface and follows prefix changes. Handed out via DHCPv6 (managed mode) and used for the AAAA record.</help>
+        <grid_view>
+            <sequence>50</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>device.duid</id>
+        <label>DUID</label>
+        <type>text</type>
+        <advanced>true</advanced>
+        <help>DHCPv6 client identifier. Only needed when the IPv6 reservation does not work by MAC address, e.g. behind a relay.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>device.dns_name</id>
+        <label>DNS name</label>
+        <type>text</type>
+        <hint>none</hint>
+        <help>Host name in the local domain, resolves to the reserved addresses (A and AAAA). Leave empty for no DNS records.</help>
+        <grid_view>
+            <sequence>60</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>device.address_object</id>
+        <label>Address object</label>
+        <type>info</type>
+        <help>Only DHCP reservations (a MAC address with a reserved IPv4 address) get the address object dev_name. It covers all IPv4 and IPv6 addresses seen for this MAC address (including SLAAC and temporary addresses), for use in policies.</help>
+        <grid_view>
+            <sequence>70</sequence>
+            <formatter>object</formatter>
+        </grid_view>
+    </field>
+    <field>
+        <id>device.description</id>
+        <label>Description</label>
+        <type>text</type>
+        <help>You may enter a description here for your reference.</help>
+        <grid_view>
+            <sequence>80</sequence>
+        </grid_view>
+    </field>
+</form>

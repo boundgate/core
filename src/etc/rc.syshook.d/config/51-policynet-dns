@@ -1,0 +1,38 @@
+#!/bin/sh
+
+# os-policy: DNS over TLS / HTTPS use a trust store certificate, copied for Unbound when it starts.
+# Restart Unbound when that certificate changed (renewal, other certificate selected, DoT / DoH toggled
+# without a restart). Other config changes only cost the signature check.
+
+SIGFILE=/var/run/ospolicy_dns_tls.sig
+[ -f /usr/local/opnsense/mvc/app/library/OPNsense/PolicyNet/DnsServer.php ] || exit 0
+
+SIG=$(/usr/local/bin/php -r '
+$cfg = @simplexml_load_file("/conf/config.xml");
+if ($cfg === false) {
+    exit(1);
+}
+$dns = $cfg->OPNsense->PolicyNet->NetServices->dns ?? null;
+$used = false;
+foreach ($dns->service ?? [] as $svc) {
+    $used = $used || (string)$svc->dot === "1" || (string)$svc->doh === "1";
+}
+if (!$used) {
+    echo "";
+    exit(0);
+}
+$ref = (string)$dns->tls_cert;
+foreach ($cfg->cert as $cert) {
+    if ($ref !== "" && (string)$cert->refid === $ref && (string)$cert->crt !== "" && (string)$cert->prv !== "") {
+        echo md5($ref . (string)$cert->crt . (string)$cert->prv);
+        exit(0);
+    }
+}
+echo "missing";
+') || exit 0
+
+if [ "$(cat "${SIGFILE}" 2>/dev/null)" = "${SIG}" ]; then
+	exit 0
+fi
+
+/usr/local/sbin/configctl -d unbound restart > /dev/null
