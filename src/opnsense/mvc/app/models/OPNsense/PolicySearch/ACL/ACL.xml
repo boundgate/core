@@ -1,0 +1,13 @@
+<acl>
+    <!--
+        Object index of the header search (slate theme). GUI sessions read it without this privilege
+        (Policy\Api\SearchController::doAuth), it lists only the object types whose pages the user may
+        open. API key clients need this privilege.
+    -->
+    <page-policy-search>
+        <name>System: Header search object index</name>
+        <patterns>
+            <pattern>api/policy/search/index</pattern>
+        </patterns>
+    </page-policy-search>
+</acl>

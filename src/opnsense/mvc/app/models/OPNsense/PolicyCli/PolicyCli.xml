@@ -1,0 +1,20 @@
+<model>
+    <mount>//OPNsense/PolicyCli</mount>
+    <version>1.0.0</version>
+    <description>Web CLI console</description>
+    <items>
+        <general>
+            <enabled type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </enabled>
+            <idle_timeout type="IntegerField">
+                <Default>15</Default>
+                <Required>Y</Required>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>1440</MaximumValue>
+                <ValidationMessage>Specify an idle timeout between 1 and 1440 minutes.</ValidationMessage>
+            </idle_timeout>
+        </general>
+    </items>
+</model>

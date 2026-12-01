@@ -1,0 +1,26 @@
+<menu>
+    <!-- security overview of the session log, next to the stock dashboard (Dashboard > Status) -->
+    <Lobby>
+        <SecurityDashboard order="20" VisibleName="Security" url="/ui/policy_report/dashboard" cssClass="fa fa-shield fa-fw">
+            <Range url="/ui/policy_report/dashboard#*" visibility="hidden"/>
+        </SecurityDashboard>
+    </Lobby>
+    <LogReport order="90" VisibleName="Log &amp; Report" cssClass="fa fa-area-chart">
+        <ForwardTraffic order="10" VisibleName="Forward Traffic" url="/ui/policy_report/forward" cssClass="fa fa-exchange fa-fw">
+            <Filter url="/ui/policy_report/forward#*" visibility="hidden"/>
+        </ForwardTraffic>
+        <LocalTraffic order="20" VisibleName="Local Traffic" url="/ui/policy_report/local" cssClass="fa fa-home fa-fw">
+            <Filter url="/ui/policy_report/local#*" visibility="hidden"/>
+        </LocalTraffic>
+        <Security order="40" VisibleName="Security" url="/ui/policy_report/security" cssClass="fa fa-shield fa-fw">
+            <Filter url="/ui/policy_report/security#*" visibility="hidden"/>
+        </Security>
+        <Events order="30" VisibleName="Events" url="/ui/policy_report/events" cssClass="fa fa-bell fa-fw">
+            <Filter url="/ui/policy_report/events#*" visibility="hidden"/>
+        </Events>
+        <TopViews order="50" VisibleName="Top Views" url="/ui/policy_report/top" cssClass="fa fa-bar-chart fa-fw">
+            <Filter url="/ui/policy_report/top#*" visibility="hidden"/>
+        </TopViews>
+        <Settings order="60" VisibleName="Settings" url="/ui/policy_report/settings" cssClass="fa fa-cog fa-fw"/>
+    </LogReport>
+</menu>

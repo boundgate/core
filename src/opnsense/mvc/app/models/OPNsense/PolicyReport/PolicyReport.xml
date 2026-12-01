@@ -1,0 +1,86 @@
+<model>
+    <!-- the config location of the former OPNsense\PolicyLog model is kept, existing settings stay valid -->
+    <mount>//OPNsense/PolicyLog</mount>
+    <version>1.0.0</version>
+    <description>Log &amp; Report: session log collector settings and saved log filters</description>
+    <items>
+        <general>
+            <enabled type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </enabled>
+            <retention_days type="IntegerField">
+                <Default>30</Default>
+                <Required>Y</Required>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>3650</MaximumValue>
+                <ValidationMessage>Keep logs between 1 and 3650 days.</ValidationMessage>
+            </retention_days>
+            <max_size type="IntegerField">
+                <Default>1024</Default>
+                <Required>Y</Required>
+                <MinimumValue>16</MinimumValue>
+                <MaximumValue>262144</MaximumValue>
+                <ValidationMessage>The size limit shall be between 16 and 262144 MB.</ValidationMessage>
+            </max_size>
+            <flow_port type="IntegerField">
+                <Default>2056</Default>
+                <Required>Y</Required>
+                <MinimumValue>1024</MinimumValue>
+                <MaximumValue>65535</MaximumValue>
+                <ValidationMessage>Choose a local port between 1024 and 65535.</ValidationMessage>
+            </flow_port>
+            <local_traffic type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </local_traffic>
+            <unlogged_flows type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </unlogged_flows>
+            <events type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </events>
+            <events_debug type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </events_debug>
+            <dns type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </dns>
+            <suricata type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </suricata>
+            <geoip type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </geoip>
+        </general>
+        <filters>
+            <filter type="ArrayField">
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^.{1,64}$/</Mask>
+                    <ValidationMessage>A name may contain up to 64 characters.</ValidationMessage>
+                </name>
+                <!-- page the filter belongs to, kept as plain value so searches return it unchanged -->
+                <view type="TextField">
+                    <Required>Y</Required>
+                    <Default>forward</Default>
+                    <Mask>/^(forward|local|security|events|top)$/</Mask>
+                    <ValidationMessage>Unknown log page.</ValidationMessage>
+                </view>
+                <query type="TextField">
+                    <Mask>/^.{0,2048}$/</Mask>
+                    <ValidationMessage>A filter may contain up to 2048 characters.</ValidationMessage>
+                </query>
+                <timerange type="TextField">
+                    <Mask>/^[a-z0-9]{0,8}$/</Mask>
+                </timerange>
+            </filter>
+        </filters>
+    </items>
+</model>

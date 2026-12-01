@@ -1,0 +1,73 @@
+/* System > SNMP (policy_snmp/snmp.js) */
+.pls-lists {
+    margin-top: 1.5em;
+}
+.pls-heading {
+    background: var(--osp-section-bg, rgba(127, 127, 127, 0.08));
+    padding: 6px 12px;
+    margin: 1.2em 0 0.6em;
+}
+.pls-heading h3 {
+    font-size: 1.05em;
+    font-weight: 600;
+    margin: 0;
+}
+.pls-host-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 6px;
+}
+.pls-host-row .pls-host-addr {
+    flex: 1 1 14em;
+    min-width: 10em;
+}
+.pls-host-row .pls-host-type {
+    flex: 1 1 17em;
+    min-width: 16em;
+}
+.pls-host-row .pls-host-remove {
+    flex: 0 0 auto;
+}
+.pls-status .fa {
+    margin-right: 0.35em;
+}
+.pls-status.pls-on .fa {
+    color: var(--osp-accept, #3c9a45);
+}
+.pls-status.pls-off .fa {
+    color: var(--osp-muted, #888);
+}
+/* readable information: area checkboxes with a description, fixed "Read only" access line */
+.pls-areas {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.pls-area {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    font-weight: normal;
+    cursor: pointer;
+}
+.pls-area input[type="checkbox"] {
+    margin: 3px 0 0;
+    flex: 0 0 auto;
+}
+.pls-area-text {
+    display: flex;
+    flex-direction: column;
+}
+.pls-area-name {
+    font-weight: 600;
+}
+.pls-area-desc {
+    color: var(--osp-muted, #888);
+    font-size: 0.92em;
+}
+.pls-readonly .fa {
+    margin-right: 0.4em;
+    color: var(--osp-muted, #888);
+}

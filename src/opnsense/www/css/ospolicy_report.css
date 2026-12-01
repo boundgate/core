@@ -1,0 +1,1438 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/*
+ * Log & Report viewer. Sizes are em based on one fluid root size (14px at narrow, 15px at wide screens),
+ * so toolbar, table and panels scale together. Bootstrap's html font-size is 10px, rem is not used.
+ * Layout is fluid: the toolbar wraps by group, low priority columns collapse with the table width
+ * (container queries), the details panel docks beside the table on wide screens and overlays on narrow ones.
+ */
+
+.pl-page,
+.pl-scale {
+    --pl-accent: #C03E14;
+    --pl-accent-tint: rgba(192, 62, 20, 0.09);
+    --pl-accent-line: rgba(192, 62, 20, 0.45);
+    --pl-accept: #2E8B57;
+    --pl-deny: #C9302C;
+    --pl-line: #dde1e4;
+    --pl-band: #f1f3f4;
+    --pl-muted: #6b757d;
+    --pl-ctl: var(--slate-ctl-h, 2.1em);
+    font-size: var(--slate-fs, clamp(14px, 12px + 0.2vw, 15px));
+    line-height: 1.45;
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* popups live on <body>, they get the same scale */
+.pl-scale {
+    font-size: var(--slate-fs, clamp(14px, 12px + 0.2vw, 15px));
+    line-height: 1.45;
+}
+
+/* -- toolbar: groups wrap as a whole, the search takes the free space */
+
+.pl-toolbar {
+    container: pltool / inline-size;
+}
+
+.pl-toolbar-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55em;
+    padding: 0.9em 1em 0.6em 1em;
+}
+
+.pl-group {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.4em;
+}
+
+.pl-page .btn,
+.pl-page select.form-control,
+.pl-page input.form-control {
+    font-size: 1em;
+    height: var(--pl-ctl);
+    padding: 0 0.75em;
+    line-height: calc(var(--pl-ctl) - 2px);
+}
+
+.pl-page select.form-control {
+    width: auto;
+    max-width: 100%;
+    padding-right: 1.8em;
+}
+
+.pl-page .btn.pl-icon {
+    width: var(--pl-ctl);
+    padding: 0;
+    text-align: center;
+}
+
+.pl-page .btn.active,
+.pl-page .btn.pl-on {
+    background: var(--pl-accent-tint);
+    border-color: var(--pl-accent-line);
+    color: var(--pl-accent);
+    box-shadow: none;
+}
+
+.pl-search {
+    flex: 1 1 22em;
+    min-width: min(100%, 16em);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.3em;
+    min-height: var(--pl-ctl);
+    padding: 0.15em 0.4em;
+    border: 1px solid #b9c0c5;
+    border-radius: 3px;
+    background: #fff;
+    position: relative;
+}
+
+.pl-search:focus-within {
+    border-color: var(--pl-accent);
+    box-shadow: 0 0 0 2px var(--pl-accent-tint);
+}
+
+.pl-search > a,
+.pl-search > .pl-search-icon {
+    flex: none;
+    color: var(--pl-muted);
+    cursor: pointer;
+    line-height: 1;
+    padding: 0.2em;
+}
+
+.pl-search > a:hover {
+    color: var(--pl-accent);
+    text-decoration: none;
+}
+
+.pl-search > a.pl-add {
+    color: var(--pl-accept);
+    font-size: 1.15em;
+}
+
+.pl-search > .pl-search-icon {
+    cursor: default;
+}
+
+.pl-search input.pl-query {
+    flex: 1 1 10em;
+    min-width: 6em;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    padding: 0.2em 0.1em;
+    height: calc(var(--pl-ctl) - 0.4em);
+}
+
+#pl-chips {
+    display: contents;
+}
+
+/* narrow: the search box moves to a row of its own, like the reference layout */
+@container pltool (max-width: 760px) {
+    .pl-search {
+        order: 10;
+        flex-basis: 100%;
+    }
+}
+
+@container pltool (max-width: 520px) {
+    .pl-label-text {
+        display: none;
+    }
+}
+
+.pl-help {
+    margin: 0 1em 0.6em 1em;
+    padding: 0.6em 0.8em;
+    background: var(--pl-band);
+    border-radius: 3px;
+    color: #4a545b;
+}
+
+.pl-help code {
+    white-space: nowrap;
+}
+
+.pl-errors {
+    margin: 0 1em;
+}
+
+/* -- chips */
+
+.pl-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    max-width: 100%;
+    padding: 0.1em 0.45em;
+    border-radius: 3px;
+    background: var(--pl-accent-tint);
+    border: 1px solid var(--pl-accent-line);
+}
+
+.pl-chip.pl-neg {
+    background: rgba(201, 48, 44, 0.1);
+    border-color: rgba(201, 48, 44, 0.55);
+}
+
+.pl-chip.pl-off {
+    opacity: 0.45;
+    text-decoration: line-through;
+}
+
+.pl-chip .pl-chip-text {
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pl-chip a {
+    cursor: pointer;
+    color: inherit;
+    opacity: 0.7;
+}
+
+.pl-chip a:hover {
+    opacity: 1;
+}
+
+/* -- body: table + docked details panel */
+
+.pl-body {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    min-width: 0;
+}
+
+.pl-main {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.pl-scroll {
+    container: plgrid / inline-size;
+    overflow-x: auto;
+    margin: 0 1em;
+    border: 1px solid var(--pl-line);
+    border-radius: 2px;
+}
+
+/* -- table */
+
+.pl-page .pl-table {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    font-size: 1em;
+}
+
+/* log list: column widths come from the header (report_view.js WIDTHS), never from the content */
+.pl-page #pl-table {
+    table-layout: fixed;
+}
+
+.pl-page .pl-table > thead > tr > th {
+    font-size: 1em;
+    font-weight: 600;
+    border-top: 0;
+    padding: 0.45em 0.6em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+    position: relative;
+    height: 2.4em;
+}
+
+.pl-page .pl-table > tbody > tr > td {
+    padding: 0.38em 0.6em;
+    border-top: 0;
+    border-bottom: 1px solid #edf0f2;
+    vertical-align: middle;
+    line-height: 1.5;
+}
+
+.pl-page .pl-table > tbody > tr:nth-child(even) > td {
+    background: #f7f8f9;
+}
+
+.pl-page .pl-table > tbody > tr:hover > td {
+    background: #eef1f3;
+}
+
+.pl-page .pl-table > tbody > tr.pl-selected > td {
+    background: var(--pl-accent-tint);
+    box-shadow: inset 0 1px 0 var(--pl-accent-line), inset 0 -1px 0 var(--pl-accent-line);
+}
+
+.pl-page .pl-table > tbody > tr {
+    cursor: pointer;
+}
+
+.pl-page .pl-table > tbody > tr.pl-new > td {
+    animation: pl-flash 2s ease-out;
+}
+
+@keyframes pl-flash {
+    from { background: rgba(46, 139, 87, 0.25); }
+}
+
+.pl-th-sort {
+    cursor: pointer;
+}
+
+/* column resize: the right edge of a header cell (report_view.js startResize / fitColumn) */
+.pl-col-resize {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 8px;
+    cursor: col-resize;
+    z-index: 2;
+}
+
+.pl-col-resize::after {
+    content: '';
+    position: absolute;
+    top: 25%;
+    bottom: 25%;
+    right: 0;
+    width: 1px;
+    background: var(--pl-line);
+    opacity: 0;
+}
+
+.pl-table > thead:hover .pl-col-resize::after {
+    opacity: 1;
+}
+
+.pl-col-resize:hover::after,
+body.pl-resizing .pl-col-resize:active::after {
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--pl-accent);
+    opacity: 1;
+}
+
+body.pl-resizing,
+body.pl-resizing * {
+    cursor: col-resize !important;
+    user-select: none !important;
+}
+
+.pl-measure {
+    position: absolute;
+    top: 0;
+    left: -10000px;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.pl-measure .pl-cell {
+    width: max-content;
+    overflow: visible;
+}
+
+.pl-measure .pl-cell > span {
+    overflow: visible;
+    max-width: none !important;
+}
+
+.pl-th-sort:hover {
+    color: var(--pl-accent);
+}
+
+.pl-th-filter {
+    visibility: hidden;
+    margin-left: 0.4em;
+    color: var(--pl-muted);
+    cursor: pointer;
+    padding: 0 0.2em;
+}
+
+th:hover > .pl-th-filter,
+.pl-th-filter.pl-active {
+    visibility: visible;
+}
+
+.pl-th-filter:hover,
+.pl-th-filter.pl-active {
+    color: var(--pl-accent);
+}
+
+/*
+ * cell content: one line per row like the reference firewall grid; the parts of a cell (name and address, date
+ * and time) sit side by side and shrink with an ellipsis when the column is narrow (full value in the title)
+ */
+.pl-cell {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: baseline;
+    column-gap: 0.45em;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.pl-cell > span {
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* a name keeps its room (up to 60% of the cell) before the address next to it is shortened */
+.pl-cell > span:first-child:not(:last-child) {
+    flex-shrink: 0;
+    max-width: 60%;
+}
+
+.pl-c-time .pl-cell > span:first-child:not(:last-child) {
+    max-width: none;
+}
+
+.pl-cell.pl-wrap {
+    flex-wrap: wrap;
+}
+
+.pl-cell.pl-wrap > span {
+    white-space: normal;
+}
+
+.pl-nowrap {
+    white-space: nowrap;
+}
+
+.pl-val {
+    cursor: context-menu;
+    border-bottom: 1px dashed rgba(107, 117, 125, 0.55);
+}
+
+.pl-name {
+    font-weight: 600;
+}
+
+.pl-mutedv,
+.pl-sub {
+    color: var(--pl-muted);
+}
+
+.pl-policy {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+    white-space: nowrap;
+    padding: 0 0.35em;
+    border: 1px solid var(--pl-accent-line);
+    background: var(--pl-accent-tint);
+    border-radius: 2px;
+}
+
+.pl-result {
+    white-space: nowrap;
+}
+
+.pl-result .fa {
+    margin-right: 0.3em;
+}
+
+.pl-accept .fa {
+    color: var(--pl-accept);
+}
+
+.pl-deny .fa {
+    color: var(--pl-deny);
+}
+
+.pl-deny {
+    color: var(--pl-deny);
+}
+
+.pl-arrow {
+    color: var(--pl-muted);
+}
+
+/* open session: green "running" dot and the time since it started */
+.pl-open .fa {
+    font-size: 0.55em;
+    vertical-align: 0.35em;
+    margin-right: 0.5em;
+    color: var(--pl-accept);
+}
+
+/* column priority: low priority columns collapse first when the table gets narrow */
+@container plgrid (max-width: 1100px) {
+    .pl-p3 {
+        display: none;
+    }
+}
+
+@container plgrid (max-width: 880px) {
+    .pl-p2 {
+        display: none;
+    }
+}
+
+/* narrower: the result without its volume (still in the details), so the action column can shrink */
+@container plgrid (max-width: 880px) {
+    #pl-table th.pl-c-action:not(.pl-user-w) {
+        width: 7.5em !important;
+    }
+
+    #pl-table td.pl-c-action .pl-mutedv {
+        display: none;
+    }
+}
+
+/* narrow: the time column shows the time of day only (the date is in the tooltip and the details) */
+@container plgrid (max-width: 760px) {
+    #pl-table th.pl-c-time:not(.pl-user-w) {
+        width: 6.5em !important;
+    }
+
+    #pl-table td.pl-c-time .pl-cell > span:first-child:not(:last-child) {
+        display: none;
+    }
+}
+
+/* very narrow: the destination goes after the service, rows still stay one line */
+@container plgrid (max-width: 600px) {
+    #pl-table .pl-c-dst {
+        display: none;
+    }
+}
+
+/* -- pager */
+
+.pl-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6em 1em;
+    padding: 0.7em 1em 1em 1em;
+}
+
+.pl-pager .pl-pages {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+}
+
+.pl-pager .pl-pageno {
+    display: inline-block;
+    min-width: 1.9em;
+    padding: 0.15em 0.5em;
+    text-align: center;
+    border-radius: 3px;
+    background: var(--pl-accent);
+    color: #fff;
+}
+
+.pl-pager .pl-perpage {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    color: var(--pl-muted);
+}
+
+/* -- details panel: docked beside the table on wide screens */
+
+.pl-details {
+    display: none;
+    flex: 0 0 clamp(22em, 34%, 36em);
+    margin-right: 1em;
+    border: 1px solid var(--pl-line);
+    background: #fff;
+    position: sticky;
+    top: 0.5em;
+    max-height: calc(100vh - 1em);
+    overflow-y: auto;
+}
+
+.pl-page.pl-details-open .pl-details {
+    display: block;
+}
+
+.pl-page.pl-details-open .pl-scroll {
+    margin-right: 0.6em;
+}
+
+.pl-details-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5em;
+    padding: 0.45em 0.8em;
+    border-bottom: 1px solid var(--pl-line);
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+    background: #fff;
+    z-index: 1;
+}
+
+.pl-details-head .pl-details-nav {
+    display: flex;
+    gap: 0.3em;
+    margin-left: auto;
+}
+
+.pl-details-head .btn {
+    height: 1.9em;
+    width: 1.9em;
+    padding: 0;
+    line-height: 1;
+}
+
+.pl-section > .pl-section-head {
+    display: flex;
+    align-items: center;
+    gap: 0.45em;
+    padding: 0.4em 0.8em;
+    background: var(--pl-band);
+    border-bottom: 1px solid var(--pl-line);
+    cursor: pointer;
+    user-select: none;
+    font-weight: 600;
+}
+
+.pl-section > .pl-section-head .fa {
+    color: var(--pl-muted);
+    width: 1em;
+}
+
+.pl-section.pl-collapsed > .pl-section-body {
+    display: none;
+}
+
+.pl-section-body {
+    padding: 0.5em 0.8em 0.8em 0.8em;
+}
+
+.pl-kv {
+    display: grid;
+    grid-template-columns: minmax(8em, 40%) minmax(0, 1fr);
+    column-gap: 0.8em;
+    row-gap: 0.15em;
+    margin: 0;
+}
+
+.pl-kv dt {
+    font-weight: 400;
+    color: var(--pl-muted);
+}
+
+.pl-kv dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.pl-section pre {
+    max-height: 22em;
+    overflow: auto;
+    font-size: 0.8em;
+    margin: 0;
+}
+
+.pl-related {
+    width: 100%;
+}
+
+.pl-related td {
+    padding: 0.25em 0.4em 0.25em 0;
+    border-bottom: 1px solid #edf0f2;
+    vertical-align: top;
+}
+
+.pl-related tr.pl-link {
+    cursor: pointer;
+}
+
+.pl-related tr.pl-link:hover td {
+    background: #eef1f3;
+}
+
+/* below ~1400px the panel overlays the page instead of squeezing the table */
+@media (max-width: 1399px) {
+    .pl-details {
+        position: fixed;
+        top: var(--slate-head-h, 48px);
+        right: 0;
+        bottom: 0;
+        width: min(100%, 30em);
+        max-height: none;
+        margin: 0;
+        z-index: 1040;
+        box-shadow: -4px 0 14px rgba(0, 0, 0, 0.18);
+    }
+
+    .pl-page.pl-details-open .pl-scroll {
+        margin-right: 1em;
+    }
+}
+
+/* -- popups: field list, filter editor, value menu */
+
+.pl-popover {
+    position: absolute;
+    z-index: 1050;
+    width: min(26em, calc(100vw - 1em));
+    padding: 0;
+    border: 1px solid #b9c0c5;
+    border-radius: 3px;
+    background: #fff;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+}
+
+.pl-pop-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.45em 0.8em;
+    background: #2b3339;
+    color: #fff;
+    font-weight: 600;
+    border-radius: 2px 2px 0 0;
+}
+
+.pl-pop-head a {
+    color: #fff;
+    cursor: pointer;
+    opacity: 0.8;
+}
+
+.pl-pop-head a:hover {
+    opacity: 1;
+    color: #fff;
+}
+
+.pl-pop-head .pl-pop-title {
+    flex: 1 1 auto;
+    text-align: center;
+}
+
+.pl-pop-body {
+    padding: 0.7em 0.8em;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6em;
+}
+
+.pl-pop-foot {
+    display: flex;
+    justify-content: center;
+    gap: 0.5em;
+    padding: 0.6em 0.8em;
+    border-top: 1px solid var(--pl-line);
+}
+
+.pl-pop-foot .btn {
+    min-width: 7em;
+}
+
+.pl-oprow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6em;
+}
+
+.pl-seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+}
+
+.pl-seg .btn {
+    border-radius: 0;
+    margin-left: -1px;
+    height: 1.9em;
+    line-height: calc(1.9em - 2px);
+    padding: 0 0.65em;
+}
+
+.pl-seg .btn:first-child {
+    border-radius: 3px 0 0 3px;
+    margin-left: 0;
+}
+
+.pl-seg .btn:last-child {
+    border-radius: 0 3px 3px 0;
+}
+
+.pl-seg .btn.active {
+    background: var(--pl-accent);
+    border-color: var(--pl-accent);
+    color: #fff;
+    position: relative;
+}
+
+/* NOT switch */
+.pl-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    cursor: pointer;
+    font-weight: 400;
+    margin: 0;
+}
+
+.pl-switch input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.pl-switch .pl-knob {
+    width: 2.2em;
+    height: 1.2em;
+    border-radius: 0.6em;
+    background: #b9c0c5;
+    position: relative;
+    transition: background 0.15s;
+}
+
+.pl-switch .pl-knob::after {
+    content: "";
+    position: absolute;
+    top: 0.15em;
+    left: 0.15em;
+    width: 0.9em;
+    height: 0.9em;
+    border-radius: 50%;
+    background: #fff;
+    transition: left 0.15s;
+}
+
+.pl-switch input:checked + .pl-knob {
+    background: var(--pl-deny);
+}
+
+.pl-switch input:checked + .pl-knob::after {
+    left: 1.15em;
+}
+
+.pl-switch input:focus-visible + .pl-knob {
+    outline: 2px solid var(--pl-accent);
+}
+
+.pl-popover input.form-control {
+    font-size: 1em;
+    height: 2.1em;
+}
+
+.pl-values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3em;
+}
+
+.pl-values:empty {
+    display: none;
+}
+
+.pl-sugg-title {
+    text-align: center;
+    color: var(--pl-muted);
+    border-bottom: 1px solid var(--pl-line);
+    padding-bottom: 0.3em;
+}
+
+.pl-suggestions {
+    max-height: 15em;
+    overflow-y: auto;
+}
+
+.pl-suggestions > div,
+.pl-fieldlist > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.8em;
+    padding: 0.3em 0.5em;
+    cursor: pointer;
+}
+
+.pl-suggestions > div > span:first-child {
+    overflow-wrap: anywhere;
+}
+
+.pl-suggestions > div:hover,
+.pl-fieldlist > div:hover,
+.pl-fieldlist > div.pl-hl {
+    background: #eef1f3;
+}
+
+.pl-suggestions > div.pl-selected {
+    background: var(--pl-accent-tint);
+}
+
+.pl-suggestions > div.pl-selected > span:first-child::before {
+    content: "\f00c";
+    font-family: FontAwesome;
+    color: var(--pl-accent);
+    margin-right: 0.4em;
+}
+
+.pl-fieldlist {
+    max-height: min(60vh, 32em);
+    overflow-y: auto;
+    padding: 0.3em 0;
+}
+
+.pl-fieldlist > .pl-divider {
+    border-top: 1px solid var(--pl-line);
+    margin: 0.3em 0;
+    padding: 0;
+    cursor: default;
+}
+
+.pl-fieldlist > div .pl-fieldid {
+    color: var(--pl-muted);
+    font-family: monospace;
+    font-size: 0.85em;
+}
+
+.pl-menu {
+    position: absolute;
+    z-index: 1050;
+    min-width: 16em;
+    max-width: min(30em, calc(100vw - 1em));
+    font-size: 1em;
+}
+
+.pl-menu > li > a {
+    padding: 0.4em 1em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.pl-menu > li.dropdown-header {
+    font-size: 0.85em;
+}
+
+/* -- column picker and saved filters */
+
+.pl-columns {
+    min-width: 22em;
+    max-height: calc(100vh - 12em);
+    overflow-y: auto;
+    padding: 0.4em 0.9em;
+    font-size: 1em;
+}
+
+.pl-columns > hr,
+.pl-columns > .pl-columns-reset {
+    display: block;
+}
+
+.pl-columns > hr {
+    margin: 0.4em 0;
+}
+
+.pl-columns label {
+    display: block;
+    break-inside: avoid;
+    font-weight: normal;
+    white-space: nowrap;
+    padding: 0.15em 0;
+}
+
+/* column chooser: shown columns in their order (drag a row or the arrows), hidden columns in two columns */
+.pl-colhead {
+    padding: 0.3em 0 0.15em;
+    color: var(--pl-muted);
+    font-size: 0.85em;
+    font-weight: 600;
+}
+
+.pl-collist--off {
+    column-count: 2;
+    column-gap: 1.6em;
+}
+
+.pl-colrow {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.35em;
+    break-inside: avoid;
+}
+
+.pl-colrow--off {
+    padding-left: 0.2em;
+}
+
+.pl-collist--active .pl-colrow {
+    margin: 0 -0.5em;
+    padding: 0 0.3em 0 0.5em;
+    border-radius: 3px;
+    cursor: grab;
+}
+
+.pl-collist--active .pl-colrow:hover {
+    background: var(--pl-band);
+}
+
+.pl-colrow-grip {
+    flex: none;
+    width: 1em;
+    opacity: 0.4;
+    text-align: center;
+}
+
+.pl-colrow:hover .pl-colrow-grip {
+    opacity: 0.8;
+}
+
+.pl-columns .pl-colrow-label {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 0.45em;
+    min-width: 0;
+    margin: 0;
+    cursor: pointer;
+}
+
+.pl-colrow-label input {
+    margin: 0;
+}
+
+.pl-colrow-arrows {
+    display: flex;
+    flex: none;
+    gap: 1px;
+    opacity: 0;
+}
+
+.pl-colrow:hover .pl-colrow-arrows,
+.pl-colrow:focus-within .pl-colrow-arrows {
+    opacity: 1;
+}
+
+.pl-colrow-arrow {
+    width: 1.7em;
+    padding: 0.1em 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: inherit;
+    font-size: 0.8em;
+}
+
+.pl-colrow-arrow:hover:not(:disabled) {
+    background: var(--pl-line);
+}
+
+.pl-colrow-arrow:disabled {
+    opacity: 0.3;
+}
+
+.pl-collist.pl-sorting,
+.pl-collist.pl-sorting .pl-colrow,
+.pl-collist.pl-sorting .pl-colrow-label {
+    cursor: grabbing;
+}
+
+.pl-colrow.pl-dragging {
+    background: var(--pl-band);
+    opacity: 0.55;
+}
+
+.pl-colrow.pl-drop-before::before,
+.pl-colrow.pl-drop-after::after,
+.pl-page .pl-table > thead > tr > th.pl-drop-before::before,
+.pl-page .pl-table > thead > tr > th.pl-drop-after::after {
+    position: absolute;
+    background: var(--pl-accent);
+    content: '';
+    z-index: 3;
+}
+
+.pl-colrow.pl-drop-before::before,
+.pl-colrow.pl-drop-after::after {
+    right: 0.3em;
+    left: 0.3em;
+    height: 2px;
+}
+
+.pl-colrow.pl-drop-before::before {
+    top: -1px;
+}
+
+.pl-colrow.pl-drop-after::after {
+    bottom: -1px;
+}
+
+/* header drag (column order): the header follows the pointer, a bar marks where it goes */
+.pl-page .pl-table > thead > tr > th.pl-drop-before::before,
+.pl-page .pl-table > thead > tr > th.pl-drop-after::after {
+    top: 0;
+    bottom: 0;
+    width: 3px;
+}
+
+.pl-page .pl-table > thead > tr > th.pl-drop-before::before {
+    left: 0;
+}
+
+.pl-page .pl-table > thead > tr > th.pl-drop-after::after {
+    right: 0;
+}
+
+.pl-page .pl-table > thead > tr > th.pl-th-moving {
+    opacity: 0.4;
+}
+
+.pl-th-ghost {
+    position: fixed;
+    z-index: 1060;
+    box-sizing: border-box;
+    padding: 0.45em 0.6em;
+    overflow: hidden;
+    border: 1px solid var(--slate-accent, #C03E14);
+    border-radius: 3px;
+    background: var(--osp-surface, #FFFFFF);
+    color: var(--osp-text, #333333);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    font-size: var(--slate-fs, clamp(14px, 12px + 0.2vw, 15px));
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    cursor: grabbing;
+}
+
+body.pl-col-dragging,
+body.pl-col-dragging * {
+    cursor: grabbing !important;
+    user-select: none;
+}
+
+.pl-page .dropdown-menu {
+    font-size: 1em;
+}
+
+.pl-page .dropdown-menu > li > a {
+    padding: 0.35em 1em;
+}
+
+/* -- top views */
+
+.pl-top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em 1em;
+    margin: 0 1em 0.7em 1em;
+}
+
+.pl-top-totals {
+    color: var(--pl-muted);
+}
+
+.pl-bar {
+    height: 0.3em;
+    background: rgba(192, 62, 20, 0.55);
+    margin-top: 0.25em;
+    border-radius: 1px;
+}
+
+.pl-bar.pl-bar-deny {
+    background: rgba(201, 48, 44, 0.7);
+}
+
+.pl-top-rank {
+    width: 2.5em;
+    color: var(--pl-muted);
+}
+
+/* -- security profile verdicts: Blocked red, Monitored amber, Allowed grey */
+.pl-page {
+    --pl-monitor: #B86E00;
+}
+
+.pl-sec-badge {
+    display: inline-block;
+    padding: 0 0.45em;
+    border-radius: 2px;
+    border: 1px solid currentColor;
+    font-size: 0.86em;
+    line-height: 1.45;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.pl-sec-badge.pl-sec-block {
+    color: #fff;
+    background: var(--pl-deny);
+    border-color: var(--pl-deny);
+}
+
+.pl-sec-badge.pl-sec-monitor {
+    color: #fff;
+    background: var(--pl-monitor);
+    border-color: var(--pl-monitor);
+}
+
+.pl-sec-badge.pl-sec-allow {
+    color: var(--pl-muted);
+    background: var(--pl-band);
+    border-color: var(--pl-line);
+}
+
+/* security column of a session: shield + verdict text */
+.pl-sec {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.35em;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.pl-sec .fa {
+    flex: none;
+}
+
+.pl-sec-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+.pl-sec.pl-sec-block .fa {
+    color: var(--pl-deny);
+}
+
+.pl-sec.pl-sec-monitor .fa {
+    color: var(--pl-monitor);
+}
+
+.pl-sec.pl-sec-allow .fa {
+    color: var(--pl-muted);
+}
+
+/* web filter Warning / Authenticate: Warned amber (filled), Proceeded / Authenticated amber outline */
+.pl-sec-badge.pl-sec-proceed {
+    color: var(--pl-monitor);
+    background: transparent;
+    border-color: var(--pl-monitor);
+}
+
+.pl-sec.pl-sec-proceed .fa {
+    color: var(--pl-monitor);
+}
+
+.pl-sec-count {
+    flex: none;
+    padding: 0 0.35em;
+    border-radius: 0.7em;
+    background: var(--pl-band);
+    color: var(--pl-muted);
+    font-size: 0.8em;
+}
+
+.pl-session-link {
+    color: var(--pl-accent);
+}
+
+/* details panel: security events and the implicit deny explanation */
+.pl-seclist {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+}
+
+.pl-secitem {
+    border-left: 3px solid var(--pl-line);
+    padding: 0.15em 0 0.15em 0.6em;
+}
+
+.pl-secitem-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5em;
+}
+
+.pl-secitem-engine {
+    font-weight: 600;
+}
+
+.pl-secitem-time {
+    margin-left: auto;
+    color: var(--pl-muted);
+    font-size: 0.88em;
+    white-space: nowrap;
+}
+
+.pl-secitem-text {
+    margin: 0.2em 0;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.pl-secitem-text:hover {
+    text-decoration: underline;
+}
+
+.pl-secitem-links,
+.pl-seclinks,
+.pl-explain-actions,
+.pl-explain-policies {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.3em 0.9em;
+    font-size: 0.92em;
+}
+
+.pl-secitem-url {
+    color: var(--pl-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.pl-secitem-foot {
+    padding-top: 0.2em;
+}
+
+.pl-link-item {
+    color: var(--pl-accent);
+    white-space: nowrap;
+}
+
+.pl-sec-headline {
+    padding: 0.6em 0.8em;
+    border-bottom: 1px solid var(--pl-line);
+    overflow-wrap: anywhere;
+}
+
+.pl-sec-headline .pl-seclinks {
+    margin-top: 0.4em;
+}
+
+.pl-explain-pair {
+    margin: 0 0 0.3em;
+}
+
+.pl-explain-list {
+    margin: 0 0 0.5em;
+    padding-left: 1.2em;
+}
+
+.pl-explain-list li {
+    margin-bottom: 0.3em;
+}
+
+.pl-explain-result {
+    flex-basis: 100%;
+    color: var(--pl-muted);
+}
+
+/* firewall user of a record (identity history), "multiple users" muted */
+.pl-user .fa {
+    color: var(--pl-muted);
+    margin-right: 0.2em;
+}
+.pl-user-multi {
+    color: var(--pl-muted);
+    font-style: italic;
+}
+
+/* -- Events: level bar (seven steps, information .. emergency), status, repetitions */
+.pl-level {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    white-space: nowrap;
+}
+.pl-level-bar {
+    display: inline-flex;
+    gap: 1px;
+}
+.pl-level-bar i {
+    display: inline-block;
+    width: 0.55em;
+    height: 0.75em;
+    border: 1px solid var(--pl-line);
+    background: #fff;
+}
+.pl-level-bar i.on {
+    border-color: var(--pl-accept);
+    background: var(--pl-accept);
+}
+.pl-level-warning .pl-level-bar i.on {
+    border-color: #D9A21B;
+    background: #D9A21B;
+}
+.pl-level-error .pl-level-bar i.on,
+.pl-level-critical .pl-level-bar i.on,
+.pl-level-alert .pl-level-bar i.on,
+.pl-level-emergency .pl-level-bar i.on {
+    border-color: var(--pl-deny);
+    background: var(--pl-deny);
+}
+.pl-level-debug {
+    color: var(--pl-muted);
+}
+.pl-evstatus.pl-st-good {
+    color: var(--pl-accept);
+}
+.pl-evstatus.pl-st-bad {
+    color: var(--pl-deny);
+}
+.pl-repeat {
+    display: inline-block;
+    padding: 0 0.4em;
+    border-radius: 0.7em;
+    background: var(--pl-band);
+    border: 1px solid var(--pl-line);
+    color: var(--pl-muted);
+    font-size: 0.85em;
+    line-height: 1.35;
+}

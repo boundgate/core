@@ -1,0 +1,89 @@
+<model>
+    <mount>//OPNsense/PolicyUpdates</mount>
+    <version>1.0.0</version>
+    <description>Security and data updates: one scheduler for the signatures, lists and databases of the policy modules</description>
+    <items>
+        <general>
+            <!-- scheduled updates on / off (manual "Update now" always works) -->
+            <enabled type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </enabled>
+            <!-- auto: every item at its recommended interval; every: every N hours; daily / weekly: at hour:minute -->
+            <mode type="OptionField">
+                <Default>auto</Default>
+                <Required>Y</Required>
+                <OptionValues>
+                    <auto>Automatic</auto>
+                    <every>Every</every>
+                    <daily>Daily</daily>
+                    <weekly>Weekly</weekly>
+                </OptionValues>
+            </mode>
+            <every_hours type="IntegerField">
+                <Default>6</Default>
+                <Required>Y</Required>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>24</MaximumValue>
+                <ValidationMessage>Enter a number of hours between 1 and 24.</ValidationMessage>
+            </every_hours>
+            <hour type="IntegerField">
+                <Default>3</Default>
+                <Required>Y</Required>
+                <MinimumValue>0</MinimumValue>
+                <MaximumValue>23</MaximumValue>
+                <ValidationMessage>Enter an hour between 0 and 23.</ValidationMessage>
+            </hour>
+            <minute type="IntegerField">
+                <Default>30</Default>
+                <Required>Y</Required>
+                <MinimumValue>0</MinimumValue>
+                <MaximumValue>59</MaximumValue>
+                <ValidationMessage>Enter a minute between 0 and 59.</ValidationMessage>
+            </minute>
+            <weekday type="OptionField">
+                <Default>0</Default>
+                <Required>Y</Required>
+                <OptionValues>
+                    <Option0 value="0">Sunday</Option0>
+                    <Option1 value="1">Monday</Option1>
+                    <Option2 value="2">Tuesday</Option2>
+                    <Option3 value="3">Wednesday</Option3>
+                    <Option4 value="4">Thursday</Option4>
+                    <Option5 value="5">Friday</Option5>
+                    <Option6 value="6">Saturday</Option6>
+                </OptionValues>
+            </weekday>
+            <!-- failed or outdated items raise a notification (header bell) -->
+            <notify type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </notify>
+        </general>
+        <items>
+            <!-- per item settings of the items this scheduler owns and whose module has no setting of its own -->
+            <item type="ArrayField">
+                <itemid type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[a-z0-9_]{1,32}$/</Mask>
+                </itemid>
+                <auto type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </auto>
+                <!-- seconds, empty = global schedule -->
+                <interval type="OptionField">
+                    <Required>N</Required>
+                    <OptionValues>
+                        <h1 value="3600">Every hour</h1>
+                        <h4 value="14400">Every 4 hours</h4>
+                        <h6 value="21600">Every 6 hours</h6>
+                        <h12 value="43200">Every 12 hours</h12>
+                        <d1 value="86400">Daily</d1>
+                        <w1 value="604800">Weekly</w1>
+                    </OptionValues>
+                </interval>
+            </item>
+        </items>
+    </items>
+</model>

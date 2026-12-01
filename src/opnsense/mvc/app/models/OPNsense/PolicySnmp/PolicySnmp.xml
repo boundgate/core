@@ -1,0 +1,230 @@
+<model>
+    <mount>//OPNsense/PolicySnmp</mount>
+    <version>1.0.1</version>
+    <description>System > SNMP: SNMP agent (net-snmp of the os-net-snmp plugin), communities, SNMPv3 users and notifications</description>
+    <items>
+        <general>
+            <!-- system information; the agent switch itself is the plugin's (OPNsense.netsnmp.general.enabled) -->
+            <description type="TextField">
+                <Mask>/^[^"\\\r\n]{0,255}$/u</Mask>
+                <ValidationMessage>Enter up to 255 characters without quotes or backslashes.</ValidationMessage>
+            </description>
+            <location type="TextField">
+                <Mask>/^[^"\\\r\n]{0,255}$/u</Mask>
+                <ValidationMessage>Enter up to 255 characters without quotes or backslashes.</ValidationMessage>
+            </location>
+            <contact type="TextField">
+                <Mask>/^[^"\\\r\n]{0,255}$/u</Mask>
+                <ValidationMessage>Enter up to 255 characters without quotes or backslashes.</ValidationMessage>
+            </contact>
+            <!--
+                UDP port the agent answers queries on, all versions (v1, v2c, v3): net-snmp can not bind a community or
+                user to a listening port, so the port is a setting of the agent. Also the port of the administrative
+                access "SNMP" rule and of the dynamic service ADMIN-SNMP (Policy\AdminPorts).
+            -->
+            <query_port type="IntegerField">
+                <Default>161</Default>
+                <Required>Y</Required>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>65535</MaximumValue>
+                <ValidationMessage>Enter a port between 1 and 65535.</ValidationMessage>
+            </query_port>
+            <!-- notifications the agent sends to every trap host (net-snmp has no per-host notification filter) -->
+            <events type="OptionField">
+                <Multiple>Y</Multiple>
+                <Default>cpu_high,mem_low,log_full,interface</Default>
+                <OptionValues>
+                    <cpu_high>CPU usage too high</cpu_high>
+                    <mem_low>Available memory is low</mem_low>
+                    <log_full>Available log space is low</log_full>
+                    <interface>Interface link up / down</interface>
+                    <auth_fail>Authentication failure (wrong community)</auth_fail>
+                </OptionValues>
+            </events>
+            <cpu_threshold type="IntegerField">
+                <Default>80</Default>
+                <Required>Y</Required>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>100</MaximumValue>
+                <ValidationMessage>Enter a percentage between 1 and 100.</ValidationMessage>
+            </cpu_threshold>
+            <mem_threshold type="IntegerField">
+                <Default>80</Default>
+                <Required>Y</Required>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>99</MaximumValue>
+                <ValidationMessage>Enter a percentage between 1 and 99.</ValidationMessage>
+            </mem_threshold>
+            <log_threshold type="IntegerField">
+                <Default>90</Default>
+                <Required>Y</Required>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>99</MaximumValue>
+                <ValidationMessage>Enter a percentage between 1 and 99.</ValidationMessage>
+            </log_threshold>
+        </general>
+        <communities>
+            <community type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9._@%+=:~^!$*()\[\]{}|\/?-]{1,35}$/</Mask>
+                    <ValidationMessage>Enter 1 to 35 characters: letters, digits and punctuation, no spaces, commas, quotes, backslashes or "#".</ValidationMessage>
+                </name>
+                <!-- "address/prefix type" entries separated by commas, type any (queries and traps), query or trap -->
+                <hosts type="OPNsense\Policy\FieldTypes\PolicyIpField">
+                    <IpKind>network</IpKind>
+                    <IpSeparator>,</IpSeparator>
+                    <IpTagged>Y</IpTagged>
+                </hosts>
+                <hosts6 type="OPNsense\Policy\FieldTypes\PolicyIpField">
+                    <IpKind>network</IpKind>
+                    <IpSeparator>,</IpSeparator>
+                    <IpTagged>Y</IpTagged>
+                </hosts6>
+                <query_v1 type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </query_v1>
+                <query_v2c type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </query_v2c>
+                <trap_v1 type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </trap_v1>
+                <trap_v2c type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </trap_v2c>
+                <!--
+                    Readable information (read only access): everything, or the selected areas (PolicySnmp::AREAS maps
+                    each area to its OID subtrees). Replaces the raw MIB view of 1.0.0 (migration M1_0_1).
+                -->
+                <read_access type="OptionField">
+                    <Default>all</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <all>Everything</all>
+                        <selected>Selected</selected>
+                    </OptionValues>
+                </read_access>
+                <read_areas type="OptionField">
+                    <Multiple>Y</Multiple>
+                    <OptionValues>
+                        <system>System information</system>
+                        <interfaces>Interfaces and traffic</interfaces>
+                        <ip>IP addresses and routing</ip>
+                        <protocols>TCP, UDP and ICMP statistics</protocols>
+                        <resources>Resources: CPU, memory, disks</resources>
+                        <software>Processes and installed software</software>
+                    </OptionValues>
+                </read_areas>
+                <trap_port type="PortField">
+                    <Default>162</Default>
+                    <Required>Y</Required>
+                </trap_port>
+            </community>
+        </communities>
+        <users>
+            <user type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9._-]{1,32}$/</Mask>
+                    <ValidationMessage>Enter 1 to 32 characters: letters, digits, ".", "_" or "-".</ValidationMessage>
+                </name>
+                <security_level type="OptionField">
+                    <Default>authPriv</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <noAuthNoPriv>No authentication</noAuthNoPriv>
+                        <authNoPriv>Authentication</authNoPriv>
+                        <authPriv>Authentication and privacy</authPriv>
+                    </OptionValues>
+                </security_level>
+                <auth_proto type="OptionField">
+                    <Default>SHA-256</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <MD5>MD5</MD5>
+                        <SHA>SHA1</SHA>
+                        <SHA-224>SHA224</SHA-224>
+                        <SHA-256>SHA256</SHA-256>
+                        <SHA-384>SHA384</SHA-384>
+                        <SHA-512>SHA512</SHA-512>
+                    </OptionValues>
+                </auth_proto>
+                <auth_pass type="TextField">
+                    <Mask>/^[!#-&amp;(-\[\]-~]{8,64}$/</Mask>
+                    <ValidationMessage>Enter 8 to 64 characters without spaces, quotes or backslashes.</ValidationMessage>
+                </auth_pass>
+                <priv_proto type="OptionField">
+                    <Default>AES</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <DES>DES</DES>
+                        <AES>AES</AES>
+                        <AES-192>AES192</AES-192>
+                        <AES-256>AES256</AES-256>
+                    </OptionValues>
+                </priv_proto>
+                <priv_pass type="TextField">
+                    <Mask>/^[!#-&amp;(-\[\]-~]{8,64}$/</Mask>
+                    <ValidationMessage>Enter 8 to 64 characters without spaces, quotes or backslashes.</ValidationMessage>
+                </priv_pass>
+                <!-- notification hosts (single addresses, comma separated) -->
+                <hosts type="OPNsense\Policy\FieldTypes\PolicyIpField">
+                    <IpKind>host</IpKind>
+                    <IpSeparator>,</IpSeparator>
+                </hosts>
+                <hosts6 type="OPNsense\Policy\FieldTypes\PolicyIpField">
+                    <IpKind>host</IpKind>
+                    <IpSeparator>,</IpSeparator>
+                </hosts6>
+                <queries type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </queries>
+                <traps type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </traps>
+                <!--
+                    Readable information (read only access): everything, or the selected areas (PolicySnmp::AREAS maps
+                    each area to its OID subtrees). Replaces the raw MIB view of 1.0.0 (migration M1_0_1).
+                -->
+                <read_access type="OptionField">
+                    <Default>all</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <all>Everything</all>
+                        <selected>Selected</selected>
+                    </OptionValues>
+                </read_access>
+                <read_areas type="OptionField">
+                    <Multiple>Y</Multiple>
+                    <OptionValues>
+                        <system>System information</system>
+                        <interfaces>Interfaces and traffic</interfaces>
+                        <ip>IP addresses and routing</ip>
+                        <protocols>TCP, UDP and ICMP statistics</protocols>
+                        <resources>Resources: CPU, memory, disks</resources>
+                        <software>Processes and installed software</software>
+                    </OptionValues>
+                </read_areas>
+                <trap_port type="PortField">
+                    <Default>162</Default>
+                    <Required>Y</Required>
+                </trap_port>
+            </user>
+        </users>
+    </items>
+</model>

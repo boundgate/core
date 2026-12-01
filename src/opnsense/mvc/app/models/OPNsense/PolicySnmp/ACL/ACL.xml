@@ -1,0 +1,9 @@
+<acl>
+    <page-policy-snmp>
+        <name>System: SNMP</name>
+        <patterns>
+            <pattern>ui/policy_snmp/*</pattern>
+            <pattern>api/policy_snmp/*</pattern>
+        </patterns>
+    </page-policy-snmp>
+</acl>

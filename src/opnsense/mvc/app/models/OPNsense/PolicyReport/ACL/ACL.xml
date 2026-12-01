@@ -1,0 +1,55 @@
+<acl>
+    <!-- the ACL keys stay the same as before the move to /ui/policy_report (user and group privileges are kept),
+         ui/policylog/* only redirects to the new pages -->
+    <page-policylog-view>
+        <name>Log &amp; Report: Logs and reports</name>
+        <patterns>
+            <pattern>ui/policy_report</pattern>
+            <pattern>ui/policy_report/forward*</pattern>
+            <pattern>ui/policy_report/local*</pattern>
+            <pattern>ui/policy_report/security*</pattern>
+            <pattern>ui/policy_report/events*</pattern>
+            <pattern>ui/policy_report/top*</pattern>
+            <pattern>ui/policy_report/</pattern>
+            <pattern>api/policy_report/records/*</pattern>
+            <!-- hover cards: IP and interface information (read only) -->
+            <pattern>api/policy_report/ipinfo/*</pattern>
+            <!-- saved filters can be used (read) with the view privilege, changing them needs page-policylog-filters -->
+            <pattern>api/policy_report/filters/search_item*</pattern>
+            <pattern>api/policy_report/filters/get_item*</pattern>
+            <pattern>ui/policylog/log/*</pattern>
+            <!-- read only: DNS query recording state for the "DNS filter events are not recorded" banner -->
+            <pattern>api/policy_dns/status/query_recording</pattern>
+        </patterns>
+    </page-policylog-view>
+    <page-policy-secdashboard>
+        <name>Dashboard: Security (read only)</name>
+        <patterns>
+            <pattern>ui/policy_report/dashboard*</pattern>
+            <pattern>api/policy_report/dashboard/*</pattern>
+            <!-- hover cards of the hosts -->
+            <pattern>api/policy_report/ipinfo/*</pattern>
+        </patterns>
+    </page-policy-secdashboard>
+    <page-policy-infocards>
+        <name>Policy: IP and interface information cards (read only)</name>
+        <patterns>
+            <pattern>api/policy_report/ipinfo/*</pattern>
+        </patterns>
+    </page-policy-infocards>
+    <page-policylog-filters>
+        <name>Log &amp; Report: Saved filters (add, change, delete)</name>
+        <patterns>
+            <pattern>api/policy_report/filters/*</pattern>
+        </patterns>
+    </page-policylog-filters>
+    <page-policylog-settings>
+        <name>Log &amp; Report: Settings</name>
+        <patterns>
+            <pattern>ui/policy_report/settings*</pattern>
+            <pattern>api/policy_report/settings/*</pattern>
+            <pattern>api/policy_report/service/*</pattern>
+            <pattern>ui/policylog/settings*</pattern>
+        </patterns>
+    </page-policylog-settings>
+</acl>

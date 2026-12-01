@@ -1,0 +1,432 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/* Network > Diagnostics (js/policy_diag/diag.js): cards, decision chain, packet tables, tool output */
+
+#pdg_page {
+    --pdg-good: #1e8e3e;
+    --pdg-bad: #d93025;
+    --pdg-warn: #e37400;
+    --pdg-info: #1a73e8;
+    --pdg-muted: #6b747c;
+    --pdg-accent: var(--slate-accent, #C03E14);
+    --pdg-border: var(--slate-border, #DDE2E6);
+}
+
+#pdg_page [hidden] {
+    display: none !important;
+}
+
+.pdg-panel {
+    padding-top: 12px;
+}
+
+/* cards: white panels like the reference's form panels */
+.pdg-card {
+    background: #fff;
+    border: 1px solid var(--pdg-border);
+    border-radius: 4px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    max-width: 760px;
+}
+.pdg-card--wide {
+    max-width: none;
+}
+.pdg-card-title {
+    font-size: 1.05em;
+    font-weight: 600;
+    margin: 0 0 10px;
+}
+.pdg-form {
+    margin: 0;
+}
+.pdg-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+.pdg-help,
+.pdg-note {
+    color: var(--pdg-muted);
+    margin: 0 0 10px;
+}
+.pdg-note {
+    margin: 6px 0 10px;
+}
+.pdg-warning {
+    margin-bottom: 10px;
+}
+.pdg-modes {
+    margin-bottom: 12px;
+}
+.pdg-modes .btn.active {
+    background: var(--pdg-accent);
+    border-color: var(--pdg-accent);
+    color: #fff;
+}
+.pdg-split {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 16px;
+}
+.pdg-split > .pdg-card {
+    flex: 0 1 560px;
+    min-width: 320px;
+}
+.pdg-split > .pdg-result {
+    flex: 1 1 520px;
+    min-width: 320px;
+}
+.pdg-split > .pdg-card--wide {
+    flex: 1 1 100%;
+}
+
+/* decision chain */
+.pdg-verdict {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+    border: 1px solid;
+    background: #fff;
+}
+.pdg-verdict .fa {
+    font-size: 1.3em;
+}
+.pdg-verdict.is-accept {
+    border-color: var(--pdg-good);
+    color: var(--pdg-good);
+}
+.pdg-verdict.is-deny {
+    border-color: var(--pdg-bad);
+    color: var(--pdg-bad);
+}
+.pdg-verdict.is-info {
+    border-color: var(--pdg-warn);
+    color: var(--pdg-warn);
+}
+.pdg-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    border: 1px solid var(--pdg-border);
+    border-radius: 4px;
+}
+.pdg-step {
+    display: flex;
+    gap: 10px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--pdg-border);
+    position: relative;
+}
+.pdg-step:first-child {
+    border-top: 0;
+}
+.pdg-step-icon {
+    flex: 0 0 18px;
+    padding-top: 1px;
+}
+.pdg-step.is-ok .pdg-step-icon { color: var(--pdg-good); }
+.pdg-step.is-deny .pdg-step-icon { color: var(--pdg-bad); }
+.pdg-step.is-warn .pdg-step-icon { color: var(--pdg-warn); }
+.pdg-step.is-info .pdg-step-icon { color: var(--pdg-info); }
+.pdg-step.is-skip .pdg-step-icon,
+.pdg-step.is-skip .pdg-step-title { color: var(--pdg-muted); }
+.pdg-step.is-deny .pdg-step-title { color: var(--pdg-bad); font-weight: 600; }
+.pdg-step-body {
+    min-width: 0;
+    flex: 1;
+}
+.pdg-step-title {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    overflow-wrap: anywhere;
+}
+.pdg-step-link {
+    color: var(--pdg-muted);
+}
+.pdg-step-link:hover {
+    color: var(--pdg-accent);
+}
+.pdg-step-lines {
+    list-style: none;
+    margin: 2px 0 0;
+    padding: 0;
+    color: var(--pdg-muted);
+    font-size: 0.93em;
+    overflow-wrap: anywhere;
+}
+.pdg-checks {
+    margin-top: 4px;
+    font-size: 0.93em;
+}
+.pdg-checks summary {
+    cursor: pointer;
+    color: var(--pdg-muted);
+}
+.pdg-checks ol {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0 0 0 4px;
+}
+.pdg-checks li {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+}
+.pdg-checks li.is-match {
+    color: var(--pdg-good);
+}
+.pdg-check-reason,
+.pdg-check-note {
+    color: var(--pdg-muted);
+}
+.pdg-check-reason::before {
+    content: "\2014  ";
+}
+.pdg-result-tools {
+    margin-top: 6px;
+    text-align: right;
+}
+
+/* packet tables (capture view, live flow) */
+.pdg-viewer-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+.pdg-viewer-head .pdg-card-title {
+    margin: 0;
+}
+.pdg-spacer {
+    flex: 1;
+}
+.pdg-count {
+    color: var(--pdg-muted);
+}
+.pdg-status {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+}
+.pdg-status.is-running {
+    color: var(--pdg-accent);
+}
+.pdg-packets {
+    margin: 0;
+    table-layout: auto;
+    font-size: 0.93em;
+}
+.pdg-packets th {
+    white-space: nowrap;
+    border-bottom: 1px solid var(--pdg-border);
+}
+.pdg-pkt {
+    cursor: pointer;
+}
+.pdg-pkt:hover {
+    background: #f6f7f8;
+}
+.pdg-pkt td {
+    vertical-align: top;
+}
+.pdg-col-time {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.pdg-col-n,
+.pdg-num {
+    text-align: right;
+    color: var(--pdg-muted);
+    font-variant-numeric: tabular-nums;
+}
+.pdg-info {
+    overflow-wrap: anywhere;
+    font-family: var(--bs-font-monospace, Menlo, Consolas, monospace);
+    font-size: 0.9em;
+}
+.pdg-pkt-detail td {
+    background: #f6f7f8;
+}
+.pdg-mono {
+    font-family: Menlo, Consolas, monospace;
+    font-size: 0.88em;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.pdg-empty {
+    color: var(--pdg-muted);
+    padding: 10px 0;
+}
+.pdg-ip {
+    white-space: nowrap;
+}
+.pdg-port {
+    color: var(--pdg-muted);
+}
+.pdg-filter code,
+code.pdg-filter {
+    background: none;
+    color: inherit;
+    padding: 0;
+    font-size: 0.9em;
+}
+.pdg-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 0.85em;
+    color: #fff;
+    white-space: nowrap;
+}
+.pdg-badge.is-accept {
+    background: var(--pdg-good);
+}
+.pdg-badge.is-deny {
+    background: var(--pdg-bad);
+}
+.pdg-live-status {
+    color: var(--pdg-muted);
+    margin-bottom: 6px;
+}
+
+/* tool output: the page scrolls, the output grows with it */
+.pdg-outputs {
+    margin-top: 4px;
+}
+.pdg-outputs--multi {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    gap: 12px;
+}
+.pdg-output-card {
+    max-width: none;
+}
+.pdg-output-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: baseline;
+    margin-bottom: 6px;
+}
+.pdg-output-cmd {
+    color: var(--pdg-muted);
+    font-family: Menlo, Consolas, monospace;
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+}
+.pdg-output {
+    margin: 0;
+    background: #1f2429;
+    color: #e6e9ec;
+    border: 0;
+    border-radius: 3px;
+    padding: 10px 12px;
+    font-size: 0.88em;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    min-height: 3em;
+}
+.pdg-answers {
+    margin-bottom: 8px;
+}
+
+/* sessions */
+.pdg-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: center;
+    margin-bottom: 10px;
+}
+.pdg-sum strong {
+    font-size: 1.4em;
+}
+.pdg-meter {
+    display: inline-block;
+    width: 140px;
+    height: 6px;
+    background: var(--pdg-border);
+    border-radius: 3px;
+    margin-left: 8px;
+    vertical-align: middle;
+    overflow: hidden;
+}
+.pdg-meter-bar {
+    display: block;
+    height: 100%;
+    background: var(--pdg-accent);
+}
+.pdg-filterbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: flex-end;
+    margin-bottom: 10px;
+}
+.pdg-filterbar .pdg-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.pdg-filterbar label {
+    font-weight: normal;
+    color: var(--pdg-muted);
+    margin: 0;
+    font-size: 0.9em;
+}
+.pdg-filterbar input {
+    width: 170px;
+}
+.pdg-filterbar select {
+    min-width: 120px;
+}
+.pdg-filter--buttons {
+    flex-direction: row !important;
+    gap: 6px !important;
+}
+.pdg-policy {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+}
+.pdg-lock {
+    color: var(--pdg-accent);
+}
+
+/* step link to a follow-up action (Route Lookup: trace a session in Debug Flow) */
+.pdg-step-action {
+    display: inline-block;
+    margin-top: 4px;
+}

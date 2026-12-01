@@ -1,0 +1,320 @@
+<metadata>
+    <!-- Dashboard > Status widgets (os-policy), shared code in PolicyStatusLib.js. A widget is offered only when
+         the user may call all of its endpoints. -->
+    <pdsysinfo>
+        <filename>PolicyStatusSysinfo.js</filename>
+        <link>/ui/policy/system_settings</link>
+        <endpoints>
+            <endpoint>/api/policy_dashboard/status/sysinfo</endpoint>
+        </endpoints>
+        <translations>
+            <title>System Information</title>
+            <hostname>Host name</hostname>
+            <model>Model</model>
+            <vm>Virtual machine</vm>
+            <serial>Serial number</serial>
+            <firmware>Firmware</firmware>
+            <time>System time</time>
+            <uptime>Uptime</uptime>
+            <wanip>WAN IP</wanip>
+            <nat>behind NAT</nat>
+            <nat_title>Interface address %s</nat_title>
+            <undetected>interface address</undetected>
+            <undetected_title>No answer from the address check, interface address shown</undetected_title>
+            <linkdown>link down</linkdown>
+            <settings>System settings</settings>
+        </translations>
+    </pdsysinfo>
+    <pdupdates>
+        <filename>PolicyStatusUpdates.js</filename>
+        <link>/ui/policy_updates</link>
+        <endpoints>
+            <endpoint>/api/policy_updates/items/list</endpoint>
+        </endpoints>
+        <translations>
+            <title>Firmware and Security Updates</title>
+            <fw>Firmware</fw>
+            <uptodate>Up to date</uptodate>
+            <reboot>Reboot required</reboot>
+            <available>%s updates available</available>
+            <major>Upgrade to %s available</major>
+            <unchecked>Not checked yet</unchecked>
+            <checking>Checking for updates…</checking>
+            <nocheck>Update check failed</nocheck>
+            <checked>checked %s</checked>
+            <updated>updated %s ago</updated>
+            <ago>%s ago</ago>
+            <never>never updated</never>
+            <noitems>No security services installed</noitems>
+            <data>Other databases: %s of %s up to date</data>
+            <next>next run %s</next>
+            <fwlink>Firmware</fwlink>
+            <seclink>Security updates</seclink>
+        </translations>
+    </pdupdates>
+    <pdports>
+        <filename>PolicyStatusPorts.js</filename>
+        <link>/ui/policy_net/interfaces</link>
+        <endpoints>
+            <endpoint>/api/policy_net/interfaces/search_item</endpoint>
+            <endpoint>/api/diagnostics/traffic/interface</endpoint>
+        </endpoints>
+        <translations>
+            <title>Interfaces</title>
+            <up>up</up>
+            <down>down</down>
+            <disabled>not configured</disabled>
+            <rate>Current rate in / out</rate>
+            <lan>LAN</lan>
+            <wan>WAN</wan>
+            <dmz>DMZ</dmz>
+            <summary>%s of %s ports up</summary>
+            <logical>%s logical interfaces</logical>
+            <all>Interfaces</all>
+            <util_down>Down</util_down>
+            <util_up>Up</util_up>
+            <util_tip>%s: %s of %s estimated (%s)</util_tip>
+            <util_warning>high</util_warning>
+            <util_critical>near capacity</util_critical>
+        </translations>
+    </pdports>
+    <pdcpu>
+        <filename>PolicyStatusCpu.js</filename>
+        <endpoints>
+            <endpoint>/api/policy_dashboard/status/resources</endpoint>
+            <endpoint>/api/policy_dashboard/status/history/*</endpoint>
+        </endpoints>
+        <translations>
+            <title>CPU</title>
+            <reboot>reboot</reboot>
+            <nodata>no data</nodata>
+            <usage>CPU usage</usage>
+            <current>Current usage</current>
+            <load>Load average</load>
+            <cores>CPUs</cores>
+            <range>Time range</range>
+            <range_1h>1 hour</range_1h>
+            <range_24h>24 hours</range_24h>
+            <range_7d>7 days</range_7d>
+        </translations>
+    </pdcpu>
+    <pdmemory>
+        <filename>PolicyStatusMemory.js</filename>
+        <endpoints>
+            <endpoint>/api/policy_dashboard/status/resources</endpoint>
+            <endpoint>/api/policy_dashboard/status/history/*</endpoint>
+        </endpoints>
+        <translations>
+            <title>Memory</title>
+            <reboot>reboot</reboot>
+            <nodata>no data</nodata>
+            <usage>Memory usage</usage>
+            <current>Current usage</current>
+            <used>Used</used>
+            <swap>Swap</swap>
+            <range>Time range</range>
+            <range_1h>1 hour</range_1h>
+            <range_24h>24 hours</range_24h>
+            <range_7d>7 days</range_7d>
+        </translations>
+    </pdmemory>
+    <pdsessions>
+        <filename>PolicyStatusSessions.js</filename>
+        <link>/ui/diagnostics/firewall/states</link>
+        <endpoints>
+            <endpoint>/api/policy_dashboard/status/resources</endpoint>
+            <endpoint>/api/policy_dashboard/status/history/*</endpoint>
+        </endpoints>
+        <translations>
+            <title>Sessions</title>
+            <reboot>reboot</reboot>
+            <nodata>no data</nodata>
+            <sessions>Sessions</sessions>
+            <current>Current sessions</current>
+            <limit>Table limit</limit>
+            <used>used</used>
+            <range>Time range</range>
+            <range_1h>1 hour</range_1h>
+            <range_24h>24 hours</range_24h>
+            <range_7d>7 days</range_7d>
+        </translations>
+    </pdsessions>
+    <pddisk>
+        <filename>PolicyStatusDisk.js</filename>
+        <endpoints>
+            <endpoint>/api/policy_dashboard/status/resources</endpoint>
+        </endpoints>
+        <translations>
+            <title>Disk</title>
+        </translations>
+    </pddisk>
+    <pdbandwidth>
+        <filename>PolicyStatusBandwidth.js</filename>
+        <multiple/>
+        <endpoints>
+            <endpoint>/api/policy_dashboard/status/history/*</endpoint>
+            <endpoint>/api/policy_net/interfaces/search_item</endpoint>
+            <endpoint>/api/diagnostics/traffic/interface</endpoint>
+        </endpoints>
+        <translations>
+            <title>Bandwidth</title>
+            <reboot>reboot</reboot>
+            <nodata>no data</nodata>
+            <mode>Interfaces</mode>
+            <mode_wan>All WAN interfaces</mode_wan>
+            <mode_all>All interfaces</mode_all>
+            <mode_custom>Chosen interfaces (below)</mode_custom>
+            <chosen>Chosen interfaces</chosen>
+            <title_all>all interfaces</title_all>
+            <title_wan>WAN</title_wan>
+            <title_n>%s interfaces</title_n>
+            <key>solid: in, dashed: out</key>
+            <toggle>Show or hide in the chart</toggle>
+            <none>No interface selected</none>
+            <in>in</in>
+            <out>out</out>
+            <util_down>Down</util_down>
+            <util_up>Up</util_up>
+            <util_tip>%s: %s of %s estimated (%s)</util_tip>
+            <util_warning>high</util_warning>
+            <util_critical>near capacity</util_critical>
+            <range>Time range</range>
+            <range_1h>1 hour</range_1h>
+            <range_24h>24 hours</range_24h>
+            <range_7d>7 days</range_7d>
+        </translations>
+    </pdbandwidth>
+    <pdadmins>
+        <filename>PolicyStatusAdmins.js</filename>
+        <link>/ui/auth/user</link>
+        <endpoints>
+            <endpoint>/api/policy_dashboard/status/admins</endpoint>
+        </endpoints>
+        <translations>
+            <title>Administrators</title>
+            <users>%s users</users>
+            <user>User</user>
+            <access>Access</access>
+            <source>Source</source>
+            <active>Active</active>
+            <since>Connected for</since>
+            <none>Nobody logged in</none>
+            <timeout>Existing administrators only; a GUI session ends after %s minutes without activity (System: Settings: Administration)</timeout>
+            <sessions>%s GUI sessions</sessions>
+            <badges>Logged in users per access</badges>
+        </translations>
+    </pdadmins>
+    <pdsdwan>
+        <filename>PolicyStatusSdwan.js</filename>
+        <link>/ui/policy_sdwan#slas</link>
+        <endpoints>
+            <endpoint>/api/policy_sdwan/monitor/status</endpoint>
+        </endpoints>
+        <translations>
+            <title>SD-WAN</title>
+            <none>No SD-WAN members configured</none>
+            <configure>SD-WAN</configure>
+            <disabled>disabled</disabled>
+            <alive>alive</alive>
+            <partial>partly alive</partial>
+            <dead>dead</dead>
+            <summary>%s of %s members alive</summary>
+            <stopped>monitor not running</stopped>
+            <member>Member</member>
+            <state>State</state>
+            <latency>Latency</latency>
+            <jitter>Jitter</jitter>
+            <loss>Loss</loss>
+            <monitor>Performance SLAs</monitor>
+        </translations>
+    </pdsdwan>
+    <pdsecurity>
+        <filename>PolicyStatusSecurity.js</filename>
+        <endpoints>
+            <endpoint>/api/policy_dashboard/status/security</endpoint>
+            <endpoint>/api/policy_report/records/search</endpoint>
+        </endpoints>
+        <translations>
+            <title>Security</title>
+            <hero>security events in the last 24 hours</hero>
+            <engine>Engine</engine>
+            <a_block>Blocked</a_block>
+            <a_monitor>Monitored</a_monitor>
+            <a_warn>Warned</a_warn>
+            <a_other>Other</a_other>
+            <show>Show the events</show>
+            <nolog>Log &amp; Report has no data yet</nolog>
+            <none>No security events</none>
+            <more>Security dashboard</more>
+            <menu>Security</menu>
+            <e_ips>IPS</e_ips>
+            <e_av>AntiVirus</e_av>
+            <e_webfilter>Web Filter</e_webfilter>
+            <e_dnsfilter>DNS Filter</e_dnsfilter>
+            <e_dnsbl>DNS block lists</e_dnsbl>
+            <e_app>Application Control</e_app>
+            <e_ssl>SSL Inspection</e_ssl>
+            <e_filefilter>File Filter</e_filefilter>
+        </translations>
+    </pdsecurity>
+    <pdclients>
+        <filename>PolicyStatusClients.js</filename>
+        <endpoints>
+            <endpoint>/api/policy_net/leases/search</endpoint>
+            <endpoint>/api/policy_net/devices/discovered</endpoint>
+        </endpoints>
+        <translations>
+            <title>DHCP and Devices</title>
+            <leases>DHCP leases</leases>
+            <devices>Devices</devices>
+            <online>online</online>
+            <dhcp>DHCP Monitor</dhcp>
+            <assets>Asset Identity Center</assets>
+        </translations>
+    </pdclients>
+    <pdtopsrc>
+        <filename>PolicyStatusTopSources.js</filename>
+        <endpoints>
+            <endpoint>/api/policy_report/records/aggregate</endpoint>
+        </endpoints>
+        <translations>
+            <title>Top Sources</title>
+            <name>Source</name>
+            <bytes>Bytes</bytes>
+            <sessions>Sessions</sessions>
+            <none>No traffic in the last hour</none>
+            <period>Last hour, allowed forward traffic</period>
+            <more>Top views</more>
+        </translations>
+    </pdtopsrc>
+    <pdtopdst>
+        <filename>PolicyStatusTopDestinations.js</filename>
+        <endpoints>
+            <endpoint>/api/policy_report/records/aggregate</endpoint>
+        </endpoints>
+        <translations>
+            <title>Top Destinations</title>
+            <name>Destination</name>
+            <bytes>Bytes</bytes>
+            <sessions>Sessions</sessions>
+            <none>No traffic in the last hour</none>
+            <period>Last hour, allowed forward traffic</period>
+            <more>Top views</more>
+        </translations>
+    </pdtopdst>
+    <pdtopapp>
+        <filename>PolicyStatusTopApplications.js</filename>
+        <endpoints>
+            <endpoint>/api/policy_report/records/aggregate</endpoint>
+        </endpoints>
+        <translations>
+            <title>Top Applications</title>
+            <name>Application</name>
+            <bytes>Bytes</bytes>
+            <sessions>Sessions</sessions>
+            <none>No traffic in the last hour</none>
+            <period>Last hour, allowed forward traffic</period>
+            <more>Top views</more>
+        </translations>
+    </pdtopapp>
+</metadata>

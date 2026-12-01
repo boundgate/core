@@ -1,0 +1,97 @@
+<model>
+    <mount>//OPNsense/PolicyAssets</mount>
+    <version>1.0.1</version>
+    <description>Asset Identity Center: passive OS / device detection and address history</description>
+    <items>
+        <general>
+            <!-- passive OS / device detection (DHCP, mDNS, NetBIOS, SSDP, LLDP / CDP) on interfaces with device detection -->
+            <enabled type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </enabled>
+            <!-- sampled TCP SYN fingerprints (1 in 8 connections) -->
+            <tcp type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </tcp>
+            <!-- HTTP User-Agents and TLS client fingerprints of the IPS logs -->
+            <logs type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </logs>
+            <!-- list window: devices and addresses not seen for this long are left out of the lists and MAC address objects (hours) -->
+            <history_hours type="IntegerField">
+                <Default>24</Default>
+                <Required>Y</Required>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>720</MaximumValue>
+                <ValidationMessage>Enter between 1 and 720 hours.</ValidationMessage>
+            </history_hours>
+            <!-- identity data (detection observations) of devices not seen for this long is deleted (days, 0 = never) -->
+            <forget_days type="IntegerField">
+                <Default>30</Default>
+                <Required>Y</Required>
+                <MinimumValue>0</MinimumValue>
+                <MaximumValue>3650</MaximumValue>
+                <ValidationMessage>Enter between 0 (never) and 3650 days.</ValidationMessage>
+            </forget_days>
+            <!-- optional ACTIVE probe: SNMP system group of devices on interfaces with device detection -->
+            <snmp_probe type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </snmp_probe>
+            <snmp_version type="OptionField">
+                <Default>v2c</Default>
+                <Required>Y</Required>
+                <OptionValues>
+                    <v2c>SNMP v2c</v2c>
+                    <v3>SNMP v3</v3>
+                </OptionValues>
+            </snmp_version>
+            <snmp_community type="TextField">
+                <Default>public</Default>
+                <Mask>/^[!-~]{1,64}$/</Mask>
+                <ValidationMessage>Enter a community of up to 64 printable characters without spaces.</ValidationMessage>
+            </snmp_community>
+            <snmp_user type="TextField">
+                <Mask>/^[!-~]{0,64}$/</Mask>
+                <ValidationMessage>Enter a user name of up to 64 printable characters without spaces.</ValidationMessage>
+            </snmp_user>
+            <snmp_level type="OptionField">
+                <Default>authPriv</Default>
+                <Required>Y</Required>
+                <OptionValues>
+                    <noAuthNoPriv>noAuthNoPriv</noAuthNoPriv>
+                    <authNoPriv>authNoPriv</authNoPriv>
+                    <authPriv>authPriv</authPriv>
+                </OptionValues>
+            </snmp_level>
+            <snmp_auth_proto type="OptionField">
+                <Default>SHA</Default>
+                <Required>Y</Required>
+                <OptionValues>
+                    <SHA>SHA</SHA>
+                    <SHA-256>SHA-256</SHA-256>
+                    <SHA-512>SHA-512</SHA-512>
+                    <MD5>MD5</MD5>
+                </OptionValues>
+            </snmp_auth_proto>
+            <snmp_auth_pass type="TextField">
+                <Mask>/^([!-~]{8,64})?$/</Mask>
+                <ValidationMessage>The passphrase needs 8 to 64 printable characters without spaces.</ValidationMessage>
+            </snmp_auth_pass>
+            <snmp_priv_proto type="OptionField">
+                <Default>AES</Default>
+                <Required>Y</Required>
+                <OptionValues>
+                    <AES>AES</AES>
+                    <DES>DES</DES>
+                </OptionValues>
+            </snmp_priv_proto>
+            <snmp_priv_pass type="TextField">
+                <Mask>/^([!-~]{8,64})?$/</Mask>
+                <ValidationMessage>The passphrase needs 8 to 64 printable characters without spaces.</ValidationMessage>
+            </snmp_priv_pass>
+        </general>
+    </items>
+</model>

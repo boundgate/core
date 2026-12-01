@@ -1,0 +1,43 @@
+<acl>
+    <!-- The stock "Lobby: Dashboard" privilege (every GUI user has it) with the Dashboard > Status page and its
+         widget data added: same name, so this definition replaces the stock one (copy of the 26.7 patterns). -->
+    <page-system-login-logout>
+        <name>Lobby: Dashboard</name>
+        <patterns>
+            <pattern>index.php*</pattern>
+            <pattern>ui/core/dashboard</pattern>
+            <pattern>api/core/dashboard/*</pattern>
+            <pattern>api/diagnostics/cpu_usage/*</pattern>
+            <pattern>api/diagnostics/firewall/pf_states</pattern>
+            <pattern>api/diagnostics/system/system_disk</pattern>
+            <pattern>api/diagnostics/system/system_information</pattern>
+            <pattern>api/diagnostics/system/system_resources</pattern>
+            <pattern>api/diagnostics/system/system_temperature</pattern>
+            <pattern>api/diagnostics/system/system_time</pattern>
+            <pattern>api/diagnostics/system/system_mbuf</pattern>
+            <pattern>api/diagnostics/system/system_swap</pattern>
+            <pattern>ui/policy_dashboard/status</pattern>
+            <pattern>api/policy_dashboard/dashboard/*</pattern>
+            <pattern>api/policy_dashboard/status/resources</pattern>
+            <pattern>api/policy_dashboard/status/sysinfo</pattern>
+            <pattern>api/policy_dashboard/status/wanip</pattern>
+            <pattern>api/policy_dashboard/status/history/*</pattern>
+            <!-- only starts the check for users with access to api/core/firmware/check (tested in the action) -->
+            <pattern>api/policy_dashboard/status/firmware_check</pattern>
+        </patterns>
+    </page-system-login-logout>
+    <!-- who is logged in (users and their addresses) -->
+    <page-policydashboard-admins>
+        <name>Dashboard: Status - Administrators widget</name>
+        <patterns>
+            <pattern>api/policy_dashboard/status/admins</pattern>
+        </patterns>
+    </page-policydashboard-admins>
+    <!-- security event counts, same data as Log & Report > Security -->
+    <page-policydashboard-security>
+        <name>Dashboard: Status - Security widget</name>
+        <patterns>
+            <pattern>api/policy_dashboard/status/security</pattern>
+        </patterns>
+    </page-policydashboard-security>
+</acl>

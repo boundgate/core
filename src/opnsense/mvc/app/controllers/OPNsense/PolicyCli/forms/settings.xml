@@ -1,0 +1,14 @@
+<form>
+    <field>
+        <id>policycli.general.enabled</id>
+        <label>Enable CLI Console</label>
+        <type>checkbox</type>
+        <help>Allow privileged users to open a root console (the console menu) in the browser.</help>
+    </field>
+    <field>
+        <id>policycli.general.idle_timeout</id>
+        <label>Idle timeout (minutes)</label>
+        <type>text</type>
+        <help>Close a console session after this many minutes without keyboard input.</help>
+    </field>
+</form>

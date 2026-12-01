@@ -1,0 +1,374 @@
+/*
+ * CLI Console windows (www/js/policycli/console.js)
+ * palette: header #1F2A33, accent #C03E14
+ */
+.osp-cli-layer {
+    position: fixed;
+    inset: 0 0 0 0;
+    z-index: 1040;
+    pointer-events: none;
+}
+
+.osp-cli-window {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    min-width: 420px;
+    min-height: 220px;
+    background: #000;
+    border: 1px solid #10171c;
+    border-radius: 6px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .3);
+    pointer-events: auto;
+    overflow: hidden;
+    font-family: "SourceSansPro", "Segoe UI", -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
+}
+
+.osp-cli-window.osp-cli-focused {
+    border-color: #C03E14;
+}
+
+.osp-cli-window.osp-cli-minimized {
+    display: none;
+}
+
+.osp-cli-window.osp-cli-maximized {
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: calc(100% - 34px) !important;
+    border-radius: 0;
+}
+
+.osp-cli-titlebar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 6px 0 12px;
+    background: #1F2A33;
+    color: #fff;
+    cursor: move;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    border-bottom: 2px solid #3a4853;
+}
+
+.osp-cli-focused .osp-cli-titlebar {
+    border-bottom-color: #C03E14;
+}
+
+.osp-cli-icon {
+    font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 1;
+    padding: 3px 4px;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    letter-spacing: -1px;
+}
+
+.osp-cli-title {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.osp-cli-rename {
+    width: 260px;
+    max-width: 40vw;
+    height: 24px;
+    padding: 0 6px;
+    color: #1F2A33;
+    border: 1px solid #C03E14;
+    border-radius: 3px;
+    font-size: 14px;
+}
+
+.osp-cli-status {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 12px;
+    color: #f2c3b3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0;
+    transition: opacity .2s;
+}
+
+.osp-cli-status.visible {
+    opacity: 1;
+}
+
+.osp-cli-tools {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+    gap: 2px;
+}
+
+.osp-cli-btn {
+    width: 30px;
+    height: 28px;
+    padding: 0;
+    color: #d7dde2;
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
+    font-size: 14px;
+    line-height: 28px;
+    cursor: pointer;
+}
+
+.osp-cli-btn:hover,
+.osp-cli-btn:focus-visible {
+    color: #fff;
+    background: #C03E14;
+    outline: none;
+}
+
+.osp-cli-sep {
+    width: 1px;
+    height: 18px;
+    margin: 0 4px;
+    background: #55636e;
+}
+
+.osp-cli-body {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    background: #000;
+}
+
+.osp-cli-frame {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #000;
+}
+
+.osp-cli-msg {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, .55);
+}
+
+.osp-cli-msg.visible {
+    display: flex;
+}
+
+.osp-cli-msg-card {
+    max-width: 460px;
+    padding: 18px 22px;
+    background: #1F2A33;
+    color: #e6e6e6;
+    border-top: 3px solid #C03E14;
+    border-radius: 4px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+    text-align: center;
+}
+
+.osp-cli-msg-card p {
+    margin: 0 0 14px;
+    font-size: 15px;
+}
+
+.osp-cli-msg-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+
+.osp-cli-msg .btn-primary {
+    background: #C03E14;
+    border-color: #a5350f;
+}
+
+.osp-cli-spinner {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 28px;
+    height: 28px;
+    margin: -14px 0 0 -14px;
+    border: 3px solid #3a4853;
+    border-top-color: #C03E14;
+    border-radius: 50%;
+    display: none;
+    animation: osp-cli-spin .8s linear infinite;
+}
+
+.osp-cli-loading .osp-cli-spinner {
+    display: block;
+}
+
+@keyframes osp-cli-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* resize handles */
+.osp-cli-resize {
+    position: absolute;
+    z-index: 2;
+    touch-action: none;
+}
+
+.osp-cli-resize-n, .osp-cli-resize-s { left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+.osp-cli-resize-e, .osp-cli-resize-w { top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; }
+.osp-cli-resize-n { top: -2px; }
+.osp-cli-resize-s { bottom: -2px; }
+.osp-cli-resize-e { right: -2px; }
+.osp-cli-resize-w { left: -2px; }
+.osp-cli-resize-ne, .osp-cli-resize-nw, .osp-cli-resize-se, .osp-cli-resize-sw { width: 12px; height: 12px; }
+.osp-cli-resize-ne { top: -2px; right: -2px; cursor: nesw-resize; }
+.osp-cli-resize-sw { bottom: -2px; left: -2px; cursor: nesw-resize; }
+.osp-cli-resize-nw { top: -2px; left: -2px; cursor: nwse-resize; }
+.osp-cli-resize-se { bottom: -2px; right: -2px; cursor: nwse-resize; }
+.osp-cli-maximized .osp-cli-resize { display: none; }
+
+/* covers iframes while dragging, so pointer events keep coming */
+.osp-cli-shield {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: none;
+}
+
+.osp-cli-shield.visible {
+    display: block;
+}
+
+/* bottom bar with one tab per console */
+.osp-cli-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1039;
+    height: 34px;
+    padding: 0 8px;
+    display: none;
+    align-items: stretch;
+    gap: 4px;
+    background: #1F2A33;
+    border-top: 1px solid #10171c;
+    overflow-x: auto;
+    overflow-y: hidden;
+    font-family: "SourceSansPro", "Segoe UI", -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
+}
+
+.osp-cli-dock.osp-cli-dock-visible {
+    display: flex;
+}
+
+body.osp-cli-docked {
+    padding-bottom: 34px;
+}
+
+.osp-cli-tab {
+    flex: 0 1 220px;
+    min-width: 120px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 6px 0 10px;
+    color: #c9d1d7;
+    background: #2a3843;
+    border-top: 3px solid transparent;
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.osp-cli-tab:hover {
+    color: #fff;
+    background: #33444f;
+}
+
+.osp-cli-tab.active {
+    color: #fff;
+    background: #3a4853;
+    border-top-color: #C03E14;
+}
+
+.osp-cli-tab.minimized {
+    font-style: italic;
+}
+
+.osp-cli-tab:focus-visible {
+    outline: 2px solid #C03E14;
+    outline-offset: -2px;
+}
+
+.osp-cli-tab .osp-cli-icon {
+    font-size: 9px;
+    padding: 2px 3px;
+}
+
+.osp-cli-tab-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.osp-cli-tab-close {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.osp-cli-tab-close:hover {
+    background: #C03E14;
+    color: #fff;
+}
+
+.osp-cli-clip {
+    position: fixed;
+    left: -9999px;
+    top: 0;
+}
+
+.osp-cli-dock-add {
+    flex: 0 0 auto;
+    width: 30px;
+    margin: 4px 0;
+    padding: 0;
+    color: #c9d1d7;
+    background: transparent;
+    border: 1px solid #3a4853;
+    border-radius: 3px;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.osp-cli-dock-add:hover,
+.osp-cli-dock-add:focus-visible {
+    color: #fff;
+    background: #C03E14;
+    border-color: #C03E14;
+    outline: none;
+}

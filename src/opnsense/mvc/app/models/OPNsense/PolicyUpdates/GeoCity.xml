@@ -1,0 +1,21 @@
+<model>
+    <mount>//OPNsense/PolicyGeoCity</mount>
+    <version>1.0.0</version>
+    <description>City level IP locations (MaxMind GeoLite2 City), an extra source next to the IP information database:
+        used by the VPN Location Map; downloaded by the update scheduler (provider geocity, scripts/policy_geocity)</description>
+    <items>
+        <enabled type="BooleanField">
+            <Default>0</Default>
+            <Required>Y</Required>
+        </enabled>
+        <account_id type="TextField">
+            <Mask>/^[0-9]{1,12}$/</Mask>
+            <ValidationMessage>Enter the MaxMind account ID (digits).</ValidationMessage>
+        </account_id>
+        <!-- secret: never returned by the API, never logged -->
+        <license_key type="TextField">
+            <Mask>/^[A-Za-z0-9_]{6,64}$/</Mask>
+            <ValidationMessage>Enter the MaxMind licence key (letters, digits and _).</ValidationMessage>
+        </license_key>
+    </items>
+</model>

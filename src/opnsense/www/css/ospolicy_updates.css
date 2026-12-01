@@ -1,0 +1,1303 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/* System > Updates: tabs, summary tiles, list + side panel ("Updates" box), details slide-out, settings */
+
+/* status colours, also used by the details slide-out and the toast (outside .opu-page) */
+:root {
+    --opu-ok: var(--osp-accept, #2E8B57);
+    --opu-bad: var(--osp-deny, #C0392B);
+    --opu-warn: var(--osp-warn, #D39E00);
+    --opu-run: #2C7BB6;
+}
+
+.opu-page {
+    container-type: inline-size;
+    font-size: .875rem;
+}
+
+/* ---------- tiles ---------- */
+
+.opu-tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .75rem;
+    margin-bottom: .9rem;
+}
+
+.opu-tile {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    min-width: 0;
+    padding: .75rem .9rem;
+    border: 1px solid var(--osp-border);
+    border-left: 4px solid var(--osp-border-strong);
+    border-radius: var(--osp-radius);
+    background: var(--osp-surface);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+
+button.opu-tile {
+    cursor: pointer;
+}
+
+button.opu-tile:hover {
+    background: var(--osp-soft);
+}
+
+button.opu-tile:focus-visible {
+    outline: 2px solid var(--osp-accent);
+    outline-offset: 1px;
+}
+
+.opu-tile--ok { border-left-color: var(--opu-ok); }
+.opu-tile--warn { border-left-color: var(--opu-warn); }
+.opu-tile--bad { border-left-color: var(--opu-bad); }
+
+.opu-tile-icon {
+    flex: 0 0 auto;
+    width: 2.25rem;
+    font-size: 1.5rem;
+    text-align: center;
+    opacity: .75;
+}
+
+.opu-tile--ok .opu-tile-icon { color: var(--opu-ok); opacity: 1; }
+.opu-tile--warn .opu-tile-icon { color: var(--opu-warn); opacity: 1; }
+.opu-tile--bad .opu-tile-icon { color: var(--opu-bad); opacity: 1; }
+
+.opu-tile-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.opu-tile-label {
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    opacity: .7;
+}
+
+.opu-tile-value {
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.opu-tile-sub {
+    font-size: .8rem;
+    opacity: .75;
+    overflow-wrap: anywhere;
+}
+
+@container (max-width: 62rem) {
+    .opu-tiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container (max-width: 30rem) {
+    .opu-tiles {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ---------- layout: list + side panel ---------- */
+
+.opu-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(15rem, 22%, 21rem);
+    gap: 1rem;
+    align-items: start;
+}
+
+@container (max-width: 62rem) {
+    .opu-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.opu-main.content-box {
+    min-width: 0;
+    padding: .8rem 1rem 1rem;
+}
+
+.opu-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    margin-bottom: .6rem;
+}
+
+.opu-pill {
+    padding: .25rem .8rem;
+    border: 1px solid var(--osp-border-strong);
+    border-radius: var(--osp-radius);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.opu-pill:hover {
+    background: var(--osp-soft);
+}
+
+.opu-pill.is-active {
+    border-color: var(--osp-accent);
+    background: color-mix(in srgb, var(--osp-accent) 12%, transparent);
+    color: var(--osp-accent);
+    font-weight: 600;
+}
+
+.opu-pill:focus-visible {
+    outline: 2px solid var(--osp-accent);
+    outline-offset: 1px;
+}
+
+/* ---------- list cells ---------- */
+
+/* cell content fills the (flex) table cell: names only end in an ellipsis when the column is too narrow */
+.opu-list .tabulator-cell > .ospl-cell {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.opu-name {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: flex-start;
+    gap: .5rem;
+    width: 100%;
+    min-width: 0;
+}
+
+.opu-name-icon {
+    flex: 0 0 1.1rem;
+    margin-top: .2em;
+    text-align: center;
+    opacity: .6;
+}
+
+.opu-name-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.opu-name--muted .opu-name-text {
+    font-weight: normal;
+    opacity: .65;
+}
+
+.opu-muted {
+    opacity: .6;
+}
+
+.opu-small {
+    font-size: .8rem;
+}
+
+.opu-time {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.opu-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    max-width: 100%;
+    padding: .1rem .55rem;
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    background: var(--osp-soft);
+}
+
+.opu-chip--sm {
+    padding: 0 .4rem;
+    font-size: .72rem;
+}
+
+.opu-chip--ok { color: var(--opu-ok); background: color-mix(in srgb, var(--opu-ok) 12%, transparent); }
+.opu-chip--warn { color: #8a6500; background: color-mix(in srgb, var(--opu-warn) 18%, transparent); }
+.opu-chip--bad { color: var(--opu-bad); background: color-mix(in srgb, var(--opu-bad) 12%, transparent); }
+.opu-chip--run { color: var(--opu-run); background: color-mix(in srgb, var(--opu-run) 12%, transparent); }
+.opu-chip--off { opacity: .75; }
+.opu-chip--info { opacity: .85; }
+
+.opu-source {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .2rem .5rem;
+    min-width: 0;
+}
+
+.opu-source > a,
+.opu-source > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+}
+
+.opu-licence {
+    display: inline-flex;
+    gap: .35rem;
+    align-items: center;
+    font-size: .8rem;
+}
+
+.opu-sched {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    min-width: 0;
+}
+
+.opu-sched > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.opu-sched .fa {
+    opacity: .6;
+}
+
+/* ---------- notices ---------- */
+
+.opu-notice {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin-bottom: .8rem;
+    padding: .55rem .8rem;
+    border-radius: var(--osp-radius);
+    border: 1px solid var(--osp-border);
+    background: var(--osp-surface);
+}
+
+.opu-notice[hidden] {
+    display: none;
+}
+
+.opu-notice--error {
+    border-color: color-mix(in srgb, var(--opu-bad) 45%, transparent);
+    color: var(--opu-bad);
+}
+
+.opu-notice-close {
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+/* ---------- side panel ---------- */
+
+.opu-side {
+    display: flex;
+    flex-direction: column;
+    gap: .45rem;
+    min-width: 0;
+    padding: .2rem .1rem;
+}
+
+.opu-side-title {
+    margin-top: .6rem;
+    font-size: .9rem;
+    opacity: .7;
+}
+
+.opu-side-title:first-child {
+    margin-top: 0;
+}
+
+.opu-side-next {
+    font-size: .95rem;
+}
+
+.opu-side-actions {
+    position: relative;
+    display: flex;
+    flex-wrap: nowrap;
+}
+
+.opu-side-actions .opu-update-all {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    flex: 1 1 auto;
+    justify-content: center;
+}
+
+.opu-side-actions .opu-update-more {
+    flex: 0 0 auto;
+}
+
+.opu-side-line {
+    overflow-wrap: anywhere;
+}
+
+.opu-side-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+}
+
+.opu-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 1050;
+    display: flex;
+    flex-direction: column;
+    min-width: 16rem;
+    margin-top: 2px;
+    padding: .3rem 0;
+    border: 1px solid var(--osp-border-strong);
+    border-radius: var(--osp-radius);
+    background: var(--osp-surface);
+    color: var(--osp-text);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
+}
+
+.opu-menu-item {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    padding: .45rem .9rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.opu-menu-item:hover,
+.opu-menu-item:focus-visible {
+    background: var(--osp-soft);
+    outline: none;
+}
+
+.opu-progress {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    padding: .6rem .7rem;
+    border: 1px solid color-mix(in srgb, var(--opu-run) 35%, transparent);
+    border-radius: var(--osp-radius);
+    background: color-mix(in srgb, var(--opu-run) 7%, transparent);
+}
+
+.opu-progress--ok {
+    flex-direction: row;
+    align-items: center;
+    border-color: color-mix(in srgb, var(--opu-ok) 35%, transparent);
+    background: color-mix(in srgb, var(--opu-ok) 7%, transparent);
+    color: var(--opu-ok);
+}
+
+.opu-progress--bad {
+    flex-direction: row;
+    align-items: center;
+    border-color: color-mix(in srgb, var(--opu-bad) 35%, transparent);
+    background: color-mix(in srgb, var(--opu-bad) 7%, transparent);
+    color: var(--opu-bad);
+}
+
+.opu-progress-text {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.opu-progress-bar {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--osp-border);
+    overflow: hidden;
+}
+
+.opu-progress-bar > span {
+    display: block;
+    height: 100%;
+    background: var(--opu-run);
+    transition: width .3s;
+}
+
+.opu-progress-count {
+    font-size: .8rem;
+}
+
+/* ---------- details slide-out ---------- */
+
+.opu-slideout .osp-slideout-body {
+    font-size: .875rem;
+}
+
+.opu-detail-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .4rem .8rem;
+    margin-bottom: .6rem;
+}
+
+.opu-detail-desc {
+    flex: 1 1 18rem;
+    margin: 0;
+    opacity: .85;
+}
+
+.opu-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: .55rem;
+    margin: .4rem 0 .6rem;
+    padding: .55rem .75rem;
+    border-radius: var(--osp-radius);
+    overflow-wrap: anywhere;
+}
+
+.opu-alert[hidden] {
+    display: none;
+}
+
+.opu-alert .fa {
+    margin-top: .15rem;
+}
+
+.opu-alert--bad {
+    background: color-mix(in srgb, var(--opu-bad) 10%, transparent);
+    color: var(--opu-bad);
+}
+
+.opu-alert--warn {
+    background: color-mix(in srgb, var(--opu-warn) 15%, transparent);
+    color: #7a5a00;
+}
+
+.opu-alert--info {
+    background: var(--osp-soft);
+}
+
+/* plain-language cause of a failed download (Diagnose.php) */
+.opu-diag-wrap {
+    margin: .4rem 0 .6rem;
+}
+
+.opu-diag-wrap .opu-alert {
+    margin: 0 0 .4rem;
+}
+
+.opu-diag-body {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    min-width: 0;
+}
+
+.opu-diag-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .9rem;
+}
+
+.opu-diag-link {
+    font-weight: 600;
+}
+
+.opu-diag-link .fa {
+    margin-right: .3rem;
+}
+
+.opu-diag-details summary {
+    cursor: pointer;
+    color: var(--osp-muted, #6b7280);
+    font-size: .85em;
+}
+
+.opu-diag-pre {
+    max-height: 14rem;
+    margin: .3rem 0 0;
+    font-size: .8em;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.opu-section {
+    margin-top: 1rem;
+}
+
+.opu-section-title {
+    margin: 0 0 .5rem;
+    padding: .4rem .6rem;
+    background: var(--osp-soft);
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+.opu-kv {
+    display: grid;
+    grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr);
+    gap: .3rem 1rem;
+    margin: 0;
+}
+
+.opu-kv dt {
+    font-weight: normal;
+    opacity: .7;
+}
+
+.opu-kv dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+@container (max-width: 30rem) {
+    .opu-kv {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.opu-url {
+    white-space: normal;
+    word-break: break-all;
+    background: transparent;
+    color: inherit;
+    padding: 0;
+}
+
+.opu-subtable-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.opu-subtable {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.opu-subtable th,
+.opu-subtable td {
+    padding: .4rem .55rem;
+    border-bottom: 1px solid var(--osp-border);
+    text-align: left;
+    vertical-align: top;
+}
+
+.opu-subtable th {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.opu-subtable .opu-msg {
+    min-width: 12rem;
+    overflow-wrap: anywhere;
+}
+
+.opu-tr--bad td {
+    background: color-mix(in srgb, var(--opu-bad) 5%, transparent);
+}
+
+.opu-td-act {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.opu-detail-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.opu-detail-foot .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+}
+
+.opu-field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem .8rem;
+    margin: .6rem 0;
+}
+
+.opu-field > label {
+    margin: 0;
+    font-weight: normal;
+    opacity: .75;
+    min-width: 6rem;
+}
+
+.opu-select.form-control {
+    width: auto;
+    min-width: 12rem;
+    max-width: 100%;
+}
+
+.opu-help {
+    margin-top: .3rem;
+    font-size: .8rem;
+    opacity: .7;
+}
+
+.opu-switch {
+    margin: .2rem 0 .4rem;
+}
+
+/* ---------- settings tab ---------- */
+
+.opu-panel-head {
+    margin: -.8rem -1rem .6rem;
+    padding: .6rem 1rem;
+    background: var(--osp-soft);
+    font-weight: 600;
+}
+
+.opu-row {
+    display: grid;
+    grid-template-columns: minmax(10rem, 15rem) minmax(0, 1fr);
+    gap: .4rem 1.2rem;
+    padding: .7rem 0;
+    border-bottom: 1px solid var(--osp-border);
+}
+
+.opu-row:last-child {
+    border-bottom: 0;
+}
+
+@container (max-width: 40rem) {
+    .opu-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.opu-row-label {
+    padding-top: .25rem;
+}
+
+.opu-sched-rows {
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+    margin-top: .4rem;
+}
+
+.opu-sched-rows[hidden] {
+    display: none;
+}
+
+.opu-seg {
+    align-self: flex-start;
+    max-width: 100%;
+}
+
+.opu-seg .osp-toggle-btn {
+    min-width: 0;
+    padding: 6px .9rem;
+}
+
+.opu-inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+
+.opu-num-input.form-control {
+    width: 5.5rem;
+}
+
+.opu-time-input.form-control {
+    width: 8rem;
+}
+
+.opu-apply-bar {
+    display: flex;
+    justify-content: center;
+    margin-top: 1rem;
+}
+
+.opu-apply {
+    min-width: 9rem;
+}
+
+.opu-subtable--schedules td {
+    font-size: .82rem;
+}
+
+.opu-subtable--schedules .opu-sched > span {
+    white-space: normal;
+}
+
+#opu_tab_settings .opu-layout {
+    grid-template-columns: minmax(0, 1.4fr) minmax(16rem, 1fr);
+}
+
+@container (max-width: 62rem) {
+    #opu_tab_settings .opu-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.opu-toast {
+    position: fixed;
+    right: 1.2rem;
+    bottom: 1.2rem;
+    z-index: 2000;
+    padding: .6rem 1rem;
+    border-radius: var(--osp-radius);
+    background: var(--opu-ok);
+    color: #fff;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity .2s, transform .2s;
+}
+
+.opu-toast.is-open {
+    opacity: 1;
+    transform: none;
+}
+
+/* ---------- overview tab ---------- */
+
+.opu-ov-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+@container (max-width: 52rem) {
+    .opu-ov-cards {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.opu-ov-card.content-box {
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+    min-width: 0;
+    padding: .9rem 1.1rem 1rem;
+}
+
+.ofw-card-head {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    margin: -.9rem -1.1rem .2rem;
+    padding: .6rem 1.1rem;
+    background: var(--osp-soft);
+    font-weight: 600;
+}
+
+.ofw-card-ver {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .3rem;
+}
+
+.ofw-ver {
+    font-size: 1.35rem;
+    font-weight: 600;
+}
+
+.ofw-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+}
+
+.ofw-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: auto;
+    padding-top: .3rem;
+}
+
+.ofw-card-actions .btn .fa,
+.ofw-actions .btn .fa,
+.ofw-step-actions .btn .fa {
+    margin-right: .25rem;
+}
+
+.opu-ov-chart {
+    display: flex;
+    align-items: center;
+    gap: 1.6rem;
+    flex-wrap: wrap;
+}
+
+.opu-donut {
+    position: relative;
+    width: 8.5rem;
+    height: 8.5rem;
+    flex: 0 0 auto;
+    border-radius: 50%;
+}
+
+.opu-donut-hole {
+    position: absolute;
+    inset: 22%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--osp-surface, #fff);
+    line-height: 1.1;
+}
+
+.opu-donut-hole strong {
+    font-size: 1.4rem;
+}
+
+.opu-donut-hole span {
+    font-size: .75rem;
+    opacity: .7;
+}
+
+.opu-legend {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-width: 12rem;
+}
+
+.opu-legend li {
+    display: grid;
+    grid-template-columns: 1rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .4rem;
+    padding: .2rem 0;
+    border-bottom: 1px solid var(--osp-border);
+}
+
+.opu-legend-dot {
+    width: .7rem;
+    height: .7rem;
+    border-radius: 50%;
+}
+
+.opu-legend-dot--off {
+    background: var(--osp-border-strong, #999);
+}
+
+.opu-legend-n {
+    font-weight: 600;
+}
+
+.opu-ov-attention.content-box {
+    padding: .8rem 1rem 1rem;
+}
+
+.opu-ov-allgood {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    color: var(--opu-ok);
+}
+
+/* ---------- firmware / plugins / packages tabs ---------- */
+
+.ofw-main.content-box {
+    min-width: 0;
+    padding: .8rem 1rem 1rem;
+}
+
+.ofw-main > * + * {
+    margin-top: 1rem;
+}
+
+.ofw-panel .opu-panel-head,
+.ofw-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .6rem;
+}
+
+.ofw-main > .ofw-panel + .ofw-panel {
+    margin-top: 1.2rem;
+}
+
+.ofw-main > .ofw-panel + .ofw-panel > .opu-panel-head {
+    margin-top: 0;
+}
+
+.ofw-current {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .3rem .8rem;
+    margin-bottom: .6rem;
+}
+
+.ofw-path {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin: .2rem 0 .5rem;
+    font-size: 1.05rem;
+}
+
+.ofw-path-ver {
+    padding: .15rem .55rem;
+    border: 1px solid var(--osp-border);
+    border-radius: var(--osp-radius);
+    font-weight: 600;
+}
+
+.ofw-path-ver--new {
+    border-color: var(--osp-accent, var(--opu-warn));
+    color: var(--osp-accent, inherit);
+}
+
+.ofw-msg {
+    margin: 0 0 .5rem;
+}
+
+.ofw-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6rem;
+    margin-top: .8rem;
+}
+
+.ofw-never-auto {
+    font-size: .8rem;
+}
+
+.ofw-uptodate {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    color: var(--opu-ok);
+}
+
+.ofw-table td {
+    vertical-align: middle;
+}
+
+.ofw-name {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ofw-name .opu-chip {
+    margin-left: .4rem;
+}
+
+.ofw-new {
+    color: var(--osp-accent, inherit);
+    font-weight: 600;
+}
+
+.ofw-desc {
+    min-width: 14rem;
+}
+
+.ofw-tr--current td {
+    background: color-mix(in srgb, var(--opu-ok) 8%, transparent);
+}
+
+.ofw-tr--current .opu-chip {
+    margin-left: .5rem;
+}
+
+.ofw-tr--pinned td {
+    background: var(--osp-soft);
+}
+
+.ofw-pin {
+    margin-right: .3rem;
+    opacity: .6;
+}
+
+.ofw-tr--muted td:not(.opu-td-act) {
+    opacity: .8;
+}
+
+.ofw-table .opu-td-act {
+    white-space: nowrap;
+    text-align: right;
+}
+
+.ofw-table .opu-td-act .btn + .btn {
+    margin-left: .25rem;
+}
+
+.ofw-notes-row > td {
+    padding: .6rem 1rem 1rem !important;
+    background: var(--osp-soft);
+}
+
+.ofw-html {
+    max-width: 60rem;
+    line-height: 1.5;
+}
+
+.ofw-html h1, .ofw-html h2, .ofw-html h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: .6rem 0 .3rem;
+}
+
+.ofw-html ul, .ofw-html ol {
+    padding-left: 1.3rem;
+}
+
+.ofw-more.btn-link {
+    padding-left: 0;
+}
+
+.ofw-pre {
+    margin: 0;
+    padding: .6rem .8rem;
+    border: 1px solid var(--osp-border);
+    border-radius: var(--osp-radius);
+    background: var(--osp-soft);
+    font-family: var(--osp-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+    font-size: .78rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* a log is a terminal: it keeps its own scroll, tables never do */
+.ofw-pre--log {
+    min-height: 6rem;
+    max-height: 22rem;
+    overflow: auto;
+}
+
+.opu-slideout .ofw-pre--log {
+    max-height: none;
+    min-height: 60vh;
+}
+
+.ofw-pre--dialog {
+    max-height: 60vh;
+    overflow: auto;
+}
+
+.ofw-job-line {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    margin-bottom: .6rem;
+    font-weight: 600;
+}
+
+.ofw-job-line.is-ok { color: var(--opu-ok); }
+.ofw-job-line.is-bad { color: var(--opu-bad); }
+
+.ofw-head-tools {
+    display: flex;
+    gap: .4rem;
+    position: relative;
+}
+
+.ofw-head-tools .opu-menu {
+    right: 0;
+    left: auto;
+}
+
+.ofw-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6rem;
+}
+
+.ofw-toolbar .opu-pills {
+    margin: 0;
+}
+
+.ofw-search-wrap {
+    position: relative;
+    flex: 1 1 16rem;
+    max-width: 28rem;
+}
+
+.ofw-search-wrap > .fa {
+    position: absolute;
+    left: .55rem;
+    top: 50%;
+    transform: translateY(-50%);
+    opacity: .55;
+}
+
+.ofw-search.form-control {
+    padding-left: 1.9rem;
+}
+
+.ofw-alert-actions .btn {
+    margin-left: .4rem;
+}
+
+/* confirmation dialog */
+.ofw-confirm .opu-alert {
+    margin: .6rem 0;
+}
+
+.ofw-steps {
+    margin: .8rem 0 0;
+    padding-left: 1.3rem;
+}
+
+.ofw-steps > li {
+    margin-bottom: .8rem;
+}
+
+.ofw-step-actions {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin: .4rem 0;
+}
+
+.ofw-check {
+    display: flex;
+    align-items: flex-start;
+    gap: .45rem;
+    font-weight: normal;
+    cursor: pointer;
+}
+
+.ofw-check input {
+    margin-top: .2rem;
+}
+
+/* ---------- update settings: sources and keys, firmware ---------- */
+
+.opu-settings > .opu-panel + .opu-panel {
+    margin-top: 1.2rem;
+}
+
+.opu-settings > .opu-panel + .opu-panel > .opu-panel-head {
+    margin-top: 0;
+}
+
+.opu-src + .opu-src {
+    margin-top: .8rem;
+    padding-top: .4rem;
+    border-top: 2px solid var(--osp-border);
+}
+
+.opu-src-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+    padding: .5rem 0 .2rem;
+    scroll-margin-top: 5rem;
+}
+
+.opu-src-title {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+}
+
+.opu-src-sched {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+.opu-src-interval.form-control,
+.ofw-select.form-control {
+    width: auto;
+    max-width: 100%;
+}
+
+.opu-secret.form-control,
+.ofw-secret.form-control {
+    max-width: 24rem;
+}
+
+.ofw-custom.form-control {
+    margin-top: .4rem;
+}
+
+.opu-src-note,
+.ofw-settings-note {
+    display: flex;
+    gap: .4rem;
+    margin-top: .8rem;
+}
+
+#ofw_settings {
+    scroll-margin-top: 5rem;
+}
+
+.opu-flash {
+    animation: opu-flash 1.6s ease-out 1;
+}
+
+@keyframes opu-flash {
+    0% { background: color-mix(in srgb, var(--osp-accent, #e8590c) 22%, transparent); }
+    100% { background: transparent; }
+}
+
+
+.ofw-panel-head .btn .fa,
+.ofw-toolbar .btn .fa,
+.ofw-alert-actions .btn .fa {
+    margin-right: .2rem;
+}
+
+.opu-fwswitch {
+    margin-bottom: .8rem;
+}

@@ -1,0 +1,10 @@
+<acl>
+    <!-- grants an interactive root shell (OPNsense console menu): give it to administrators only -->
+    <page-policy-cli>
+        <name>System: CLI Console (root shell)</name>
+        <patterns>
+            <pattern>ui/policy_cli/*</pattern>
+            <pattern>api/policy_cli/*</pattern>
+        </patterns>
+    </page-policy-cli>
+</acl>

@@ -1,0 +1,885 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/* Dashboard > Status (policy_dashboard): page chrome, widget cards and the PolicyStatus*.js widgets.
+   Chart and status colours are tokens here; the widgets read them (PolicyStatusLib.js token()). */
+
+body {
+    --pd-surface: #ffffff;
+    --pd-ink: #2B3339;
+    --pd-ink-2: #66727b;
+    --pd-grid: #eceff1;
+    --pd-axis: #c9d0d5;
+    --pd-border: rgba(43, 51, 57, 0.12);
+    --pd-tooltip-bg: #ffffff;
+    --pd-accent: #C03E14;
+    /* categorical slots (validated order: blue, orange); single series charts use the accent orange */
+    --pd-series-1: #257de0;
+    --pd-series-2: #e76624;
+    --pd-series-single: #e76624;
+    /* categorical order for one series per entity (e.g. interfaces) */
+    --pd-cat-1: #257de0;
+    --pd-cat-2: #e76624;
+    --pd-cat-3: #00a888;
+    --pd-cat-4: #d28e05;
+    --pd-cat-5: #e24d8b;
+    --pd-cat-6: #0a8f1f;
+    --pd-cat-7: #6a4ce2;
+    --pd-cat-8: #dc3c3d;
+    /* status (always with icon + label) */
+    --pd-good: #0a8f1f;
+    --pd-warning: #c98a00;
+    --pd-critical: #dc3c3d;
+    --pd-muted: #9aa5ad;
+    /* interface roles, as on Network > Interfaces */
+    --pd-role-lan: #2E8B57;
+    --pd-role-wan: #C0392B;
+    --pd-role-dmz: #B8860B;
+}
+
+/* ---- page */
+
+.pd-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 5px 4px;
+}
+
+.pd-toolbar .pd-add {
+    border-color: var(--pd-accent);
+    color: var(--pd-accent);
+}
+
+.pd-toolbar .pd-add:hover,
+.pd-toolbar .pd-add:focus {
+    background: var(--pd-accent);
+    color: #fff;
+}
+
+.pd-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    list-style: none;
+}
+
+.pd-controls #add_widget {
+    display: none !important; /* the toolbar's own "Add widget" opens the same dialog */
+}
+
+.pd-controls #edit-grid.active {
+    background: var(--pd-accent);
+    border-color: var(--pd-accent);
+    color: #fff;
+}
+
+/* ---- cards (reference: white card, soft shadow, light title left, commands right) */
+
+.pd-grid .grid-stack-item-content {
+    text-align: left;
+    border: 1px solid var(--pd-border);
+    border-radius: 3px;
+    background: var(--pd-surface);
+    box-shadow: 0 1px 3px rgba(43, 51, 57, 0.10);
+}
+
+.pd-grid .grid-stack-item-content {
+    overflow: hidden !important;
+}
+
+/* natural height of a widget = its panel (the page sets the grid heights per row from it) */
+.pd-grid .widget,
+.pd-grid .widget-content {
+    height: auto;
+}
+
+.pd-grid .widget-header {
+    margin: 0;
+    padding: 9px 12px 0;
+}
+
+.pd-grid .widget-header-left {
+    display: none;
+}
+
+.pd-grid .widget-title {
+    justify-content: flex-start;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.pd-grid .widget-title b {
+    font-weight: 400;
+    font-size: 17px;
+    color: var(--pd-ink-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pd-grid .widget-command-container {
+    flex: 0 0 auto;
+    color: var(--pd-ink-2);
+}
+
+.pd-grid .panel-divider {
+    height: 6px;
+    margin-bottom: 4px;
+}
+
+.pd-grid .panel-divider .line {
+    display: none;
+}
+
+.pd-grid .widget-error {
+    margin: 24px;
+    text-align: center;
+}
+
+.pd-grid .widget-spinner {
+    text-align: center;
+}
+
+/* ---- widget body */
+
+.pd-widget {
+    padding: 0 12px 10px;
+    font-size: 13px;
+    color: var(--pd-ink);
+}
+
+.pd-widget table {
+    table-layout: auto;
+    width: 100%;
+}
+
+.pd-widget td,
+.pd-widget th {
+    word-break: normal;
+    overflow-wrap: anywhere;
+}
+
+.pd-muted {
+    color: var(--pd-ink-2);
+}
+
+.pd-strong {
+    font-weight: 600;
+}
+
+.pd-grow {
+    flex: 1 1 auto;
+}
+
+.pd-empty {
+    padding: 18px 0;
+    text-align: center;
+    color: var(--pd-ink-2);
+}
+
+.pd-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid var(--pd-grid);
+    font-size: 12px;
+}
+
+.pd-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    white-space: nowrap;
+}
+
+.pd-subline {
+    margin-top: 6px;
+    font-size: 12px;
+}
+
+/* key / value table (System Information) */
+
+.pd-kv th {
+    width: 1%;
+    padding: 4px 14px 4px 0;
+    font-weight: 400;
+    color: var(--pd-ink-2);
+    white-space: nowrap;
+    vertical-align: top;
+}
+
+.pd-kv td {
+    padding: 4px 0;
+    vertical-align: top;
+    max-width: 0; /* the value column takes the rest of the card; its one-line values end with an ellipsis */
+}
+
+/* one line, never broken inside a value (addresses, times), cut with an ellipsis; the full text is its tooltip */
+.pd-line,
+.pd-widget td.pd-nowrap {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+}
+
+.pd-port-ref,
+.pd-ip,
+.pd-chart-subject {
+    border-bottom: 1px dotted var(--pd-ink-2);
+    cursor: default;
+}
+
+/* status chip: icon + label, colour never alone */
+
+.pd-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+    font-size: 12px;
+}
+
+.pd-status--good .fa { color: var(--pd-good); }
+.pd-status--warning .fa { color: var(--pd-warning); }
+.pd-status--critical .fa { color: var(--pd-critical); }
+.pd-status--muted .fa { color: var(--pd-muted); }
+.pd-status--busy .fa { color: var(--pd-series-1); }
+
+/* firmware row + update tiles */
+
+.pd-fw {
+    display: block;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    border: 1px solid var(--pd-border);
+    border-radius: 3px;
+    color: var(--pd-ink);
+}
+
+.pd-fw:hover,
+.pd-fw:focus {
+    text-decoration: none;
+    color: var(--pd-ink);
+    border-color: var(--pd-accent);
+}
+
+.pd-fw__title {
+    font-weight: 600;
+    margin-bottom: 2px;
+}
+
+.pd-fw__title .pd-muted {
+    font-weight: 400;
+}
+
+.pd-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)); /* set per item count and width by the widget */
+    grid-auto-rows: 1fr; /* equal tile heights */
+    gap: 6px;
+}
+
+.pd-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 8px 4px 6px;
+    border: 1px solid var(--pd-border);
+    border-top: 3px solid var(--pd-muted);
+    border-radius: 3px;
+    color: var(--pd-ink);
+    text-align: center;
+    min-width: 0;
+}
+
+.pd-tile:hover,
+.pd-tile:focus {
+    text-decoration: none;
+    color: var(--pd-ink);
+    background: rgba(127, 127, 127, 0.06);
+}
+
+.pd-tile > .fa {
+    font-size: 20px;
+    color: var(--pd-ink-2);
+}
+
+.pd-tile__name {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.pd-tile__name {
+    min-height: 2.4em; /* two lines, so the status lines of a row align */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pd-tile .pd-status {
+    font-size: 11px;
+    max-width: 100%;
+    margin-top: auto;
+    white-space: nowrap;
+}
+
+.pd-tile .pd-status > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pd-tile.pd-status--good { border-top-color: var(--pd-good); }
+.pd-tile.pd-status--warning { border-top-color: var(--pd-warning); }
+.pd-tile.pd-status--critical { border-top-color: var(--pd-critical); }
+.pd-tile.pd-status--busy { border-top-color: var(--pd-series-1); }
+.pd-tile.pd-status--good > .fa:first-child { color: var(--pd-good); }
+.pd-tile.pd-status--warning > .fa:first-child { color: var(--pd-warning); }
+.pd-tile.pd-status--critical > .fa:first-child { color: var(--pd-critical); }
+
+/* charts */
+
+.pd-chart-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 24px;
+    /* reference: the range selector (and the chart key) sit in the title line, right of the title, so the chart
+       starts right under the title; the right margin keeps the widget's link / edit commands free */
+    position: relative;
+    margin: -34px 34px 10px 45%;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* edit mode shows more widget commands (edit, duplicate, remove) in the title line */
+.pd-grid .widget-content:has(.close-handle:not([style*="none"])) .pd-chart-head {
+    margin-right: 80px;
+}
+
+.pd-chart-subject {
+    font-weight: 600;
+}
+
+.pd-range {
+    flex: 0 0 auto;
+    width: auto !important;
+    height: auto;
+    -webkit-appearance: menulist;
+    appearance: auto;
+    border: 0;
+    background: transparent none !important;
+    color: var(--pd-ink-2);
+    font-size: 12px;
+    padding: 0 2px !important;  /* the theme gives single selects room for its chevron */
+    cursor: pointer;
+}
+
+.pd-range:focus {
+    outline: 1px solid var(--pd-accent);
+}
+
+.pd-chart {
+    position: relative;
+    height: 170px;
+}
+
+.pd-chart > canvas {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.pd-chart-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 22px;
+    margin-top: 6px;
+}
+
+.pd-figure {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.pd-figure__label {
+    color: var(--pd-ink-2);
+}
+
+.pd-key {
+    display: inline-block;
+    width: 12px;
+    height: 3px;
+    border-radius: 2px;
+}
+
+/* interfaces faceplate */
+
+.pd-faceplate {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); /* columns set by the widget (even rows) */
+    gap: 8px;
+    padding: 10px;
+    border-radius: 4px;
+    background: #39434a;
+}
+
+.pd-port {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    padding: 6px 4px 5px;
+    border-radius: 3px;
+    background: #4a555d;
+    color: #e9edf0;
+    text-align: center;
+    outline-offset: 2px;
+}
+
+.pd-port:hover,
+.pd-port:focus {
+    text-decoration: none;
+    color: #fff;
+    background: #56626b;
+}
+
+.pd-port__role {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+}
+
+.pd-role--lan { background: var(--pd-role-lan); }
+.pd-role--wan { background: var(--pd-role-wan); }
+.pd-role--dmz { background: var(--pd-role-dmz); }
+.pd-role--none { background: transparent; }
+
+/* RJ45 jack: body + latch notch, link LED in the corner */
+.pd-port__jack {
+    position: relative;
+    width: 38px;
+    height: 28px;
+    margin: 4px 0 4px;
+    border-radius: 2px;
+    background: #20272c;
+    clip-path: polygon(0 0, 100% 0, 100% 78%, 72% 78%, 72% 100%, 28% 100%, 28% 78%, 0 78%);
+}
+
+.pd-port--up .pd-port__jack {
+    background: #1c5e33;
+    box-shadow: inset 0 0 0 2px #2fa84f;
+}
+
+.pd-port__led {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #5b656c;
+}
+
+.pd-port--up .pd-port__led {
+    background: #47d16a;
+}
+
+.pd-port--disabled {
+    opacity: 0.55;
+}
+
+.pd-port__name {
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.pd-port__descr,
+.pd-port__speed,
+.pd-port__rate {
+    font-size: 11px;
+    line-height: 1.3;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pd-port__speed {
+    color: #b9c3ca;
+}
+
+.pd-port__rate {
+    display: flex;
+    flex-direction: column;
+    color: #d5dde2;
+    font-variant-numeric: tabular-nums;
+}
+
+.pd-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--pd-ink-2);
+}
+
+.pd-legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.pd-legend__sep {
+    width: 1px;
+    height: 12px;
+    background: var(--pd-border);
+}
+
+.pd-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.pd-dot--up { background: #2fa84f; }
+.pd-dot--down { background: #20272c; }
+.pd-dot--disabled { background: #9aa5ad; }
+
+.pd-swatch {
+    display: inline-block;
+    width: 12px;
+    height: 3px;
+    border-radius: 2px;
+}
+
+/* tables (administrators, SD-WAN, top N) */
+
+.pd-table th {
+    padding: 4px 6px 4px 0;
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--pd-ink-2);
+    border-bottom: 1px solid var(--pd-grid);
+    white-space: nowrap;
+}
+
+.pd-table td {
+    padding: 4px 6px 4px 0;
+    border-bottom: 1px solid var(--pd-grid);
+    vertical-align: middle;
+}
+
+.pd-table tr:last-child td {
+    border-bottom: 0;
+}
+
+.pd-num {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.pd-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin-bottom: 6px;
+}
+
+.pd-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.pd-badge b {
+    display: inline-block;
+    min-width: 22px;
+    padding: 1px 6px;
+    border-radius: 11px;
+    background: var(--pd-series-1);
+    color: #fff;
+    text-align: center;
+    font-size: 12px;
+}
+
+.pd-proto {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 0 4px;
+    border: 1px solid var(--pd-border);
+    border-radius: 2px;
+}
+
+.pd-top__name {
+    width: 60%;
+    max-width: 0; /* let the cell shrink, the lines are cut with an ellipsis */
+}
+
+.pd-top__main,
+.pd-top__sub {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.35;
+}
+
+.pd-top__sub {
+    display: inline;
+    margin-left: 6px;
+    font-size: 11px;
+}
+
+.pd-top__bar,
+.pd-bar {
+    display: block;
+    height: 4px;
+    margin-top: 3px;
+    border-radius: 2px;
+    background: var(--pd-grid);
+    overflow: hidden;
+}
+
+.pd-top__bar > span,
+.pd-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--pd-series-1);
+}
+
+/* security summary */
+
+.pd-hero {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 2px 0 8px;
+}
+
+.pd-hero__value {
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.pd-hero__label {
+    color: var(--pd-ink-2);
+}
+
+.pd-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.pd-bar-row {
+    display: grid;
+    grid-template-columns: minmax(110px, 40%) 1fr auto;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 0;
+    color: var(--pd-ink);
+}
+
+.pd-bar-row:hover,
+.pd-bar-row:focus {
+    text-decoration: none;
+    color: var(--pd-ink);
+    background: rgba(127, 127, 127, 0.06);
+}
+
+.pd-bar-row .pd-bar {
+    margin-top: 0;
+    height: 6px;
+}
+
+.pd-bar-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pd-bar-label .fa {
+    color: var(--pd-ink-2);
+}
+
+.pd-bar-value {
+    min-width: 48px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* DHCP & devices */
+
+.pd-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.pd-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 4px;
+    border-radius: 3px;
+    color: var(--pd-ink);
+}
+
+.pd-stat:hover,
+.pd-stat:focus {
+    text-decoration: none;
+    color: var(--pd-ink);
+    background: rgba(127, 127, 127, 0.06);
+}
+
+.pd-stat > .fa {
+    color: var(--pd-ink-2);
+    font-size: 18px;
+}
+
+.pd-stat__value {
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.pd-stat__label {
+    color: var(--pd-ink-2);
+}
+
+/* disk rings: ospolicy_rings.css */
+
+@media (forced-colors: active) {
+    .pd-port--up .pd-port__jack,
+    .pd-port__led {
+        forced-color-adjust: none;
+    }
+}
+
+/* WAN IP (System Information) */
+
+.pd-wan__link + .pd-wan__link {
+    margin-top: 4px;
+}
+
+.pd-wan__link--down {
+    opacity: 0.6;
+}
+
+.pd-wan__addr {
+    padding-left: 8px;
+}
+
+.pd-chip {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 5px;
+    border: 1px solid var(--pd-warning);
+    border-radius: 2px;
+    font-size: 11px;
+    color: var(--pd-ink);
+}
+
+/* bandwidth legend: one button per interface (toggles it in the chart) with the current rates */
+
+.pd-small {
+    font-size: 11px;
+}
+
+.pd-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 1px 4px;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    color: var(--pd-ink);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.pd-legend-item:hover,
+.pd-legend-item:focus {
+    background: rgba(127, 127, 127, 0.08);
+}
+
+.pd-legend-item--off {
+    opacity: 0.45;
+}
+
+.pd-legend-item--off .pd-figure__label {
+    text-decoration: line-through;
+}
+
+/* ---- utilisation of the estimated bandwidth (Bandwidth legend, interfaces faceplate): warning >= 80 %, critical >= 95 % */
+
+.pd-util {
+    margin: 0 2px 0 4px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.8;
+    white-space: nowrap;
+}
+
+.pd-util .fa {
+    width: auto;
+    margin-right: 2px;
+}
+
+.pd-util--warning,
+.pd-util--critical {
+    font-weight: 700;
+    opacity: 1;
+}
+
+.pd-util--warning { color: var(--pd-warning); }
+.pd-util--critical { color: var(--pd-critical); }
+
+/* the faceplate is dark: lighter tones */
+.pd-port .pd-util--warning { color: #ffc54d; }
+.pd-port .pd-util--critical { color: #ff8f8f; }

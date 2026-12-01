@@ -1,0 +1,11 @@
+<menu>
+    <!--
+        System > SNMP (reference firewall: System > SNMP, in the High Availability group). The agent is net-snmp
+        of the os-net-snmp plugin; its own page moves to To Sort as "(replaced)" (PolicyUi/Menu/Menu.php).
+    -->
+    <System>
+        <SNMP order="35" VisibleName="SNMP" url="/ui/policy_snmp" cssClass="fa fa-sitemap fa-fw">
+            <Hash url="/ui/policy_snmp#*" visibility="hidden"/>
+        </SNMP>
+    </System>
+</menu>

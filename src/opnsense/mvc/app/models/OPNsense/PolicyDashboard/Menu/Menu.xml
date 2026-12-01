@@ -1,0 +1,9 @@
+<menu>
+    <!-- Dashboard > Status is our widget page; the stock page stays reachable (login landing, old bookmarks)
+         and is sent here by the slate theme -->
+    <Lobby>
+        <Dashboard url="/ui/policy_dashboard/status">
+            <Stock url="/ui/core/dashboard" visibility="hidden"/>
+        </Dashboard>
+    </Lobby>
+</menu>

@@ -1,0 +1,17 @@
+<acl>
+    <page-policy-updates>
+        <name>System: Firmware &amp; Updates (security and data updates, update settings and keys)</name>
+        <patterns>
+            <pattern>ui/policy_updates/*</pattern>
+            <pattern>api/policy_updates/*</pattern>
+            <!-- GeoIP source and AntiVirus hash feed keys, edited on the Update Settings tab -->
+            <pattern>api/policy_threat/geoip/*</pattern>
+            <pattern>api/policy_proxy/avdb/*</pattern>
+            <!-- the former pages, they redirect to the Update Settings tab -->
+            <pattern>ui/policy_threat/geoip*</pattern>
+            <pattern>ui/policy_proxy/avdb*</pattern>
+        </patterns>
+    </page-policy-updates>
+    <!-- the Firmware, Plugins and Packages tabs use the stock firmware API: they need the stock
+         "System: Firmware" privilege (page-system-firmware, api/core/firmware/*) as well -->
+</acl>

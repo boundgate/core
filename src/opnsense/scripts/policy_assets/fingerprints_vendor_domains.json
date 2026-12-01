@@ -1,0 +1,88 @@
+{
+    "_about": [
+        "Vendor specific identifiers of the passive device detection, kept apart from fingerprints.json so packaging",
+        "checks can treat them separately: service domains of vendors (update / licensing / connectivity endpoints the",
+        "vendors document for firewall allow lists), product names of the reference firewall's vendor and the IANA private",
+        "enterprise numbers (sysObjectID) of network equipment vendors. Same rule format as fingerprints.json; classify.py",
+        "appends each section to the one of the same name. Our own data, sources: the vendors' public allow-list documents,",
+        "the IANA enterprise number registry."
+    ],
+    "dns": [
+        {"re": "(^|\\.)(fortiguard\\.(com|net)|fortinet\\.(com|net)|forticloud\\.com)$", "family": "firewall", "type": "firewall", "weight": 0.6},
+        {"re": "(^|\\.)(paloaltonetworks\\.com|checkpoint\\.com|sophos\\.com|sonicwall\\.com|watchguard\\.com|opnsense\\.org|netgate\\.com)$", "family": "firewall", "type": "firewall", "weight": 0.45},
+        {"re": "(^|\\.)(windowsupdate\\.com|update\\.microsoft\\.com|msftconnecttest\\.com|msftncsi\\.com|wns\\.windows\\.com|delivery\\.mp\\.microsoft\\.com)$", "family": "windows", "weight": 0.5},
+        {"re": "^(captive|mesu|gs|gdmf|xp)\\.apple\\.com$", "family": "apple", "weight": 0.4},
+        {"re": "^(connectivitycheck\\.gstatic\\.com|android\\.clients\\.google\\.com|android\\.googleapis\\.com|play\\.googleapis\\.com)$", "family": "android", "weight": 0.35},
+        {"re": "(^|\\.)(archive|security|connectivity-check|changelogs|api\\.snapcraft)\\.ubuntu\\.com$|^deb\\.debian\\.org$|(^|\\.)fedoraproject\\.org$", "family": "linux", "weight": 0.5},
+        {"re": "(^|\\.)(roku\\.com|netflix\\.com\\.tv)$", "type": "media", "weight": 0.4},
+        {"re": "(^|\\.)sonos\\.com$", "type": "speaker", "weight": 0.5},
+        {"re": "^(ws|diagnostics|firmware)\\.meethue\\.com$", "type": "hub", "weight": 0.55},
+        {"re": "^dc\\.connect\\.smartthings\\.com$|(^|\\.)samsungiotcloud\\.com$", "type": "hub", "weight": 0.5},
+        {"re": "^fw\\.ota\\.homesmart\\.ikea\\.(net|com)$", "type": "hub", "weight": 0.6},
+        {"re": "(^|\\.)bgchprod\\.info$", "type": "hub", "weight": 0.35},
+        {"re": "^(avs-alexa(-[0-9]+)?-(na|eu|fe)|bob-dispatch-prod-(na|eu|fe))\\.amazon\\.com$|^alexa\\.(na|eu|fe)\\.gateway\\.devices\\.a2z\\.com$", "type": "speaker", "weight": 0.4},
+        {"re": "(^|\\.)(relay-dcipc|[a-z0-9-]*relay-dcipc)\\.i\\.tplinknbu\\.com$|(^|\\.)(dropcam\\.com)$|^(fw|es)\\.ring\\.com$|(^|\\.)rings\\.solutions$|^p2p[0-9]*\\.reolink\\.com$|(^|\\.)arloxcld\\.com$|^updates\\.arlo\\.com$|(^|\\.)immedia-semi\\.com$|^(lite)?dev\\.(hik-connect|ezvizlife)\\.com$", "type": "camera", "weight": 0.45},
+        {"re": "(^|\\.)(ezvizlife|hik-connect)\\.com$|^wyze-[a-z]+-service\\.wyzecam\\.com$|^security-app(-eu)?\\.eufylife\\.com$", "type": "camera", "weight": 0.3},
+        {"re": "^shelly-[0-9]+-(eu|us)\\.shelly\\.cloud$|^mqtt-[a-z0-9-]+\\.meross\\.com$|^iot\\.meross\\.com$", "type": "plug", "weight": 0.5},
+        {"re": "^v2\\.broker\\.lifx\\.co$|(^|\\.)lifx\\.co$|^app2\\.govee\\.com$", "type": "light", "weight": 0.45},
+        {"re": "^(ecobee\\.com|home\\.ecobee\\.com)$|^(frontdoor|logsink)\\.nest\\.com$|(^|\\.)transport\\.home\\.nest\\.com$", "type": "thermostat", "weight": 0.4},
+        {"re": "^netcom\\.netatmo\\.net$", "type": "iot", "weight": 0.5},
+        {"re": "^(([a-z]+\\.)?ot|([a-z]+\\.)?ott)\\.io\\.mi\\.com$", "type": "iot", "weight": 0.5},
+        {"re": "(^|\\.)(tuyaeu\\.com|tuyaus\\.com|tuyacn\\.com|tuyain\\.com|tplinkcloud\\.com|tplinkra\\.com|tplinknbu\\.com|coolkit\\.cc|shelly\\.cloud|meethue\\.com)$", "type": "iot", "weight": 0.5},
+        {"re": "(^|\\.)(xboxlive\\.com|playstation\\.net|nintendo\\.net)$", "type": "gaming", "weight": 0.5},
+        {"re": "(^|\\.)(hpeprint\\.com|hpsmart\\.com|epsonconnect\\.com|brother\\.co\\.jp)$", "type": "printer", "weight": 0.4}
+    ],
+    "dhcp_vendor": [
+        {"re": "^FortiGate|^FortiWiFi", "family": "firewall", "type": "firewall", "weight": 0.8},
+        {"re": "^FortiAP", "family": "network", "type": "ap", "weight": 0.85},
+        {"re": "^FortiSwitch", "family": "network", "type": "switch", "weight": 0.85}
+    ],
+    "oui": [
+        {"re": "Fortinet", "family": "firewall", "type": "firewall", "weight": 0.6}
+    ],
+    "lldp": [
+        {"re": "FortiGate|FortiWiFi|FortiOS", "family": "firewall", "type": "firewall", "weight": 0.8},
+        {"re": "FortiAP", "family": "network", "type": "ap", "weight": 0.85},
+        {"re": "FortiSwitch", "family": "network", "type": "switch", "weight": 0.85}
+    ],
+    "dhcp6_enterprise": [
+        {"pen": 12356, "family": "firewall", "type": "firewall", "weight": 0.6}
+    ],
+    "snmp_enterprise": [
+        {"pen": 9, "vendor": "Cisco", "family": "network", "type": "network", "weight": 0.4},
+        {"pen": 11, "vendor": "HP", "type": "network", "weight": 0.2},
+        {"pen": 2636, "vendor": "Juniper", "family": "network", "type": "network", "weight": 0.4},
+        {"pen": 14823, "vendor": "Aruba", "family": "network", "type": "network", "weight": 0.4},
+        {"pen": 47196, "vendor": "Aruba (HPE)", "family": "network", "type": "switch", "weight": 0.4},
+        {"pen": 41112, "vendor": "Ubiquiti", "family": "network", "type": "network", "weight": 0.4},
+        {"pen": 4413, "vendor": "Ubiquiti (EdgeMAX)", "family": "network", "type": "network", "weight": 0.4},
+        {"pen": 14988, "vendor": "MikroTik", "family": "network", "type": "router", "weight": 0.5},
+        {"pen": 25053, "vendor": "Ruckus", "family": "network", "type": "ap", "weight": 0.5},
+        {"pen": 29671, "vendor": "Meraki", "family": "network", "type": "network", "weight": 0.4},
+        {"pen": 11863, "vendor": "TP-Link", "family": "network", "type": "network", "weight": 0.35},
+        {"pen": 4526, "vendor": "Netgear", "family": "network", "type": "network", "weight": 0.35},
+        {"pen": 890, "vendor": "Zyxel", "family": "network", "type": "network", "weight": 0.35},
+        {"pen": 674, "vendor": "Dell", "type": "network", "weight": 0.2},
+        {"pen": 1916, "vendor": "Extreme Networks", "family": "network", "type": "switch", "weight": 0.45},
+        {"pen": 6486, "vendor": "Alcatel-Lucent Enterprise", "family": "network", "type": "switch", "weight": 0.4},
+        {"pen": 2011, "vendor": "Huawei", "family": "network", "type": "network", "weight": 0.35},
+        {"pen": 17713, "vendor": "Cambium", "family": "network", "type": "ap", "weight": 0.45},
+        {"pen": 12356, "vendor": "Fortinet", "family": "firewall", "type": "firewall", "weight": 0.6},
+        {"pen": 25461, "vendor": "Palo Alto Networks", "family": "firewall", "type": "firewall", "weight": 0.6},
+        {"pen": 8741, "vendor": "SonicWall", "family": "firewall", "type": "firewall", "weight": 0.6},
+        {"pen": 311, "vendor": "Microsoft", "family": "windows", "weight": 0.6},
+        {"pen": 8072, "vendor": "Net-SNMP", "family": "linux", "weight": 0.3},
+        {"pen": 2021, "vendor": "UCD-SNMP", "family": "linux", "weight": 0.3},
+        {"pen": 12325, "vendor": "bsnmpd", "family": "freebsd", "weight": 0.3},
+        {"pen": 6876, "vendor": "VMware", "type": "server", "weight": 0.3},
+        {"pen": 6574, "vendor": "Synology", "family": "embedded", "type": "storage", "weight": 0.6},
+        {"pen": 24681, "vendor": "QNAP", "family": "embedded", "type": "storage", "weight": 0.6},
+        {"pen": 2435, "vendor": "Brother", "family": "printer", "type": "printer", "weight": 0.6},
+        {"pen": 1602, "vendor": "Canon", "family": "printer", "type": "printer", "weight": 0.6},
+        {"pen": 1248, "vendor": "Epson", "family": "printer", "type": "printer", "weight": 0.6},
+        {"pen": 18334, "vendor": "Konica Minolta", "family": "printer", "type": "printer", "weight": 0.6},
+        {"pen": 367, "vendor": "Ricoh", "family": "printer", "type": "printer", "weight": 0.6},
+        {"pen": 641, "vendor": "Lexmark", "family": "printer", "type": "printer", "weight": 0.6},
+        {"pen": 253, "vendor": "Xerox", "family": "printer", "type": "printer", "weight": 0.6}
+    ]
+}

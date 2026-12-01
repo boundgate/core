@@ -1,0 +1,8 @@
+<menu>
+    <!-- merged by node name into the shared "Network" menu (PolicyNet), last entry like on the reference firewall -->
+    <Network>
+        <Diagnostics order="90" VisibleName="Diagnostics" url="/ui/policy_diag" cssClass="fa fa-stethoscope fa-fw">
+            <Edit url="/ui/policy_diag#*" visibility="hidden"/>
+        </Diagnostics>
+    </Network>
+</menu>

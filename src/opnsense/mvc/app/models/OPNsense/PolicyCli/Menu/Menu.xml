@@ -1,0 +1,6 @@
+<menu>
+    <!-- temporary entry until the ">_" button in the GUI header opens the console -->
+    <System>
+        <CliConsole order="5" VisibleName="CLI Console" url="/ui/policy_cli/console" cssClass="fa fa-terminal fa-fw"/>
+    </System>
+</menu>

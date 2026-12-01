@@ -1,0 +1,11 @@
+<acl>
+    <!-- packet capture, debug flow, ping / traceroute / DNS, route lookup and sessions (ending sessions included) -->
+    <page-policydiag>
+        <name>Network: Diagnostics</name>
+        <patterns>
+            <pattern>ui/policy_diag</pattern>
+            <pattern>ui/policy_diag/*</pattern>
+            <pattern>api/policy_diag/*</pattern>
+        </patterns>
+    </page-policydiag>
+</acl>

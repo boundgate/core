@@ -1,0 +1,70 @@
+<form>
+    <field>
+        <id>policyreport.general.enabled</id>
+        <label>Enable session logging</label>
+        <type>checkbox</type>
+        <help>Collect one record per session from the filter log (session start) and pf flow export (session end, bytes and packets). Policies need logging enabled to record their start; flow export requires the pflow state option on the policy rules.</help>
+    </field>
+    <field>
+        <id>policyreport.general.retention_days</id>
+        <label>Keep logs (days)</label>
+        <type>text</type>
+        <help>Records older than this are removed every hour.</help>
+    </field>
+    <field>
+        <id>policyreport.general.max_size</id>
+        <label>Maximum database size (MB)</label>
+        <type>text</type>
+        <help>When the database grows beyond this size, the oldest records are removed first.</help>
+    </field>
+    <field>
+        <id>policyreport.general.flow_port</id>
+        <label>Flow export port</label>
+        <type>text</type>
+        <help>Local UDP port (on 127.0.0.1) the pf flow exporter sends its records to.</help>
+        <advanced>true</advanced>
+    </field>
+    <field>
+        <id>policyreport.general.local_traffic</id>
+        <label>Log local traffic</label>
+        <type>checkbox</type>
+        <help>Also record sessions to and from the firewall itself.</help>
+    </field>
+    <field>
+        <id>policyreport.general.unlogged_flows</id>
+        <label>Record sessions without start log</label>
+        <type>checkbox</type>
+        <help>Record exported flows of rules without logging, from their end record only (no policy name).</help>
+    </field>
+    <field>
+        <id>policyreport.general.events</id>
+        <label>Collect events</label>
+        <type>checkbox</type>
+        <help>System, router, VPN, SD-WAN, user and HA events from the system logs: configuration changes, administrator logins, services, updates, link and gateway state, tunnels, user authentication, logged-on users.</help>
+    </field>
+    <field>
+        <id>policyreport.general.events_debug</id>
+        <label>Record debug events</label>
+        <type>checkbox</type>
+        <advanced>true</advanced>
+        <help>Also record the routine lines the events leave out (backend actions polled by the web interface, SSH protocol messages, internal configuration saves) as Debug events. They are only shown when filtering on type Debug and never counted on dashboards.</help>
+    </field>
+    <field>
+        <id>policyreport.general.dns</id>
+        <label>Use DNS lookups</label>
+        <type>checkbox</type>
+        <help>Destination host names from the Unbound cache and query log, DNS blocklist hits as security events. Enable DNS reporting or query logging in Unbound for per client lookups.</help>
+    </field>
+    <field>
+        <id>policyreport.general.suricata</id>
+        <label>Use intrusion detection</label>
+        <type>checkbox</type>
+        <help>Alerts as security events, applications and TLS server names from the intrusion detection event log, when it is running.</help>
+    </field>
+    <field>
+        <id>policyreport.general.geoip</id>
+        <label>Resolve countries</label>
+        <type>checkbox</type>
+        <help>Country of public addresses, from the GeoIP data downloaded for GeoIP aliases.</help>
+    </field>
+</form>

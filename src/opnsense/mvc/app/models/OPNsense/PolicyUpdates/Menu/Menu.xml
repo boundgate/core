@@ -1,0 +1,15 @@
+<menu>
+    <!--
+        System > Firmware & Updates (reference firewall: Firmware & Registration plus the update services page in one
+        tabbed page). First in System, before Settings (order 20), like the reference. The hidden nodes
+        keep the highlighting for the tabs and for the former GeoIP / AntiVirus database pages (they redirect to the
+        Update Settings tab).
+    -->
+    <System>
+        <SystemUpdates order="10" VisibleName="Firmware &amp; Updates" url="/ui/policy_updates" cssClass="fa fa-refresh fa-fw">
+            <Tabs url="/ui/policy_updates#*" visibility="hidden"/>
+            <GeoIP url="/ui/policy_threat/geoip*" visibility="hidden"/>
+            <AntiVirusDatabase url="/ui/policy_proxy/avdb*" visibility="hidden"/>
+        </SystemUpdates>
+    </System>
+</menu>
