@@ -1207,7 +1207,7 @@ class Tracer
     private function sourceNat($mdl, $policy, array $p, string $outif, ?string $via = null): void
     {
         $prefix = $via !== null ? sprintf(gettext('via %s:'), $via) . ' ' : '';
-        $mode = (string)($mdl->general->nat_mode ?? 'central');
+        $mode = \OPNsense\Policy\NatObjects::mode();
         $family = $p['family'];
         $ifaddr = fn($ifkey) => ($this->env->addresses($ifkey, $family)[0][0] ?? '');
         if ($mode !== 'central') {

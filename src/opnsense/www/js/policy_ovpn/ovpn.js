@@ -351,7 +351,7 @@
                         ], help: 'Remote access: users sign in with user name and password. Site to site: other firewalls / routers connect with a certificate and their networks are routed here.'},
                         {id: 'client_type', type: 'toggle', label: 'Type', local: true, visibleWhen: client, options: [
                             {value: 'site_to_site', label: 'Site to site'}, {value: 'provider', label: 'VPN provider (WAN)'}
-                        ], help: 'Site to site: networks behind the server are routed here. VPN provider: the tunnel is used like a WAN: nothing the provider pushes changes the routing table; route traffic into it with policy routes, SD-WAN or static routes (gateway <NAME>_VPNV4) and NAT it with Central SNAT. Management and the default route stay where they are.'},
+                        ], help: 'Site to site: networks behind the server are routed here. VPN provider: the tunnel is used like a WAN: nothing the provider pushes changes the routing table; route traffic into it with policy routes, SD-WAN or static routes (gateway <NAME>_VPNV4) and translate it with the NAT setting of the accepting policy (in Central SNAT mode: a Central SNAT rule). Management and the default route stay where they are.'},
                         {id: 'device', type: 'toggle', label: 'Device', options: [
                             {value: 'tun', label: 'TUN (routed)'}, {value: 'tap', label: 'TAP (layer 2)'}
                         ], help: 'TUN routes IP traffic (recommended). TAP carries Ethernet frames: it can be bridged into a network (Network > Interfaces > Bridge); then clients get their addresses from that network (its DHCP) and no routes are pushed. Only some clients support TAP (not iOS / Android).'},

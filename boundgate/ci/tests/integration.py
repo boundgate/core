@@ -13,6 +13,8 @@ Checks (in this order):
   match       policy match: which policy a packet would hit
   gui         login to the web GUI over HTTPS, every menu page returns 200 without PHP errors
   unit        the PHP unit tests of boundgate/tests (they need the firewall's framework)
+  natmode     NAT mode: a fresh factory configuration is in policy-based NAT mode (install scenario); a
+              configuration with policy settings but without a NAT mode migrates to central SNAT
   phplog      no PHP errors were logged during the run
 
 Credentials and URL come from the environment (vm.sh creds). Exit code: number of failed checks.
@@ -301,6 +303,47 @@ def check_unit(args):
     return "%d PHP unit test files passed" % len(tests)
 
 
+NAT_MODE_PHP = r"""
+require_once('script/load_phalcon.php');
+$mdl = new OPNsense\Policy\Policy();
+echo (string)$mdl->general->nat_mode, "\n";
+"""
+
+NAT_STRIP_PHP = r"""
+require_once('script/load_phalcon.php');
+$cfg = OPNsense\Core\Config::getInstance();
+$node = $cfg->object()->OPNsense->Policy->Policy;
+unset($node->general->nat_mode);
+$node['version'] = '1.0.2';
+$cfg->save();
+echo "stripped\n";
+"""
+
+
+def php(code):
+    return ssh("cd /usr/local/opnsense/mvc && /usr/local/bin/php -r %s" % shell_quote(code)).strip()
+
+
+def shell_quote(text):
+    return "'" + text.replace("'", "'\\''") + "'"
+
+
+def check_natmode(args):
+    mode = php(NAT_MODE_PHP).splitlines()[-1]
+    if args.scenario == "install":
+        expect(mode == "policy", "a fresh factory configuration is in NAT mode %r, expected 'policy'" % mode)
+    ssh("cp /conf/config.xml /var/tmp/bg-natmode.xml")
+    try:
+        php(NAT_STRIP_PHP)
+        out = ssh("/usr/local/opnsense/mvc/script/run_migrations.php 2>&1; echo EXIT=$?")
+        expect("EXIT=0" in out, "migrations failed:\n" + out[-1500:])
+        migrated = php(NAT_MODE_PHP).splitlines()[-1]
+        expect(migrated == "central", "policy settings without a NAT mode migrated to %r, expected 'central'" % migrated)
+    finally:
+        ssh("cp /var/tmp/bg-natmode.xml /conf/config.xml")
+    return "fresh configuration: %s; configuration without NAT mode migrated to central" % mode
+
+
 def check_phplog(args):
     out = ssh("cat /tmp/PHP_errors.log 2>/dev/null | tail -n 200")
     lines = [line for line in out.splitlines() if line.strip()]
@@ -308,7 +351,7 @@ def check_phplog(args):
     return "no PHP errors logged"
 
 
-CHECKS = ["product", "install", "unit", "configd", "filter", "api", "match", "gui", "phplog"]
+CHECKS = ["product", "install", "unit", "configd", "filter", "api", "match", "gui", "natmode", "phplog"]
 
 
 def main():
@@ -317,6 +360,7 @@ def main():
     parser.add_argument("--only", default="")
     parser.add_argument("--no-config", action="store_true", help="the test configuration was not loaded")
     parser.add_argument("--report", default="")
+    parser.add_argument("--scenario", default="install", help="install (fresh configuration) or upgrade")
     args = parser.parse_args()
     checks = args.only.split(",") if args.only else CHECKS
     failed = 0

@@ -32,6 +32,11 @@
 
 case "${1}" in
 install)
+	# the ruleset needs the bogon tables; pkg creates them from their samples only after this script when
+	# the core package replaces another one (@sample), so the filter reload below would fail without them
+	for BOGONS in /usr/local/etc/bogons /usr/local/etc/bogonsv6; do
+		[ -f "${BOGONS}" ] || [ ! -f "${BOGONS}.sample" ] || cp "${BOGONS}.sample" "${BOGONS}"
+	done
 	# model migrations (e.g. PolicySdwan M1_0_2: "Shared forwarding" off as product default), then apply the
 	# system tunables they may have changed (net.pf.share_forward / share_forward6)
 	/usr/local/opnsense/mvc/script/run_migrations.php > /dev/null 2>&1 || true

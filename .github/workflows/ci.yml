@@ -9,7 +9,8 @@ name: CI
 
 on:
   push:
-    branches: [boundgate]
+    # work branches are tested before they are merged into boundgate
+    branches: [boundgate, "ci-*", "work/**"]
   pull_request:
     branches: [boundgate]
   workflow_dispatch:
@@ -309,12 +310,7 @@ jobs:
           key: opnsense-nano-${{ env.SERIES }}-v1
 
       - name: Test firewall (stock ${{ env.SERIES }})
-        run: |
-          set -eu
-          sh boundgate/ci/vm/vm.sh image
-          sh boundgate/ci/vm/vm.sh creds
-          sh boundgate/ci/vm/vm.sh provision
-          sh boundgate/ci/vm/vm.sh ssh 'opnsense-version; uname -r'
+        run: sh boundgate/ci/vmtest.sh prepare
 
       - name: Wait for the package build
         # the VM is prepared while the build job runs; continue once its artifact exists
@@ -337,7 +333,7 @@ jobs:
           name: packages
           path: ${{ runner.temp }}/packages
 
-      - name: Install the previous release
+      - name: Previous release packages
         if: matrix.scenario == 'upgrade' && steps.previous.outputs.tag != ''
         env:
           PREVIOUS: ${{ steps.previous.outputs.tag }}
@@ -346,62 +342,18 @@ jobs:
           mkdir -p "$RUNNER_TEMP/previous"
           gh release download "$PREVIOUS" -R "$GITHUB_REPOSITORY" -p '*.pkg' -p SHA256SUMS -D "$RUNNER_TEMP/previous"
           (cd "$RUNNER_TEMP/previous" && sha256sum -c SHA256SUMS)
-          sh boundgate/ci/vm/push-packages.sh "$RUNNER_TEMP/previous" /var/tmp/bgprev
-          sh boundgate/ci/vm/vm.sh ssh 'sh /var/tmp/bgci/install-packages.sh install /var/tmp/bgprev'
 
-      - name: Install the packages of this build
-        if: matrix.scenario == 'install' || steps.previous.outputs.tag == ''
-        run: |
-          set -eu
-          sh boundgate/ci/vm/push-packages.sh "$RUNNER_TEMP/packages" /var/tmp/bgpkg
-          sh boundgate/ci/vm/vm.sh ssh 'sh /var/tmp/bgci/install-packages.sh install /var/tmp/bgpkg'
-
-      - name: Load the test configuration
-        run: |
-          set -eu
-          set -a; . "$BG_VM_DIR/creds.env"; set +a
-          python3 boundgate/ci/vm/setup_config.py
-
-      - name: Upgrade to the packages of this build
-        if: matrix.scenario == 'upgrade'
-        run: |
-          set -eu
-          if [ -n "${{ steps.previous.outputs.tag }}" ]; then
-            sh boundgate/ci/vm/push-packages.sh "$RUNNER_TEMP/packages" /var/tmp/bgprev
-            sh boundgate/ci/vm/vm.sh ssh 'sh /var/tmp/bgci/install-packages.sh upgrade /var/tmp/bgprev'
-          else
-            sh boundgate/ci/vm/vm.sh ssh 'pkg install -fy boundgate'
-          fi
-
-      - name: Reboot
-        run: |
-          set -eu
-          sh boundgate/ci/vm/vm.sh ssh 'shutdown -r now' || true
-          sleep 20
-          sh boundgate/ci/vm/vm.sh wait 600
-
-      - name: Integration checks
-        run: |
-          set -eu
-          set -a; . "$BG_VM_DIR/creds.env"; set +a
-          python3 boundgate/ci/tests/integration.py --expect-version "$VERSION" --report "$RUNNER_TEMP/report.json"
-
-      - name: Collect logs
-        if: always()
-        run: |
-          set +e
-          mkdir -p "$RUNNER_TEMP/logs"
-          cp "$BG_VM_DIR/console.log" "$BG_VM_DIR/provision.log" "$RUNNER_TEMP/report.json" "$RUNNER_TEMP/logs/" 2>/dev/null
-          for f in /tmp/PHP_errors.log /var/db/ospolicy/takeover-install.log /var/db/ospolicy/takeover-report.json \
-                   /var/log/system/latest.log /var/log/configd/latest.log /var/log/pkg.log; do
-            sh boundgate/ci/vm/vm.sh get "$f" "$RUNNER_TEMP/logs/$(echo "$f" | tr / _)" 2>/dev/null
-          done
-          sh boundgate/ci/vm/vm.sh stop
-          ls -l "$RUNNER_TEMP/logs"
+      - name: Install, configure, check
+        env:
+          EXPECT_VERSION: ${{ env.VERSION }}
+          BG_LOGS: ${{ runner.temp }}/logs
+          PREV_DIR: ${{ steps.previous.outputs.tag != '' && format('{0}/previous', runner.temp) || '' }}
+        run: sh boundgate/ci/vmtest.sh "$SCENARIO" "$RUNNER_TEMP/packages" $PREV_DIR
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: integration-${{ matrix.scenario }}-logs
           path: ${{ runner.temp }}/logs
+          if-no-files-found: ignore
           retention-days: 14

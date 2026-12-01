@@ -34,10 +34,10 @@ use OPNsense\Firewall\Util;
 /**
  * NAT objects of the firewall policy engine and the NAT mode (see boundgate/docs-internal/nat-modes.md).
  *
- *  - NAT mode (Policy general.nat_mode): "central" (default) translates with the Central SNAT table and applies
- *    every enabled virtual IP on its own (policies match the mapped, real destination); "policy" translates
- *    per policy (NAT switch, outgoing interface address or IP pools) and applies a virtual IP only for the
- *    policies naming it as destination.
+ *  - NAT mode (Policy general.nat_mode): "policy" (default) translates per policy (NAT switch, outgoing
+ *    interface address or IP pools) and applies a virtual IP only for the policies naming it as destination;
+ *    "central" translates with the Central SNAT table and applies every enabled virtual IP on its own
+ *    (policies match the mapped, real destination).
  *  - IP pools (model IpPool): external address ranges, compiled to pf nat-to options (see poolNat()).
  *  - Virtual IPs (model Vip): static destination NAT, compiled to rdr rules (see vipRdr()).
  *  - ARP reply: IPv4 pool / virtual IP addresses that are no address of the firewall but lie in a connected
@@ -74,13 +74,22 @@ class NatObjects
     }
 
     /**
+     * Without stored policy settings the model default (policy) applies; stored settings without a NAT mode
+     * date from the former default central (migration MP1_0_3 writes it, this covers the time before).
      * @return string central | policy
      */
     public static function mode(): string
     {
         $cnf = Config::getInstance()->object();
-        $mode = (string)($cnf->OPNsense->Policy->Policy->general->nat_mode ?? '');
-        return $mode === self::MODE_POLICY ? self::MODE_POLICY : self::MODE_CENTRAL;
+        $stored = $cnf->OPNsense->Policy->Policy ?? null;
+        if ($stored === null || $stored->count() === 0) {
+            return self::MODE_POLICY;
+        }
+        $mode = trim((string)($stored->general->nat_mode ?? ''));
+        if ($mode === '') {
+            return self::MODE_CENTRAL;
+        }
+        return $mode === self::MODE_CENTRAL ? self::MODE_CENTRAL : self::MODE_POLICY;
     }
 
     /* ---------------------------------------------------------------------------------------------- */

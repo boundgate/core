@@ -1,6 +1,6 @@
 <model>
     <mount>//OPNsense/Policy/Policy</mount>
-    <version>1.0.2</version>
+    <version>1.0.3</version>
     <!-- own prefix, the default "M" would also glob the Service migrations (MS*) in this folder -->
     <migration_prefix>MP</migration_prefix>
     <description>Firewall policies (first match, interface pair based)</description>
@@ -20,13 +20,14 @@
                 <Required>Y</Required>
             </implicit_deny_log6>
             <!--
-                NAT mode (see boundgate/docs-internal/nat-modes.md, NatObjects): central (Central SNAT table, virtual IPs
-                applied on their own) or policy (NAT per policy, virtual IPs as policy destination). Switching to
-                central is refused while policies use virtual IPs or IP pools (Policy::performValidation()).
+                NAT mode (see boundgate/docs-internal/nat-modes.md, NatObjects): policy (default: NAT per policy, virtual
+                IPs as policy destination) or central (Central SNAT table, virtual IPs applied on their own).
+                Switching to central is refused while policies use virtual IPs or IP pools
+                (Policy::performValidation()). Configurations from before 1.0.3 without a value keep central (MP1_0_3).
             -->
             <nat_mode type="OptionField">
                 <Required>Y</Required>
-                <Default>central</Default>
+                <Default>policy</Default>
                 <OptionValues>
                     <central>Central SNAT</central>
                     <policy>Policy-based NAT</policy>

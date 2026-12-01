@@ -230,7 +230,7 @@
         O.page('#settings_page');
         O.formUi();
 
-        let nat = {conflicts: [], snat_rules: 0, mode: 'central'};
+        let nat = {conflicts: [], snat_rules: 0, mode: 'policy'};
         const isNtp = (v) => v.time_mode !== 'manual';
         const detOn = (v) => v.asset_enabled === '1';
         const snmpOn = (v) => detOn(v) && v.asset_snmp_probe === '1';

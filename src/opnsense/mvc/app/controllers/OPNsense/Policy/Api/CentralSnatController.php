@@ -33,6 +33,7 @@ use OPNsense\Firewall\Api\FilterBaseController;
 use OPNsense\Policy\AutoApply;
 use OPNsense\Policy\AutoApplyTrait;
 use OPNsense\Policy\ListSupport;
+use OPNsense\Policy\NatObjects;
 
 /**
  * Central SNAT table, reuses the network selectors and move actions of the firewall rule pages.
@@ -137,6 +138,8 @@ class CentralSnatController extends FilterBaseController
         return [
             'policy_enabled' => !empty((string)($cnf->OPNsense->Policy->Policy->general->enabled ?? '')),
             'snat_mode' => (string)($cnf->nat->outbound->mode ?? '') ?: 'automatic',
+            /* policy: policy-based NAT, this table is kept but not applied */
+            'nat_mode' => NatObjects::mode(),
         ];
     }
 }

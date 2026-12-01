@@ -25,7 +25,9 @@ fi
 # to them through the environment, which the Makefile's "?=" defaults respect.
 for VAR in $(sed -n 's/^\(CORE_[A-Z_]*\)?=.*/\1/p' "${HERE}/product.mk"); do
 	# shellcheck disable=SC2034
-	VAL=$(make -f "${HERE}/product.mk" -V "${VAR}")
+	# with the command line values (CORE_PYTHON, CORE_ABI ...), whether or not make expands -V
+	# shellcheck disable=SC2068
+	VAL=$(make -f "${HERE}/product.mk" $@ -V "${VAR}")
 	eval "${VAR}=\${VAL}"
 	# shellcheck disable=SC2163
 	export "${VAR}"

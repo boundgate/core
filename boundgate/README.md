@@ -44,3 +44,17 @@ python3 boundgate/tests/issue_report_test.py
 node boundgate/tests/run_js_tests.js
 LC_ALL=C make plist-fix                          # after adding or removing files below src/
 ```
+
+## Reproducing CI locally
+
+The CI jobs only call scripts of this directory, so every step runs the same way on a Linux machine with
+KVM (qemu-system-x86, qemu-utils, lbzip2, dosfstools, mtools, genisoimage, xz-utils):
+
+```sh
+# packages: FreeBSD 15.1 VM from the official cloud image, then boundgate/ci/build-packages.sh in it
+sudo sh boundgate/ci/build-local.sh 2026.12.011530 26.7 /tmp/bgout
+# integration test on the upstream 26.7 nano image (fresh install; "upgrade OUT PREVDIR" for an upgrade)
+sudo sh boundgate/ci/vmtest.sh install /tmp/bgout
+```
+
+Changes are tested on a branch (CI runs on every push) and reach `boundgate` only when that run is green.

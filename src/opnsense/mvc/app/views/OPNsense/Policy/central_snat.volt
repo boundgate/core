@@ -128,6 +128,8 @@
             logOn: "{{ lang._('Logged') }}",
             logOff: "{{ lang._('Not logged') }}",
             policyOff: "{{ lang._('The policy engine is disabled. Central SNAT rules are only applied while the policy engine is enabled in Firewall Policy.') }}",
+            modeOff: "{{ lang._('Central SNAT is off: policy-based NAT is active, every firewall policy has its own NAT settings. The rules below are kept but not applied. The NAT mode is set with the Central SNAT switch in') }}",
+            modeSettings: "{{ lang._('System > Settings') }}",
             helpTitle: "{{ lang._('About Central SNAT') }}",
             help: "{{ lang._('Central SNAT rules are evaluated first match and translate the traffic accepted by the firewall policies; policies always match the original addresses. Traffic accepted by a policy is never translated by the rules on Firewall: NAT: Source NAT, without a matching rule here it leaves untranslated. Rules match on the incoming interface of a firewall policy, the interface must be used as incoming interface in an enabled policy.') }}",
             emptyText: "{{ lang._('No central SNAT rules yet. Traffic accepted by a policy leaves untranslated.') }}",
@@ -364,7 +366,12 @@
             list.reload();
 
             ajaxGet(endpoint + 'status', [], function(data) {
-                if (data && !data.policy_enabled) {
+                if (data && data.nat_mode === 'policy') {
+                    list.setNotice([
+                        util.icon('fa-info-circle'),
+                        el('span', {}, [' ' + tr.modeOff + ' ', el('a', {href: '/ui/policy/system_settings', text: tr.modeSettings}), '.'])
+                    ], 'info');
+                } else if (data && !data.policy_enabled) {
                     list.setNotice([util.icon('fa-exclamation-triangle'), tr.policyOff], 'warning');
                 }
             });
