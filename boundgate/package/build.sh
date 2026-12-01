@@ -21,6 +21,16 @@ if [ "${DEPS_FROM_REPO:-0}" = 1 ]; then
 	PKGARG="PKG=${HERE}/pkg-rquery.sh"
 fi
 
+# The Makefile's sub-makes (metadata, manifest, install) read only the Makefile: hand the product values
+# to them through the environment, which the Makefile's "?=" defaults respect.
+for VAR in $(sed -n 's/^\(CORE_[A-Z_]*\)?=.*/\1/p' "${HERE}/product.mk"); do
+	# shellcheck disable=SC2034
+	VAL=$(make -f "${HERE}/product.mk" -V "${VAR}")
+	eval "${VAR}=\${VAL}"
+	# shellcheck disable=SC2163
+	export "${VAR}"
+done
+
 mk()
 {
 	# shellcheck disable=SC2086
