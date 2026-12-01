@@ -57,7 +57,7 @@ collect()
 	set +e
 	step "Collecting logs in ${LOGS}"
 	cp "${BG_VM_DIR}/console.log" "${BG_VM_DIR}/provision.log" "${LOGS}/" 2> /dev/null
-	for F in /tmp/PHP_errors.log /var/db/ospolicy/takeover-install.log /var/db/ospolicy/takeover-report.json \
+	for F in /var/lib/php/tmp/PHP_errors.log /var/db/ospolicy/takeover-install.log /var/db/ospolicy/takeover-report.json \
 	    /var/log/system/latest.log /var/log/configd/latest.log /var/log/pkg.log; do
 		${VM} get "${F}" "${LOGS}/$(echo "${F}" | tr / _)" 2> /dev/null
 	done

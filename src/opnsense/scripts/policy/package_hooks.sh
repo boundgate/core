@@ -40,7 +40,7 @@ install)
 	# model migrations (e.g. PolicySdwan M1_0_2: "Shared forwarding" off as product default), then apply the
 	# system tunables they may have changed (net.pf.share_forward / share_forward6)
 	/usr/local/opnsense/mvc/script/run_migrations.php > /dev/null 2>&1 || true
-	/usr/local/bin/php -r 'require_once("config.inc"); require_once("system.inc"); system_sysctl_configure();' \
+	/usr/local/bin/php -r 'require_once("config.inc"); require_once("util.inc"); require_once("system.inc"); system_sysctl_configure();' \
 	    > /dev/null 2>&1 || true
 	# only the product theme ships: point a missing or removed theme at it
 	/usr/local/opnsense/scripts/policy/theme_default.php || true

@@ -263,7 +263,7 @@ def check_gui(args):
     form = _Form()
     form.feed(page)
     fields = dict(form.hidden)
-    fields.update({"usernamefld": "root", "passwordfld": os.environ["BG_ROOT_PASS"], "login": "1"})
+    fields.update({"usernamefld": os.environ.get("BG_GUI_USER", "root"), "passwordfld": os.environ["BG_ROOT_PASS"], "login": "1"})
     status, url, page = fetch("/", urllib.parse.urlencode(fields).encode())
     expect(status == 200 and "passwordfld" not in page,
            "GUI login failed (HTTP %d, %s): still on the login page" % (status, url))
@@ -346,9 +346,9 @@ def check_natmode(args):
 
 
 def check_phplog(args):
-    out = ssh("cat /tmp/PHP_errors.log 2>/dev/null | tail -n 200")
+    out = ssh("cat /var/lib/php/tmp/PHP_errors.log 2>/dev/null | tail -n 200")
     lines = [line for line in out.splitlines() if line.strip()]
-    expect(not lines, "PHP errors were logged (/tmp/PHP_errors.log):\n" + "\n".join(lines[-40:]))
+    expect(not lines, "PHP errors were logged (/var/lib/php/tmp/PHP_errors.log):\n" + "\n".join(lines[-40:]))
     return "no PHP errors logged"
 
 
