@@ -2070,6 +2070,7 @@
 /usr/local/opnsense/scripts/policy/lockout.py
 /usr/local/opnsense/scripts/policy/mailtest.py
 /usr/local/opnsense/scripts/policy/management_listen.php
+/usr/local/opnsense/scripts/policy/package_hooks.sh
 /usr/local/opnsense/scripts/policy/public_ranges.py
 /usr/local/opnsense/scripts/policy/scanwatch.py
 /usr/local/opnsense/scripts/policy/scanwatchd.sh
