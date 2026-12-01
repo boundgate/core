@@ -45,13 +45,13 @@
                 <groups type="TextField">
                     <Mask>/^[^\r&lt;&gt;"']{0,4096}$/u</Mask>
                 </groups>
-                <!-- reference "Redirect after Captive Portal" -->
+                <!-- page opened after the portal login -->
                 <redirect type="OptionField">
                     <Required>Y</Required>
                     <Default>original</Default>
                     <OptionValues>
-                        <original>Original Request</original>
-                        <specific>Specific URL</specific>
+                        <original>Requested page</original>
+                        <specific>This URL</specific>
                     </OptionValues>
                 </redirect>
                 <redirect_url type="UrlField">

@@ -29,7 +29,7 @@
     </field>
     <field>
         <id>profile.allow_dns</id>
-        <label>Allow and log DNS traffic</label>
+        <label>Always allow DNS (logged)</label>
         <type>checkbox</type>
         <help>DNS queries are never blocked by this profile. Off: the DNS lookups of blocked applications are dropped as well (clients then fail faster, but a shared domain can break other services).</help>
     </field>
@@ -41,7 +41,7 @@
     </field>
     <field>
         <id>profile.default_ports</id>
-        <label>Block applications detected on non-default ports</label>
+        <label>Block applications on non-standard ports</label>
         <type>checkbox</type>
         <help>An allowed or monitored application that uses a port other than its usual ones (e.g. SSH on port 443) is blocked.</help>
     </field>

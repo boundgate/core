@@ -63,7 +63,7 @@
             selectorItem: "{{ lang._('Phase 2 Selector: %s') }}", allSelectors: "{{ lang._('All Phase 2 Selectors') }}",
             allTunnel: "{{ lang._('Phase 1 and all phase 2 selectors') }}", actionFailed: "{{ lang._('The action failed.') }}",
             expand: "{{ lang._('Show phase 2 selectors') }}", collapse: "{{ lang._('Hide phase 2 selectors') }}",
-            locate: "{{ lang._('Locate on VPN map') }}", viewTunnel: "{{ lang._('View IPsec tunnel') }}",
+            locate: "{{ lang._('Show on VPN map') }}", viewTunnel: "{{ lang._('View IPsec tunnel') }}",
             showLogs: "{{ lang._('Show matching logs') }}",
             custom: "{{ lang._('Custom') }}", siteToSite: "{{ lang._('Site to Site') }}", remoteAccess: "{{ lang._('Remote Access') }}",
             byType: "{{ lang._('By Type') }}", flat: "{{ lang._('List') }}", refresh: "{{ lang._('Refresh') }}",

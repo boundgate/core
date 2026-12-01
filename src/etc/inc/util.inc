@@ -1221,12 +1221,37 @@ function is_install_media()
     return true;
 }
 
-function is_ipv6_allowed()
+function is_ipv6_allowed($interface = null)
 {
     global $config;
 
     /* the setting is negated on purpose so it always defaults to enabled */
-    return empty($config['OPNsense']['Interfaces']['settings']['disableipv6']);
+    return empty($config['OPNsense']['Interfaces']['settings']['disableipv6']) ||
+        ($interface !== null && in_array($interface, ip_versions_kept_interfaces(), true));
+}
+
+/**
+ * IPv4 counterpart of is_ipv6_allowed() (System > Settings, IP versions, see \OPNsense\Policy\IpVersions)
+ * @param string|null $interface interface key: an interface kept for the firewall itself counts as allowed
+ * @return bool
+ */
+function is_ipv4_allowed($interface = null)
+{
+    global $config;
+
+    return empty($config['OPNsense']['Interfaces']['settings']['disableipv4']) ||
+        ($interface !== null && in_array($interface, ip_versions_kept_interfaces(), true));
+}
+
+/**
+ * @return array interface keys that keep a disabled IP version for the firewall's own traffic
+ */
+function ip_versions_kept_interfaces()
+{
+    global $config;
+
+    $keep = $config['OPNsense']['Interfaces']['settings']['ipversions_keep'] ?? '';
+    return is_string($keep) ? array_values(array_filter(array_map('trim', explode(',', $keep)))) : [];
 }
 
 function dhcp6c_duid_read()

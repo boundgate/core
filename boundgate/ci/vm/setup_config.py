@@ -417,9 +417,25 @@ def apply():
 STEPS = ["cleanup", "interfaces", "zones", "gateways", "sdwan", "addresses", "services", "schedules", "vip", "users", "ipsec",
          "wireguard", "routes", "policies", "snat", "apply"]
 
+def run_step(step):
+    """ a step may restart the web GUI (administrative access of an interface changes the GUI's listen
+    addresses), which drops the API connection: wait for the GUI and run the step again (steps are idempotent) """
+    import http.client
+    import time
+    import urllib.error
+    for attempt in range(4):
+        try:
+            globals()[step]()
+            return
+        except (urllib.error.URLError, http.client.HTTPException, ConnectionError, TimeoutError) as exc:
+            print(f"  .. {step}: connection lost ({exc}), the GUI restarts; retrying")
+            time.sleep(15)
+    globals()[step]()
+
+
 if __name__ == "__main__":
     for step in sys.argv[1:] or STEPS:
-        globals()[step]()
+        run_step(step)
     if FAILED:
         print("refused by the firewall: " + ", ".join(FAILED))
         sys.exit(1)

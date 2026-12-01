@@ -33,7 +33,9 @@ use OPNsense\Core\Backend;
 use OPNsense\Core\Config;
 use OPNsense\Firewall\Util;
 use OPNsense\Policy\IpInput;
+use OPNsense\Policy\IpVersions;
 use OPNsense\Policy\Lockout;
+use OPNsense\Policy\ManagementListen;
 use OPNsense\Policy\NatObjects;
 use OPNsense\Policy\Policy;
 
@@ -49,11 +51,18 @@ use OPNsense\Policy\Policy;
  *   idle timeout, SSH port          system.ssh.port                             (stock System: Settings: Administration)
  *   language, theme                 system.language, theme (configuration root)
  *   Central SNAT                    OPNsense.Policy.Policy.general.nat_mode     (see NatObjects)
+ *   IP versions                     OPNsense.Interfaces.settings disableipv6 (stock "Allow IPv6", inverted), disableipv4,
+ *                                   ipversions_keep (see IpVersions, boundgate/docs-internal/ip-versions-design.md); DNS64
+ *                                   (OPNsense.PolicyNet.NetServices.dns dns64 / dns64prefix, Network > DNS). A changed
+ *                                   mode or kept interface list is refused when it would end this session or leave an
+ *                                   interface without administrative access, and applied with the Local-In rollback
+ *                                   timer (scripts/policy/localin_rollback.php, scope "ipversions"): unconfirmed after
+ *                                   ROLLBACK_SECONDS the previous IP versions are restored
  *   Email Service                   OPNsense.monit.general mailserver, port, username, password, ssl, sslverify
  *                                   (Monit is the only mail path; Monit itself and its alerts are not changed)
  *   mailtest                        POST to=<address>: test mail with the saved settings (configd policy mailtest)
  *   LLDP                            OPNsense.PolicyNet.InterfaceMeta lldp_rx_global / lldp_tx_global
- *   Device Detection                OPNsense.PolicyAssets.general (Asset Identity Center: passive detection,
+ *   Device Detection                OPNsense.PolicyAssets.general (Detected Devices: passive detection,
  *                                   list window, retention, optional SNMP probe); SNMP secrets are write only
  *   ACME / Let's Encrypt            OPNsense.PolicyCert.acme (module PolicyCert, os-acme-client): HTTP-01 interfaces,
  *                                   account e-mail, CA (production / staging), renewal window, default key type;
@@ -78,6 +87,8 @@ class SystemSettingsController extends ApiControllerBase
     public static $ospReadActions = ['lockoutList'];
 
     const DEFAULT_TIMESERVERS = '0.pool.ntp.org 1.pool.ntp.org 2.pool.ntp.org 3.pool.ntp.org';
+    /* IP versions: confirmation window of a change (the Local-In rollback timer) */
+    const ROLLBACK_SECONDS = 60;
 
     private function backendJson(string $action): array
     {
@@ -196,7 +207,50 @@ class SystemSettingsController extends ApiControllerBase
             /* the theme lives at the configuration root */
             'theme' => (string)$cfg->theme ?: 'slate',
             'central_snat' => NatObjects::mode() === NatObjects::MODE_CENTRAL ? '1' : '0',
-        ] + $this->mailCurrent() + $this->lldpCurrent() + $this->assetsCurrent() + $this->lockoutCurrent() + $this->acmeCurrent();
+        ] + $this->ipVersionsCurrent() + $this->mailCurrent() + $this->lldpCurrent() + $this->assetsCurrent() + $this->lockoutCurrent() +
+            $this->acmeCurrent();
+    }
+
+    /**
+     * IP versions (IpVersions) and the DNS64 settings of the DNS service (absent without the PolicyNet module)
+     */
+    private function ipVersionsCurrent(): array
+    {
+        $s = IpVersions::settings();
+        $mode = IpVersions::mode($s);
+        $result = ['ip_versions' => $mode, 'ipv_keep' => $mode === 'dual' ? '' : implode(',', $s['keep'])];
+        $dns = Config::getInstance()->object()->OPNsense->PolicyNet->NetServices->dns ?? null;
+        if (class_exists('OPNsense\\PolicyNet\\NetServices')) {
+            $result['ipv_dns64'] = $dns !== null && (string)$dns->dns64 === '1' ? '1' : '0';
+            $result['ipv_dns64prefix'] = $dns !== null ? (string)$dns->dns64prefix : '';
+        }
+        return $result;
+    }
+
+    /**
+     * @return int enabled NAT64 policies (IPv6 clients to IPv4 servers, Firewall Policy)
+     */
+    private static function nat64Policies(): int
+    {
+        $count = 0;
+        foreach ((new Policy())->policies->policy->iterateItems() as $policy) {
+            if ((string)$policy->enabled === '1' && (string)$policy->action === 'accept' && (string)$policy->nat_af === 'nat64') {
+                $count++;
+            }
+        }
+        return $count;
+    }
+
+    /**
+     * @return array|null ManagementListen::session() of this request
+     */
+    private function adminSession(): ?array
+    {
+        try {
+            return ManagementListen::session((string)$this->request->getClientAddress(), (string)($_SERVER['SERVER_ADDR'] ?? ''));
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /** ACME / Let's Encrypt: form field => PolicyCert acme field */
@@ -348,7 +402,7 @@ class SystemSettingsController extends ApiControllerBase
     private const ASSET_OPTIONS = ['asset_snmp_version', 'asset_snmp_level', 'asset_snmp_auth_proto', 'asset_snmp_priv_proto'];
 
     /**
-     * Device Detection: the global settings of the Asset Identity Center (OPNsense.PolicyAssets), used on the
+     * Device Detection: the global settings of the Detected Devices page (OPNsense.PolicyAssets), used on the
      * interfaces with device detection; absent without the PolicyAssets module
      */
     private function assetsCurrent(): array
@@ -414,6 +468,16 @@ class SystemSettingsController extends ApiControllerBase
         $settings['theme'] = self::optionMap($this->themes(), $cur['theme']);
         $settings['https_cert'] = self::optionMap($this->certificates(), $cur['https_cert']);
         $settings['ntp_interfaces'] = self::optionMap($this->interfaceOptions(), $cur['ntp_interfaces'], true);
+        $settings['ip_versions'] = self::optionMap(
+            ['dual' => gettext('IPv4 + IPv6'), 'ipv6' => gettext('IPv6 only'), 'ipv4' => gettext('IPv4 only')],
+            $cur['ip_versions']
+        );
+        $settings['ipv_keep'] = self::optionMap($this->interfaceOptions(), $cur['ipv_keep'], true);
+        /* information for the editor: NAT64 policies, the IP version / interface of this session */
+        $settings['ipv_nat64'] = (string)self::nat64Policies();
+        $session = $this->adminSession();
+        $settings['ipv_session_family'] = $session === null ? '' : (str_contains((string)$session['server'], ':') ? 'inet6' : 'inet');
+        $settings['ipv_session_interface'] = $session === null ? '' : (string)$session['interface'];
         /* WAN-role interfaces: the editor warns when one is chosen (NTP answered for any source there) */
         $settings['ntp_uplinks'] = implode(',', $this->uplinks());
         if (isset($cur['asset_enabled'])) {
@@ -559,6 +623,43 @@ class SystemSettingsController extends ApiControllerBase
                 implode('; ', $items)
             );
         }
+        /* IP versions: one mode, kept interfaces only while a version is off, lockout check of this session */
+        if (!isset(IpVersions::MODES[$new['ip_versions']])) {
+            $v['settings.ip_versions'] = gettext('Invalid choice.');
+            $new['ip_versions'] = $cur['ip_versions'];
+        }
+        $keep = $new['ip_versions'] === 'dual' ? [] : array_values(array_unique(array_filter(explode(',', $new['ipv_keep']))));
+        foreach ($keep as $if) {
+            if (!isset($ifs[$if])) {
+                $v['settings.ipv_keep'] = gettext('Unknown interface.');
+            }
+        }
+        sort($keep);
+        $new['ipv_keep'] = implode(',', $keep);
+        $ipOld = IpVersions::settings();
+        $ipNew = IpVersions::fromMode($new['ip_versions'], $keep);
+        $ipOldCmp = $ipOld;
+        sort($ipOldCmp['keep']);
+        $ipChanged = $ipNew != $ipOldCmp;
+        if ($ipChanged && empty($v['settings.ip_versions'])) {
+            $names = $this->interfaceOptions();
+            $errors = IpVersions::guard($ipOld, $ipNew, $this->adminSession(), ManagementListen::accessMap(),
+                IpVersions::configuredFamilies(), $names);
+            if (!empty($errors)) {
+                $v['settings.ip_versions'] = implode(' ', $errors);
+            }
+        }
+        if (isset($cur['ipv_dns64'])) {
+            $new['ipv_dns64'] = $new['ipv_dns64'] === '1' ? '1' : '0';
+            if ($new['ipv_dns64prefix'] !== '') {
+                $prefix = \OPNsense\Policy\NatObjects::parsePrefix($new['ipv_dns64prefix']);
+                if ($prefix === null || $prefix[2] !== 'inet6' || !in_array($prefix[1], \OPNsense\Policy\NatObjects::NAT64_LENGTHS, true)) {
+                    $v['settings.ipv_dns64prefix'] = gettext('Enter an IPv6 prefix of length 32, 40, 48, 56, 64 or 96, e.g. 64:ff9b::/96.');
+                } else {
+                    $new['ipv_dns64prefix'] = $prefix[0] . '/' . $prefix[1];
+                }
+            }
+        }
         if (!preg_match('/^[a-z0-9.:-]{1,253}$/i', $new['mail_server'])) {
             $v['settings.mail_server'] = gettext('Enter a host name or an IP address.');
         }
@@ -644,6 +745,21 @@ class SystemSettingsController extends ApiControllerBase
         }
         if (empty($changed) && !$setTime) {
             return ['result' => 'saved', 'changed' => []];
+        }
+        /*
+         * IP versions: the rollback timer is armed before anything is written, it records the settings to restore
+         * (scripts/policy/localin_rollback.php, scope "ipversions")
+         */
+        $rollback = null;
+        if ($ipChanged) {
+            $token = bin2hex(random_bytes(16));
+            $armed = json_decode(trim((string)(new Backend())->configdpRun('policy localin arm_ipversions', [self::ROLLBACK_SECONDS, $token])), true);
+            if (($armed['status'] ?? '') !== 'ok') {
+                return ['result' => 'failed', 'validations' => [
+                    'settings.ip_versions' => $armed['message'] ?? gettext('The rollback timer could not be armed, nothing was saved.'),
+                ]];
+            }
+            $rollback = ['token' => $token, 'seconds' => self::ROLLBACK_SECONDS, 'deadline' => $armed['deadline'] ?? (time() + self::ROLLBACK_SECONDS)];
         }
         Config::getInstance()->lock();
         $cfg = Config::getInstance()->object();
@@ -774,6 +890,16 @@ class SystemSettingsController extends ApiControllerBase
             $mdl->general->nat_mode = $natMode;
             $mdl->serializeToConfig(false, true);
         }
+        if ($ipChanged) {
+            IpVersions::write($ipNew);
+        }
+        $dns64Changed = isset($cur['ipv_dns64']) && !empty(array_intersect($changed, ['ipv_dns64', 'ipv_dns64prefix']));
+        if ($dns64Changed) {
+            $net = new \OPNsense\PolicyNet\NetServices();
+            $net->dns->dns64 = $new['ipv_dns64'];
+            $net->dns->dns64prefix = $new['ipv_dns64prefix'];
+            $net->serializeToConfig(false, true);
+        }
         Config::getInstance()->save();
 
         /* apply what changed, stock order */
@@ -826,10 +952,19 @@ class SystemSettingsController extends ApiControllerBase
             $ran[] = 'lldpd';
         }
         if ($assetsChanged) {
-            /* as the Asset Identity Center did: list window of the MAC address objects, detection daemon, aliases */
+            /* as the Detected Devices page did: list window of the MAC address objects, detection daemon, aliases */
             \OPNsense\PolicyAssets\PolicyAssets::writeWindow();
             $run((string)(new \OPNsense\PolicyAssets\PolicyAssets())->general->enabled === '1' ? 'policy_assets restart' : 'policy_assets stop');
             $run('filter refresh_aliases', true);
+        }
+        if ($ipChanged) {
+            /* interfaces, DHCP / DNS (also DNS64), IPsec, firewall; reverted by the timer unless confirmed */
+            foreach (IpVersions::apply($ipOld, $ipNew) as $action) {
+                $ran[] = $action;
+            }
+        } elseif ($dns64Changed) {
+            $res = \OPNsense\PolicyNet\DhcpSync::apply();
+            $ran[] = 'dhcp/dns: ' . ($res['status'] ?? 'failed');
         }
         $guiRestart = $any(['https_port', 'http_redirect', 'https_cert']);
         if ($guiRestart) {
@@ -841,6 +976,7 @@ class SystemSettingsController extends ApiControllerBase
             'changed' => array_merge($changed, $acmeKeys),
             'applied' => $acmeChanged ? array_merge(['acme'], $ran) : $ran,
             'redirect' => $guiRestart && $any(['https_port']) ? $new['https_port'] : null,
+            'rollback' => $rollback,
         ];
     }
 }

@@ -38,7 +38,7 @@ use OPNsense\Policy\IpInput;
  * "a.b.c.d m.m.m.m", "a.b.c.d/m.m.m.m", upper case or uncompressed IPv6 is stored in CIDR / canonical form
  * (OPNsense\Policy\IpInput), before the TextField checks (Mask, ValidationMessage) run on the stored form.
  * Entries that are no address (object names, hostnames, "any") pass through unchanged.
- *   <IpKind>network|cidr|prefix|host</IpKind>   see IpInput (default network)
+ *   <IpKind>network|cidr|prefix|address|host</IpKind>   see IpInput (default network)
  *   <IpSeparator>,</IpSeparator>               list separator; empty (default): one entry
  *   <IpTagged>Y</IpTagged>                     entries carry a trailing word ("10.0.0.0/8 query"), kept as is
  * @package OPNsense\Policy\FieldTypes
@@ -54,7 +54,7 @@ class PolicyIpField extends TextField
     public function setIpKind($value)
     {
         $value = strtolower(trim((string)$value));
-        $this->ipKind = in_array($value, ['network', 'cidr', 'prefix', 'host'], true) ? $value : 'network';
+        $this->ipKind = in_array($value, ['network', 'cidr', 'prefix', 'address', 'host'], true) ? $value : 'network';
     }
 
     public function setIpSeparator($value)

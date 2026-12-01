@@ -25,8 +25,8 @@
  *
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
  *
- * VPN > VPN Location Map: this firewall and the remote gateway of every tunnel on a map, lines coloured by the
- * tunnel state (like the reference firewall's VPN Location Map).
+ * VPN > VPN Map: this firewall and the remote gateway of every tunnel on a map, lines coloured by the
+ * tunnel state (like the reference firewall's VPN Map).
  *
  *   map        Leaflet (js/policy_vpn/leaflet, bundled). Background: raster tiles of OpenStreetMap or a configured
  *              tile server, loaded by the administrator's browser (not the firewall), or the bundled Natural Earth
@@ -40,7 +40,7 @@
  *              place: view, pinned card and a drag in progress are kept); /api/policy_vpn/map/list (with the
  *              location lookups) on load, when tunnels or peer addresses change, and every 60 s
  *   drag       administrators with write access drag this firewall's pin: saved as Device Location, Undo on the card
- *   #tunnel=<name> selects a tunnel (for "Locate on VPN map" links of other pages)
+ *   #tunnel=<name> selects a tunnel (for "Show on VPN map" links of other pages)
  */
 (function (window, $) {
     'use strict';

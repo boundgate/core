@@ -517,7 +517,7 @@
     opacity: .6;
 }
 
-/* ---------- DHCP server: IP address assignment rules ---------- */
+/* ---------- DHCP server: client address rules ---------- */
 
 /* full width row below the label column (the list carries its own title) */
 .osp-row.pn-row-full {
@@ -673,7 +673,7 @@
     text-align: right;
 }
 
-/* DHCP monitor / Asset Identity Center status */
+/* DHCP monitor / Detected Devices status */
 .pn-status-dot {
     display: inline-block;
     width: .6em;
@@ -712,7 +712,7 @@
     max-width: 100%;
 }
 
-/* DHCP monitor / Asset Identity Center: the filter bar replaces the list's own search box */
+/* DHCP monitor / Detected Devices: the filter bar replaces the list's own search box */
 .pn-mon .ospl-search {
     display: none !important;
 }

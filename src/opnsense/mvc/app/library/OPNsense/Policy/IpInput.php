@@ -41,6 +41,8 @@ namespace OPNsense\Policy;
  *            the reference firewall), a plain address stays an address
  *   cidr     network; a plain address becomes /32 or /128, host bits cleared
  *   prefix   address with prefix length, host bits kept (interface addresses: 192.0.2.1/24)
+ *   address  address, range or network; a network keeps its host bits (virtual IPs: 203.0.113.4,
+ *            2001:db8:1::/64 mapped onto 2001:db8:2::/64 by position)
  *   host     plain address only (gateway, DNS server, NTP server); a mask is refused (error())
  *
  * normalize() never refuses: anything it does not recognise (names, hostnames, "any", "lan", invalid input)
@@ -137,7 +139,7 @@ class IpInput
 
     /**
      * @param string $value one entry
-     * @param string $kind network, cidr, prefix or host
+     * @param string $kind network, cidr, prefix, address or host
      * @return string the stored form, or the input unchanged when it is no (valid) address entry
      */
     public static function normalize(string $value, string $kind = 'network'): string
@@ -164,7 +166,7 @@ class IpInput
             /* left as typed, the field refuses it with a clear message (error()) */
             return $value;
         }
-        if ($kind === 'prefix') {
+        if ($kind === 'prefix' || $kind === 'address') {
             return $neg . $p['address'] . '/' . $p['prefix'];
         }
         return $neg . self::maskAddress($p['address'], $p['prefix']) . '/' . $p['prefix'];

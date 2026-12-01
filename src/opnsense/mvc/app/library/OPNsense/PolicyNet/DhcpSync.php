@@ -95,6 +95,30 @@ class DhcpSync
     }
 
     /**
+     * @return array ['inet' => bool, 'inet6' => bool] address families turned on (System > Settings, IP versions)
+     */
+    public static function families(): array
+    {
+        if (!class_exists('OPNsense\\Policy\\IpVersions')) {
+            return ['inet' => true, 'inet6' => true];
+        }
+        $s = \OPNsense\Policy\IpVersions::settings();
+        return ['inet' => $s['inet'], 'inet6' => $s['inet6']];
+    }
+
+    /**
+     * DHCP option 108 value (RFC 8925): V6ONLY_WAIT, a 32-bit number of seconds, at least 300 (MIN_V6ONLY_WAIT)
+     * @param string $wait seconds ('' = 1800)
+     * @return string four hexadecimal bytes for dnsmasq ("00:00:07:08")
+     */
+    public static function v6onlyValue(string $wait): string
+    {
+        $secs = ctype_digit($wait) ? (int)$wait : 1800;
+        $secs = max(300, min($secs, 4294967295));
+        return implode(':', str_split(sprintf('%08x', $secs), 2));
+    }
+
+    /**
      * IPv4 DNS servers of the system (System > Settings > General), loopback addresses left out
      * @return array
      */
@@ -139,6 +163,9 @@ class DhcpSync
         $options = [];
         $interfaces = [];
         $with_ra = false;
+        /* IP versions (System > Settings): nothing of a disabled family is served, also not on interfaces kept for
+           the firewall itself; the scopes stay as they are */
+        $families = self::families();
 
         foreach ($net->dhcp->scope->iterateItems() as $scope) {
             $if = (string)$scope->interface;
@@ -159,7 +186,7 @@ class DhcpSync
             ];
 
             /* relay: dhcrelay forwards the requests, dnsmasq leaves the interface alone */
-            if (!$scope->v4_enabled->isEmpty() && (string)$scope->v4_role !== 'relay') {
+            if ($families['inet'] && !$scope->v4_enabled->isEmpty() && (string)$scope->v4_role !== 'relay') {
                 $interfaces[] = $if;
                 $ranges[self::MARKER . "$if DHCPv4"] = array_merge($base, [
                     'start_addr' => (string)$scope->v4_start,
@@ -189,11 +216,16 @@ class DhcpSync
                 if (!empty($ntp)) {
                     $options[self::MARKER . "$if NTP servers"] = self::option($if, '42', '', implode(',', $ntp));
                 }
+                /* RFC 8925 "IPv6-only preferred": sent to clients requesting option 108 only (not forced), capable
+                   clients drop IPv4 and use IPv6 + NAT64, the others keep their lease */
+                if ((string)$scope->v4_v6only === '1') {
+                    $options[self::MARKER . "$if IPv6-only preferred"] = self::option($if, '108', '', self::v6onlyValue((string)$scope->v4_v6only_wait));
+                }
                 $options = array_merge($options, DhcpOptions::entries((string)$scope->v4_options, 4, $if, self::MARKER));
             }
 
             $mode = (string)$scope->v6_mode;
-            if (!isset(self::RA_MODES[$mode]) || ($mode != 'slaac' && (string)$scope->v6_role === 'relay')) {
+            if (!$families['inet6'] || !isset(self::RA_MODES[$mode]) || ($mode != 'slaac' && (string)$scope->v6_role === 'relay')) {
                 continue;   /* off, or relayed DHCPv6: radvd announces (syncRelays()) */
             }
             $interfaces[] = $if;
@@ -325,13 +357,14 @@ class DhcpSync
     {
         $wanted = [];
         $radvdWanted = [];
+        $families = self::families();
         foreach ($net->dhcp->scope->iterateItems() as $scope) {
             $if = (string)$scope->interface;
-            if (!$scope->v4_enabled->isEmpty() && (string)$scope->v4_role === 'relay' && !$scope->v4_relay->isEmpty()) {
+            if ($families['inet'] && !$scope->v4_enabled->isEmpty() && (string)$scope->v4_role === 'relay' && !$scope->v4_relay->isEmpty()) {
                 $wanted[self::MARKER . "$if DHCPv4"] = [$if, implode(',', $scope->v4_relay->getValues()), (string)$scope->relay_agent_info];
             }
             $mode = (string)$scope->v6_mode;
-            if (in_array($mode, ['slaac_dns', 'managed']) && (string)$scope->v6_role === 'relay' && !$scope->v6_relay->isEmpty()) {
+            if ($families['inet6'] && in_array($mode, ['slaac_dns', 'managed']) && (string)$scope->v6_role === 'relay' && !$scope->v6_relay->isEmpty()) {
                 $wanted[self::MARKER . "$if DHCPv6"] = [$if, implode(',', $scope->v6_relay->getValues()), (string)$scope->relay_agent_info];
                 $radvdWanted[$scope->getAttribute('uuid')] = [$scope, $mode == 'managed' ? ((string)$scope->v6_slaac === '1' ? 'assist' : 'managed') : 'stateless'];
             }
@@ -442,7 +475,7 @@ class DhcpSync
     }
 
     /**
-     * Does this device carry a DHCPv4 reservation (IP address assignment rule "Reserve IP"), which gets an address object
+     * Does this device carry a DHCPv4 reservation (client address rule "Reserve IP"), which gets an address object
      * @param object $device Devices device node
      * @return bool
      */

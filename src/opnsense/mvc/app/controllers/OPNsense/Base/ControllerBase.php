@@ -480,6 +480,17 @@ class ControllerBase extends ControllerRoot
             JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
         ) : 'null';
 
+        // Boundgate IP versions (System > Settings): turned off families for the pages (window.OSPolicyIpVersions)
+        $ipVersions = class_exists('OPNsense\\Policy\\IpVersions') ? \OPNsense\Policy\IpVersions::client() : null;
+        if ($ipVersions !== null) {
+            $ipVersions['notes'] = [
+                'inet' => gettext('IPv4 is turned off (System > Settings, IP versions). These settings are kept and apply again when IPv4 is turned on.'),
+                'inet6' => gettext('IPv6 is turned off (System > Settings, IP versions). These settings are kept and apply again when IPv6 is turned on.'),
+            ];
+        }
+        $this->view->ospIpVersions = $ipVersions !== null ?
+            json_encode($ipVersions, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) : 'null';
+
         // Javascript includes
         $this->view->javascript_files = $this->templateJSIncludes();
         $this->view->css_files = $this->templateCSSIncludes();

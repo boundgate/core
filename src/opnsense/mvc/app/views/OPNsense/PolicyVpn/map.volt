@@ -24,7 +24,7 @@
  # POSSIBILITY OF SUCH DAMAGE.
 
 {#
- # VPN > VPN Location Map: this firewall and the tunnel peers on a map (js/policy_vpn/map.js, Leaflet bundled in
+ # VPN > VPN Map: this firewall and the tunnel peers on a map (js/policy_vpn/map.js, Leaflet bundled in
  # js/policy_vpn/leaflet). Tiles: OpenStreetMap or a configured tile server, loaded by the browser; offline:
  # the bundled outlines js/policy_vpn/worldmap_data.js (Natural Earth, public domain).
  #}

@@ -1,6 +1,6 @@
 <acl>
     <page-policy-rating>
-        <name>Security Profiles: Web Rating Overrides</name>
+        <name>Security Profiles: Web Category Overrides</name>
         <patterns>
             <pattern>ui/policy_rating/overrides*</pattern>
             <pattern>api/policy_rating/*</pattern>

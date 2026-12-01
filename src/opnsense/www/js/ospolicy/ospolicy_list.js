@@ -707,6 +707,8 @@
             this.userWidths = this._readJson(this.widthsKey, {});
             /* column order (dragged at the header or set in the column chooser): same scheme, ids of movable columns */
             this.orderKey = 'order:' + window.location.pathname;
+            /* columns of a turned off IP version (System > Settings, "family: 'inet' | 'inet6'") are left out */
+            this.opts.columns = this.opts.columns.filter((c) => !c.family || !window.OSPolicyIpVersions || window.OSPolicyIpVersions[c.family] !== false);
             this.baseColumns = this.opts.columns.slice();
             this.order = this._readJson(this.orderKey, []);
             this._applyOrder();

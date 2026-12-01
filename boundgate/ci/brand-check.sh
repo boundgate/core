@@ -10,6 +10,9 @@
 # script output). Identifiers (config root, namespace, paths, the repository name) and comments are
 # skipped; attribution and third-party sources are listed in brand-text.allow.
 #
+# Third part (copied-text-check.py): distinctive phrases of the reference firewall's GUI and documentation
+# that were rewritten in our own words once (copied-text.deny, stored as hashes) must not come back.
+#
 # usage: brand-check.sh [ROOT]   (ROOT defaults to the core tree this script lives in; only src/ is scanned)
 # Exit 0: clean, 1: references found, 2: usage.
 
@@ -58,6 +61,10 @@ fi
 
 if ! python3 "${HERE}/brand-text-check.py" "${ROOT}" "${HERE}/brand-text.allow"; then
 	echo "brand-check: upstream product name in user-visible text; use the product name (see brand-text.allow)" >&2
+	FOUND=1
+fi
+if ! python3 "${HERE}/copied-text-check.py" "${HERE}/copied-text.deny" "${ROOT}/src"; then
+	echo "brand-check: text copied from the reference firewall; write it in our own words (see copied-text.deny)" >&2
 	FOUND=1
 fi
 exit "${FOUND}"

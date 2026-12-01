@@ -37,7 +37,7 @@ use OPNsense\PolicyRating\PolicyRating;
 use OPNsense\PolicyRating\Ratings;
 
 /**
- * Security Profiles > Web Rating Overrides (applied on save: ratings.json, then the flow-based web filters and
+ * Security Profiles > Web Category Overrides (applied on save: ratings.json, then the flow-based web filters and
  * the DNS filter lists are rebuilt in the background; the proxy reads the file within seconds)
  *
  *   search_override / get_override / add_override / set_override / del_override / toggle_override

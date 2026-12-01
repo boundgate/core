@@ -2,7 +2,7 @@
     <mount>//OPNsense/PolicyGeoCity</mount>
     <version>1.0.0</version>
     <description>City level IP locations (MaxMind GeoLite2 City), an extra source next to the IP information database:
-        used by the VPN Location Map; downloaded by the update scheduler (provider geocity, scripts/policy_geocity)</description>
+        used by the VPN Map; downloaded by the update scheduler (provider geocity, scripts/policy_geocity)</description>
     <items>
         <enabled type="BooleanField">
             <Default>0</Default>

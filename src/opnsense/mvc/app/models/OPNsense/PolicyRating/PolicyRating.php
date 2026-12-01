@@ -33,7 +33,7 @@ use OPNsense\Base\Messages\Message;
 use OPNsense\Firewall\Util;
 
 /**
- * Security Profiles > Web Rating Overrides: domains / URLs re-rated to another web category or to a local
+ * Security Profiles > Web Category Overrides: domains / URLs re-rated to another web category or to a local
  * category, local categories that web filter and DNS filter profiles can allow / monitor / block like the
  * list categories. Exported to /usr/local/etc/ospolicy_rating/ratings.json (Ratings::export()), read by every
  * engine (scripts/policy_rating/ratings.py).

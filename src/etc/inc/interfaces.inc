@@ -1519,6 +1519,11 @@ function interfaces_vips_configure($interface, $family = null, $reload = true)
             continue;
         }
 
+        /* IP versions (System > Settings): no virtual IPs of a disabled family unless the interface keeps it */
+        if ($inet6 ? !is_ipv6_allowed($interface) : !is_ipv4_allowed($interface)) {
+            continue;
+        }
+
         /* XXX trigger DAD only through rc.newwanipv6 explicit call for now */
         $dad = $dad || ($inet6 && $family === 6);
 
@@ -2423,9 +2428,16 @@ function interface_configure($verbose = false, $interface = 'wan', $reload = fal
     }
     interfaces_wlan_configure($device, $linkup);
 
-    switch ($wancfg['ipaddr'] ?? 'none') {
+    /* IP versions (System > Settings): a disabled IPv4 is not configured unless the interface keeps it */
+    switch (is_ipv4_allowed($interface) ? ($wancfg['ipaddr'] ?? 'none') : 'none') {
         case 'dhcp':
             interface_dhcp_configure($interface);
+            break;
+        case 'none':
+            if (($wancfg['ipaddr'] ?? '') == 'dhcp') {
+                /* IPv4 turned off: no DHCP client either (its address was flushed above) */
+                killbypid("/var/run/dhclient.{$device}.pid");
+            }
             break;
         default:
             interface_static_configure($interface, $wancfg);
@@ -2442,7 +2454,7 @@ function interface_configure($verbose = false, $interface = 'wan', $reload = fal
      */
     mwexecf('/sbin/ifconfig %s inet6 -accept_rtadv description %s up', [$device, $ifdescr]);
 
-    switch (is_ipv6_allowed() ? ($wancfg['ipaddrv6'] ?? 'none') : 'none') {
+    switch (is_ipv6_allowed($interface) ? ($wancfg['ipaddrv6'] ?? 'none') : 'none') {
         case 'slaac':
         case 'dhcp6':
             /* setting this here is mandatory in conjunction with ppp-ipv6.php, see #10828 */

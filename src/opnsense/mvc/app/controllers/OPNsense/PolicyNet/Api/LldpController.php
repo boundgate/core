@@ -31,7 +31,7 @@ use OPNsense\Base\ApiControllerBase;
 use OPNsense\PolicyNet\LldpSync;
 
 /**
- * LLDP neighbours (public contract, also for the Asset Identity Center):
+ * LLDP neighbours (public contract, also for the Detected Devices page):
  *   GET neighbors[?interface=lan] => {available: 0|1, rows: [{interface, device, chassis, chassis_id, system_descr,
  *                                     mgmt_ip: [], capabilities: [], port_id, port_descr, age}]}
  * @package OPNsense\PolicyNet\Api

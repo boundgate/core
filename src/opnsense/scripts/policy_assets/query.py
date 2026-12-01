@@ -26,7 +26,7 @@
     POSSIBILITY OF SUCH DAMAGE.
 
     --------------------------------------------------------------------------------------
-    Asset Identity Center queries, called by configd (read only):
+    Detected Devices queries, called by configd (read only):
         query.py dump                       detection results of all devices (no evidence), deleted devices
         query.py asset <mac>                one device: result, evidence and the raw observations
         query.py neighbours                 live ARP / NDP entries (not incomplete) with their state
@@ -81,7 +81,7 @@ def dump():
         except sqlite3.Error:
             pass
         try:
-            # deleted in the Asset Identity Center: hidden until seen after this time
+            # deleted in the Detected Devices page: hidden until seen after this time
             forgotten = dict((r['mac'], r['time']) for r in conn.execute('SELECT mac, time FROM forgotten'))
         except sqlite3.Error:
             pass

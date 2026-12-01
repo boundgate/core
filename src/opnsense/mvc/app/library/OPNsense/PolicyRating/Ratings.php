@@ -29,7 +29,7 @@
 namespace OPNsense\PolicyRating;
 
 /**
- * Web Rating Overrides: catalogue entries of the local categories (web filter and DNS filter category tables),
+ * Web Category Overrides: catalogue entries of the local categories (web filter and DNS filter category tables),
  * the export for the engines (ratings.json, read by scripts/policy_rating/ratings.py) and where the categories
  * are used.
  */
@@ -105,8 +105,8 @@ class Ratings
         foreach (self::localCategories() as $id => $cat) {
             $result[] = [
                 'id' => $id, 'label' => $cat['name'], 'group' => 'local', 'local' => true, 'enabled' => $cat['enabled'],
-                'description' => $cat['enabled'] ? gettext('Local category (Web Rating Overrides)') :
-                    gettext('Local category (Web Rating Overrides), disabled: its overrides do not apply'),
+                'description' => $cat['enabled'] ? gettext('Local category (Web Category Overrides)') :
+                    gettext('Local category (Web Category Overrides), disabled: its overrides do not apply'),
             ];
         }
         return $result;
@@ -120,10 +120,10 @@ class Ratings
         foreach (self::localCategories() as $id => $cat) {
             $result[] = [
                 'id' => $id, 'group' => 'local', 'name' => $cat['name'], 'provider' => gettext('Local category'),
-                'url' => '', 'format' => 'local', 'licence' => gettext('Web Rating Overrides'),
+                'url' => '', 'format' => 'local', 'licence' => gettext('Web Category Overrides'),
                 'licence_url' => self::PAGE . '#categories', 'commercial' => 'yes', 'entries' => $counts[$id] ?? 0,
                 'local' => true,
-                'description' => gettext('Domains re-rated to this local category in Web Rating Overrides.'),
+                'description' => gettext('Domains re-rated to this local category in Web Category Overrides.'),
             ];
         }
         return $result;

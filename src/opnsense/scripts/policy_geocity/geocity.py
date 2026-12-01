@@ -27,7 +27,7 @@
 
     --------------------------------------------------------------------------------------
     City level IP locations from MaxMind GeoLite2 City (an extra source next to the IP information database of
-    policy_report/ipinfo.py, used by VPN > VPN Location Map):
+    policy_report/ipinfo.py, used by VPN > VPN Map):
 
       geocity.py update [force]     download GeoLite2-City when due (weekly; force: now, at most once an hour)
       geocity.py lookup <ip>[,...]  {ip: {latitude, longitude, accuracy_radius, city, subdivision, country_code,

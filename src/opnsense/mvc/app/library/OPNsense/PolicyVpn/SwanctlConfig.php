@@ -173,6 +173,10 @@ class SwanctlConfig
         $lts = [];
         $rts = [];
         foreach ($mdl->selectorsOf($uuid) as $sel) {
+            /* IP versions (System > Settings): selectors of a turned off version are not negotiated */
+            if (!self::familyOn((string)$sel->local) || !self::familyOn((string)$sel->remote)) {
+                continue;
+            }
             $lts[] = self::ts((string)$sel->local, (int)(string)$sel->protocol, (int)(string)$sel->local_port);
             $rts[] = self::ts((string)$sel->remote, (int)(string)$sel->protocol, (int)(string)$sel->remote_port);
             if (!empty($children)) {
@@ -242,7 +246,8 @@ class SwanctlConfig
         $v1 = (string)$tunnel->ike_version === '1';
         $have = ['inet' => trim((string)$tunnel->pool4) !== '', 'inet6' => trim((string)$tunnel->pool6) !== ''];
         foreach (['inet' => ['pool4', 'v4'], 'inet6' => ['pool6', 'v6']] as $fam => [$field, $suffix]) {
-            if (!$have[$fam]) {
+            /* IP versions (System > Settings): no client addresses of a turned off version */
+            if (!$have[$fam] || !self::families()[$fam]) {
                 continue;
             }
             $b = Dialup::poolBounds((string)$tunnel->$field);
@@ -506,6 +511,29 @@ class SwanctlConfig
     /**
      * traffic selector: "10.0.0.0/24", "10.0.0.1-10.0.0.9", with protocol / port "10.0.0.0/24[6/443]"
      */
+    /**
+     * @return array ['inet' => bool, 'inet6' => bool] IP versions turned on (System > Settings)
+     */
+    public static function families(): array
+    {
+        if (!class_exists('OPNsense\\Policy\\IpVersions')) {
+            return ['inet' => true, 'inet6' => true];
+        }
+        $s = \OPNsense\Policy\IpVersions::settings();
+        return ['inet' => $s['inet'], 'inet6' => $s['inet6']];
+    }
+
+    /**
+     * @param string $value traffic selector network(s)
+     * @return bool false when it is of a turned off IP version
+     */
+    private static function familyOn(string $value): bool
+    {
+        $first = trim(explode(',', $value)[0]);
+        $family = class_exists('OPNsense\\Policy\\IpVersions') ? \OPNsense\Policy\IpVersions::familyOf($first) : null;
+        return $family === null || self::families()[$family];
+    }
+
     private static function ts(string $value, int $proto, int $port): string
     {
         $value = str_replace(' ', '', trim($value));

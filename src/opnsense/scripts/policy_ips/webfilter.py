@@ -57,7 +57,7 @@
     and ospwf_u (URL rule number + 1), eve logs them with the alert (metadata.flowints).
     HTTPS: only the server name is visible, URL rules with a path never match there (as in the proxy without
     decryption); plain HTTP gets the full URL.
-    Web Rating Overrides (scripts/policy_rating/ratings.py) are compiled into the scripts (OVR_HOSTS / OVR_URLS):
+    Web Category Overrides (scripts/policy_rating/ratings.py) are compiled into the scripts (OVR_HOSTS / OVR_URLS):
     after the URL rules and before the host index, the most specific override (URL path on the host or a parent,
     the host, the nearest parent domain) decides with its category alone; ospwf_c of a local category is its
     code (128 + n). A change of the overrides changes the scripts' digest: the instances reload (ratings apply).
@@ -418,7 +418,7 @@ local LOG_ALL = {log_all}
 local RULES = {{
 {rules}
 }}
--- Web Rating Overrides: verdict * 256 + category code per host, and per host the URL prefixes (longest first)
+-- Web Category Overrides: verdict * 256 + category code per host, and per host the URL prefixes (longest first)
 local OVR_HOSTS = {{
 {ovr_hosts}
 }}

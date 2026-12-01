@@ -26,7 +26,7 @@
     POSSIBILITY OF SUCH DAMAGE.
 
     --------------------------------------------------------------------------------------
-    Passive device detection of the Asset Identity Center (no active scanning).
+    Passive device detection of the Detected Devices page (no active scanning).
 
     One tcpdump(1) per interface with device detection (LAN role by default, see DeviceDiscovery), inbound only,
     not promiscuous, with a kernel BPF filter that only passes:
@@ -44,7 +44,7 @@
     Observations are kept per MAC and source in /var/db/policynet/assets.db and classified (classify.py) into
     OS, version, device type and a confidence with the evidence list.
     Identity data of devices not seen for "Forget devices offline for" days (default 30, 0 = never) is deleted
-    hourly; "Delete" in the Asset Identity Center deletes it at once and hides the device until it is seen again.
+    hourly; "Delete" in the Detected Devices page deletes it at once and hides the device until it is seen again.
 
     assetd.py reclassify                 classify all devices again (after fingerprint table updates)
     assetd.py forget <mac>[,<mac>...]    delete the identity data of devices, hide them until they are seen again
@@ -124,7 +124,7 @@ CREATE TABLE IF NOT EXISTS state (
     key TEXT PRIMARY KEY,
     value TEXT
 );
--- devices deleted in the Asset Identity Center: hidden from the device lists until seen after this time
+-- devices deleted in the Detected Devices page: hidden from the device lists until seen after this time
 CREATE TABLE IF NOT EXISTS forgotten (
     mac TEXT PRIMARY KEY,
     time REAL NOT NULL
@@ -888,7 +888,7 @@ def delete_identity(conn, macs):
 
 
 def forget(conn, macs):
-    """ Delete in the Asset Identity Center: identity data deleted, the device hidden until it is seen again """
+    """ Delete in the Detected Devices page: identity data deleted, the device hidden until it is seen again """
     now = time.time()
     delete_identity(conn, macs)
     for mac in macs:

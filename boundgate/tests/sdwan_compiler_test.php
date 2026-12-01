@@ -272,9 +272,14 @@ $pEntries = C::routed([['rule' => 'implicit', 'hosts' => 'from any to any']],
     ['rules' => [], 'implicit' => ['z1' => ['inet' => ['members' => ['a', 'b'], 'pool' => true, 'algo' => 'round_robin']]]], $m, ['z1'], 'inet');
 $pRules = C::proxyRules($pctx, $pEntries);
 check('proxy rules: scope + 2 hops per mark', count($pRules) === 6);
-check('proxy rules: probability chain with nat-to', $pRules[1] === 'pass out quick route-to ( vtnet1 203.0.113.254 ) inet proto tcp from (self) to ! (self) '
-    . 'user squid tos 0x0c probability 50% flags S/SA divert-to 8101 keep state label "admit:p" nat-to (vtnet1:0) scrub (set-tos 0x00)');
-check('proxy rules: last hop without probability', strpos($pRules[2], 'probability') === false && strpos($pRules[2], 'nat-to (vtnet2:0)') !== false);
+/* a mark with an IPS divert: no translation (pf translates before it diverts), route-to by the bound source */
+check('proxy rules: divert mark routed by source, no nat-to', $pRules[1] === 'pass out quick route-to ( vtnet1 203.0.113.254 ) inet proto tcp from (vtnet1) to ! (self) '
+    . 'user squid tos 0x0c flags S/SA divert-to 8101 keep state label "admit:p" scrub (set-tos 0x00)'
+    && strpos($pRules[2], 'from (vtnet2)') !== false && strpos($pRules[2], 'nat-to') === false && strpos($pRules[2], 'probability') === false);
+/* a mark without divert: probability chain with translation to the member address */
+check('proxy rules: probability chain with nat-to', $pRules[4] === 'pass out quick route-to ( vtnet1 203.0.113.254 ) inet proto tcp from (self) to ! (self) '
+    . 'user squid tos 0x1c probability 50% flags S/SA keep state label "admit:p" nat-to (vtnet1:0) scrub (set-tos 0x00)');
+check('proxy rules: last hop without probability', strpos($pRules[5], 'probability') === false && strpos($pRules[5], 'nat-to (vtnet2:0)') !== false);
 check('proxy rules: second mark without divert', strpos($pRules[4], 'tos 0x1c') !== false && strpos($pRules[4], 'divert-to') === false);
 check('proxy anchor call', C::proxyAnchorCall('sdwp_1', $pctx) === 'anchor "sdwp_1" out inet proto tcp from (self) to ! (self) user squid');
 $single = C::routed([['rule' => 'implicit', 'hosts' => 'from any to any']],

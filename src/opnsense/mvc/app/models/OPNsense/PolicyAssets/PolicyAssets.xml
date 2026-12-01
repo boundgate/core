@@ -1,7 +1,7 @@
 <model>
     <mount>//OPNsense/PolicyAssets</mount>
     <version>1.0.1</version>
-    <description>Asset Identity Center: passive OS / device detection and address history</description>
+    <description>Detected Devices: passive OS / device detection and address history</description>
     <items>
         <general>
             <!-- passive OS / device detection (DHCP, mDNS, NetBIOS, SSDP, LLDP / CDP) on interfaces with device detection -->

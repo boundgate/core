@@ -25,7 +25,7 @@
  */
 
 /**
- * Asset Identity Center: the details drawer of one device (like the reference firewall's "Asset Details").
+ * Detected Devices: the details drawer of one device (like the reference firewall's "Asset Details").
  *   identity       names, MAC, vendor, OS + confidence, device type, interface, first / last seen, status
  *   actions        reserve, address object, Security Diagnostics, logs, current sessions, delete
  *   tabs           Traffic (last 24 h of Log & Report: bytes, sessions, top applications / destinations, links),

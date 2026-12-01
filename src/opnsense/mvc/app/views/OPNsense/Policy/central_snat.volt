@@ -115,7 +115,7 @@
             log: "{{ lang._('Log') }}",
             comments: "{{ lang._('Comments') }}",
             versionView: "{{ lang._('By IP Version') }}",
-            pairView: "{{ lang._('Interface Pair View') }}",
+            pairView: "{{ lang._('Grouped by Interface Pair') }}",
             sequenceView: "{{ lang._('By Sequence') }}",
             all: "{{ lang._('all') }}",
             any: "{{ lang._('any') }}",

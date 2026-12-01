@@ -231,7 +231,7 @@ class Access
 
     /**
      * a write action that changes the configuration of another area (Dashboard monitors: Reserve / Revoke of the
-     * DHCP monitor and Delete of the Asset Identity Center change Network, Deauthenticate of the Firewall User
+     * DHCP monitor and Delete of the Detected Devices page change Network, Deauthenticate of the Firewall User
      * Monitor User & Authentication, the Load Balance Monitor states Policy & Objects, the Status firmware check
      * System) also needs Read-Write there: controller property $ospWriteAlso = [action => area key of
      * Areas::AREAS] (a value starting with "/" is a url that a Read-Write privilege must cover instead)

@@ -169,7 +169,7 @@
         ]) : null;
         const children = [head, meta, card.headline ? el('p', {class: 'psd-headline', text: plain(card.headline)}) : null];
         if (card.rating_link) {
-            /* Web Rating Overrides: change the rating of this domain / URL (or edit its override) */
+            /* Web Category Overrides: change the rating of this domain / URL (or edit its override) */
             children.push(el('p', {class: 'psd-rating', style: {margin: '4px 0 8px'}}, el('a', {class: 'btn btn-default btn-xs', href: card.rating_link},
                 [icon('fa-tags'), el('span', {text: ' ' + (card.rated_by === 'override' ? tr.editRating : tr.overrideRating)})])));
         }

@@ -1,6 +1,6 @@
 <acl>
     <page-policyassets>
-        <name>Dashboard: Asset Identity Center (device details and detection)</name>
+        <name>Dashboard: Detected Devices (device details and detection)</name>
         <patterns>
             <pattern>ui/policy_net/assets</pattern>
             <pattern>ui/policy_net/assets/*</pattern>

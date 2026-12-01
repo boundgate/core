@@ -28,7 +28,7 @@
  * Dashboard > IPsec Monitor (views/OPNsense/PolicyVpn/monitor.volt), like the reference firewall's IPsec monitor
  * (Dashboard > Network, IPsec widget expanded): Uptime and VPN tunnel summaries, then one row per tunnel with
  * Name, Remote Gateway, Interface, Bytes, Phase 1 and Phase 2 Selector (more columns in the column chooser).
- * Selecting a row shows Bring Up / Bring Down (one phase 2 selector or all) and More (Locate on VPN map, View
+ * Selecting a row shows Bring Up / Bring Down (one phase 2 selector or all) and More (Show on VPN map, View
  * IPsec tunnel, Show matching logs); the caret in the name opens the phase 2 selectors as rows with their
  * counters. Bring Up / Down are left out for administrators without VPN Read-Write. No "Reset statistics": the
  * counters belong to the installed SAs, which neither strongSwan nor the kernel can reset.
@@ -348,7 +348,7 @@
                 items.push({icon: 'fa-list', label: single.dialup ? (isOpen(single) ? t('hideUsers', 'Hide users') : t('showUsers', 'Show users'))
                     : (expanded.has(single.name) ? t('collapse', 'Hide phase 2 selectors') : t('expand', 'Show phase 2 selectors')),
                 onClick: () => toggleExpanded(single)});
-                items.push({icon: 'fa-globe', label: t('locate', 'Locate on VPN map'),
+                items.push({icon: 'fa-globe', label: t('locate', 'Show on VPN map'),
                     onClick: () => { window.location.href = '/ui/policy_vpn/map#tunnel=' + encodeURIComponent(single.name); }});
                 items.push({icon: 'fa-lock', label: t('viewTunnel', 'View IPsec tunnel'),
                     onClick: () => { window.location.href = '/ui/policy_vpn#edit=' + encodeURIComponent(single.uuid); }});

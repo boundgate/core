@@ -23,7 +23,7 @@
     </field>
     <field>
         <id>profile.botnet</id>
-        <label>Scan outgoing connections to botnet sites</label>
+        <label>Check outbound connections against known botnet servers</label>
         <type>dropdown</type>
         <help>Known botnet command and control servers (Emerging Threats botnet lists, abuse.ch Feodo Tracker), independent of the filters.</help>
     </field>

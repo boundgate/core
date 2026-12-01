@@ -66,7 +66,7 @@
     line (%{ospx_wf}note %{ospx_ssl}note), where Log & Report (scripts/policylog) reads the web filter and SSL
     inspection decisions of each connection.
 
-    Web Rating Overrides (scripts/policy_rating/ratings.py): the most specific override of the host / URL replaces
+    Web Category Overrides (scripts/policy_rating/ratings.py): the most specific override of the host / URL replaces
     the list categories (its category only, also a local category "local-<n>", which gets a bit after the
     database's categories); the file is checked with the database every CHECK_INTERVAL seconds.
 

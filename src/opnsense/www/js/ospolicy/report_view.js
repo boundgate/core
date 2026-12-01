@@ -1790,7 +1790,7 @@ const PolicyReportView = (function () {
         return '/ui/policy_security/diagnostics#' + params.toString();
     }
 
-    /* Security Profiles > Web Rating Overrides, a new override prefilled with the event's URL / host (web filter
+    /* Security Profiles > Web Category Overrides, a new override prefilled with the event's URL / host (web filter
        and DNS filter events that were not plainly allowed) */
     function ratingUrl(rec) {
         if (['webfilter', 'dnsfilter', 'dnsbl'].indexOf(rec.category) === -1 || rec.action === 'allow' || rec.action === 'pass') {

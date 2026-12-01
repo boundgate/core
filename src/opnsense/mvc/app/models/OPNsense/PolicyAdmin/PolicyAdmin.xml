@@ -151,9 +151,9 @@
                 </trusted_hosts>
                 <!-- local: GUI / SSH administrator; api: REST API administrator (API keys only, no GUI, SSH or console
                      login: unusable random password, no shell, refused by Access::loginAllowed);
-                     remote: "match a user on a remote server group" (GUI login, password checked by the LDAP / RADIUS
+                     remote: "remote user (one account)" (GUI login, password checked by the LDAP / RADIUS
                      servers of remote_group, unusable local password, no shell);
-                     wildcard: "match all users in a remote server group" (a template: every member of remote_group
+                     wildcard: "remote group (all members)" (a template: every member of remote_group
                      logs in to the GUI with this profile; on first login a remote record with via = this uuid is
                      created for the user; the template itself never logs in) -->
                 <type type="OptionField">
@@ -162,8 +162,8 @@
                     <OptionValues>
                         <local>Local</local>
                         <api>REST API Admin</api>
-                        <remote>Match a user on a remote server group</remote>
-                        <wildcard>Match all users in a remote server group</wildcard>
+                        <remote>Remote user (one account)</remote>
+                        <wildcard>Remote group (all members)</wildcard>
                     </OptionValues>
                 </type>
                 <!-- remote / wildcard: user group of User & Authentication (its LDAP / RADIUS remote entries) -->

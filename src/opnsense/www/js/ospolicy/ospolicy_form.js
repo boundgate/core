@@ -121,6 +121,26 @@
         return !!(window.OSPolicyAccess && window.OSPolicyAccess.readOnly);
     };
     /*
+     * IP versions (System > Settings, window.OSPolicyIpVersions set by the layout): fields, sections and list columns
+     * marked "family: 'inet' | 'inet6'" are hidden while that IP version is turned off; their stored values are kept.
+     */
+    OSP.ipFamilyOn = function (family) {
+        const v = window.OSPolicyIpVersions;
+        return !v || !family || v[family] !== false;
+    };
+    /* note shown instead of a hidden section ("IPv6 is turned off ...") */
+    OSP.ipFamilyNote = function (family) {
+        const v = window.OSPolicyIpVersions || {};
+        const text = (v.notes && v.notes[family]) || ((family === 'inet6' ? 'IPv6' : 'IPv4') + ' is turned off (System > Settings).');
+        const node = document.createElement('div');
+        node.className = 'alert alert-info osp-family-note';
+        const link = document.createElement('a');
+        link.href = '/ui/policy/system_settings#operation';
+        link.textContent = text;
+        node.appendChild(link);
+        return node;
+    };
+    /*
      * message of a refused request (403 of System: Administrators: read only profile, untrusted host), '' for
      * other answers; the layout's generic error dialog with the same text is closed, so a page dialog that shows
      * it (e.g. "Could not reserve") is the only one
@@ -477,6 +497,7 @@
      *   network  address or network, host bits of a network cleared (192.0.2.5/24 => 192.0.2.0/24)
      *   cidr     network, a plain address becomes /32 or /128
      *   prefix   address with prefix, host bits kept (interface address 192.0.2.1/24)
+     *   address  address, range or network, host bits of a network kept (virtual IPs)
      *   host     plain address only, a mask is refused
      * normalizeIp() never refuses: names, hostnames and invalid text come back unchanged.
      */
@@ -627,7 +648,7 @@
 
     /**
      * @param {string} value one entry
-     * @param {string} kind network, cidr, prefix or host; anything else (generic): only "a.b.c.d m.m.m.m" and
+     * @param {string} kind network, cidr, prefix, address or host; anything else (generic): only "a.b.c.d m.m.m.m" and
      *   "a.b.c.d/m.m.m.m" become "a.b.c.d/n" (host bits kept), everything else is left as typed
      * @return {string} the stored form, or the input unchanged when it is no (valid) address entry
      */
@@ -639,7 +660,7 @@
             neg = '!';
             text = text.slice(1).trim();
         }
-        const generic = ['network', 'cidr', 'prefix', 'host'].indexOf(kind) === -1;
+        const generic = ['network', 'cidr', 'prefix', 'address', 'host'].indexOf(kind) === -1;
         const range = ipRange(text);
         if (range !== null) {
             return generic ? raw : neg + range;
@@ -659,7 +680,7 @@
             /* left as typed, ipError() refuses it with a clear message */
             return raw;
         }
-        if (kind === 'prefix') {
+        if (kind === 'prefix' || kind === 'address') {
             return neg + p.address + '/' + p.prefix;
         }
         return neg + maskAddress(p.address, p.family, p.prefix) + '/' + p.prefix;
@@ -861,7 +882,7 @@
     OSP.widgets = OSP.widgets || {};
 
     /*
-     * IP text input (text, textarea, multitext rows): field.ip = 'network' | 'cidr' | 'prefix' | 'host' normalises
+     * IP text input (text, textarea, multitext rows): field.ip = 'network' | 'cidr' | 'prefix' | 'address' | 'host' normalises
      * the entry (OSP.ip) and shows the stored form after blur ("10.0.0.0 255.0.0.0" => "10.0.0.0/8"); without
      * field.ip only the unambiguous dotted mask forms are converted. field.ipList (textarea): one entry per line.
      */
@@ -1806,6 +1827,9 @@
             if (!this.isActive(field) || field.type === 'hidden') {
                 return false;
             }
+            if (field.family && !OSP.ipFamilyOn(field.family)) {
+                return false;
+            }
             const rule = field.visibleWhen;
             if (!rule) {
                 return true;
@@ -2146,8 +2170,9 @@
             if (!sections && this.opts.formXml) {
                 sections = sectionsFromFormXml(this.opts.formXml, this.opts.modelKey);
             }
+            /* a section's IP version (family) applies to its fields (OSP.ipFamilyOn) */
             this.sections = (sections || []).map((section, idx) => Object.assign({id: 'section' + idx}, section, {
-                fields: section.fields.map((f) => Object.assign({}, xmlDefs[f.id] || {}, f))
+                fields: section.fields.map((f) => Object.assign({}, xmlDefs[f.id] || {}, section.family ? {family: section.family} : {}, f))
             }));
             const all = [];
             this.sections.forEach((s) => s.fields.forEach((f) => all.push(f)));
@@ -2320,9 +2345,11 @@
                     expander.button.addEventListener('click', () => this._advancedStore(section.id, expander.isOpen()));
                     this.advanced[section.id] = {expander: expander, fields: extra, rows: extraNode};
                 }
+                const familyOff = section.family && !OSP.ipFamilyOn(section.family);
                 const node = el('section', {class: 'osp-section', dataset: {section: section.id}}, [
                     section.title ? el('h3', {class: 'osp-section-title', text: section.title}) : null,
-                    section.description ? el('p', {class: 'osp-section-desc', text: section.description}) : null,
+                    familyOff ? OSP.ipFamilyNote(section.family) : null,
+                    section.description && !familyOff ? el('p', {class: 'osp-section-desc', text: section.description}) : null,
                     basicRows.length ? el('div', {class: 'osp-rows'}, basicRows) : null,
                     expander ? expander.node : null,
                     extraNode
@@ -2347,7 +2374,8 @@
                     });
                 }
                 const rows = Array.from(node.querySelectorAll('.osp-row'));
-                node.hidden = rows.every((row) => row.hidden) && (!adv || adv.expander.node.hidden);
+                /* a section of a turned off IP version stays, with its note */
+                node.hidden = !node.querySelector('.osp-family-note') && rows.every((row) => row.hidden) && (!adv || adv.expander.node.hidden);
             });
         }
 

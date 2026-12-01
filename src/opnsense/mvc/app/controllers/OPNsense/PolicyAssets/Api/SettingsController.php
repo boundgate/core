@@ -34,7 +34,7 @@ use OPNsense\Core\Config;
 use OPNsense\PolicyAssets\PolicyAssets;
 
 /**
- * Asset Identity Center settings: passive detection sources and the address history window
+ * Detected Devices settings: passive detection sources and the address history window
  * @package OPNsense\PolicyAssets
  */
 class SettingsController extends ApiMutableModelControllerBase

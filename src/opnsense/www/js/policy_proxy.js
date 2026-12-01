@@ -899,7 +899,7 @@
                     {id: 'quota', type: 'ospx_quota', noLabel: true, className: 'ospx-row-wide', catalog: catalog,
                         eligible: (fs) => ['monitor', 'warning', 'authenticate'].reduce((acc, a) => acc.concat(cats(fs, a)), [])}
                 ]},
-                /* reference: "Allow users to override blocked categories" */
+                /* users may bypass blocked categories (override) */
                 {id: 'override', title: tr.sectionOverride, description: tr.ovrHelp, fields: [
                     {id: 'override', type: 'switch', label: tr.ovrEnable, help: tr.ovrEnableHelp, onLabel: tr.on, offLabel: tr.off},
                     {id: 'override_auth', type: 'toggle', label: tr.ovrAuth, help: tr.ovrAuthHelp, visibleWhen: {field: 'override', is: '1'},
@@ -920,7 +920,7 @@
                 {id: 'urls', title: tr.sectionUrls, description: tr.urlHelp, fields: [
                     {id: 'url_filter', type: 'ospx_urls', noLabel: true, className: 'ospx-row-wide'}
                 ]},
-                /* reference: "Search Engines": Enforce safe search, Restrict YouTube access */
+                /* search engines: SafeSearch, YouTube Restricted Mode */
                 {id: 'search', title: tr.sectionSearch, description: tr.searchHelp, fields: [
                     {id: 'safe_search', type: 'switch', label: tr.safeSearch, help: tr.safeSearchHelp, onLabel: tr.on, offLabel: tr.off},
                     {id: 'youtube_restrict', type: 'toggle', label: tr.youtube, help: tr.youtubeHelp,

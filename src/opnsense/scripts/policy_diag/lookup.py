@@ -155,7 +155,7 @@ def cmd_web(host, path):
 
 
 def rating_override(host, path):
-    """ Web Rating Overrides: the most specific override of host / path (it replaces the list categories) """
+    """ Web Category Overrides: the most specific override of host / path (it replaces the list categories) """
     try:
         sys.path.insert(0, '/usr/local/opnsense/scripts/policy_rating')
         import ratings
@@ -368,7 +368,7 @@ def cmd_dns(name, client, cnames):
     finally:
         bl.close()
 
-    # Web Rating Overrides (domain entries): the override's category replaces the lists of every profile
+    # Web Category Overrides (domain entries): the override's category replaces the lists of every profile
     rating = rating_override(name, '')
     # per profile: lists containing the name, own entries, safe search, client networks
     profiles = []

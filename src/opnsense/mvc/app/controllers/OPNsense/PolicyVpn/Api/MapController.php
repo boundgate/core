@@ -37,7 +37,7 @@ use OPNsense\PolicyVpn\PolicyVpn;
 use OPNsense\PolicyVpn\Vti;
 
 /**
- * VPN > VPN Location Map (read only data, plus the firewall's own location).
+ * VPN > VPN Map (read only data, plus the firewall's own location).
  *
  *   list            {self: {...}, peers: [...], database: {...}}: tunnels with state, traffic and the location data of
  *                   their remote gateway from the local IP database (configd policy_report ipinfo lookup: country,

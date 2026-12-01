@@ -144,6 +144,10 @@
         /* ?family= (create from a picker): the IP version of the new pool */
         let family = query.get('family') === 'inet6' || query.get('family') === 'inet' ? query.get('family')
             : (sessionStorage.getItem(famKey) === 'inet6' ? 'inet6' : 'inet');
+        /* IP versions (System > Settings): the tab of a turned off version is hidden, show the other one */
+        if (window.OSPolicyIpVersions && window.OSPolicyIpVersions[family] === false) {
+            family = family === 'inet6' ? 'inet' : 'inet6';
+        }
         const refsOf = (row) => (row.refs || []).map((r) => ({kind: tr.refPolicy, name: r.name + ' (' + r.sequence + ')', url: '/ui/policy/policy_edit/' + r.uuid}));
         const rangeText = (r) => (r.type === 'nptv6' ? String(r.internal_prefix || '') + ' -> ' + String(r.external_prefix || '')
             : (r.startip === r.endip ? String(r.startip) : r.startip + ' - ' + r.endip));
@@ -374,8 +378,8 @@
 
 <div class="content-box ospl-page" id="pool_page">
     <ul class="ospl-pagetabs" id="pool_tabs" aria-label="{{ lang._('IP pool type') }}">
-        <li class="active"><a href="#" data-family="inet">{{ lang._('IP Pool') }}</a></li>
-        <li><a href="#" data-family="inet6">{{ lang._('IPv6 IP Pool') }}</a></li>
+        <li class="active osp-inet"><a href="#" data-family="inet">{{ lang._('IP Pool') }}</a></li>
+        <li class="osp-inet6"><a href="#" data-family="inet6">{{ lang._('IPv6 IP Pool') }}</a></li>
     </ul>
     <div id="pool_notice"></div>
     <div id="pool_cards" class="ospo-cards"></div>

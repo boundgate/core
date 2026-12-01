@@ -29,6 +29,18 @@
             <Default>0</Default>
             <Required>Y</Required>
         </disableipv6>
+        <!--
+            Boundgate IP versions (System > Settings, OPNsense\Policy\IpVersions): disableipv4 is the IPv4 counterpart of
+            disableipv6 (read by is_ipv4_allowed()), ipversions_keep the interfaces that keep the disabled family for
+            the firewall's own traffic. Defaults: IPv4 on, nothing kept (existing configurations stay dual stack).
+        -->
+        <disableipv4 type="BooleanField">
+            <Default>0</Default>
+            <Required>Y</Required>
+        </disableipv4>
+        <ipversions_keep type="TextField">
+            <Mask>/^([a-z0-9_]{1,32}(,[a-z0-9_]{1,32})*)?$/i</Mask>
+        </ipversions_keep>
         <dhcp6_norelease type="BooleanField">
             <Default>0</Default>
             <Required>Y</Required>

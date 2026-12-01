@@ -224,7 +224,7 @@
             srcCity: "{{ lang._('City level locations') }}",
             cityUse: "{{ lang._('MaxMind GeoLite2 City') }}",
             cityText: "{{ lang._('City-level locations (MaxMind GeoLite2 City)') }}",
-            cityHelp: "{{ lang._('An extra source for the VPN Location Map: peers and this firewall are placed at their approximate city when the address is in the database, else at their country from the IP information database (IPinfo stays the main IP data). Needs a free MaxMind account (GeoLite2 End User License Agreement); downloaded weekly, about 60 MB.') }}",
+            cityHelp: "{{ lang._('An extra source for the VPN Map: peers and this firewall are placed at their approximate city when the address is in the database, else at their country from the IP information database (IPinfo stays the main IP data). Needs a free MaxMind account (GeoLite2 End User License Agreement); downloaded weekly, about 60 MB.') }}",
             cityAccount: "{{ lang._('Account ID') }}",
             cityAccountHelp: "{{ lang._('The numeric account ID of your MaxMind account (Manage License Keys).') }}",
             cityKey: "{{ lang._('Licence key') }}",

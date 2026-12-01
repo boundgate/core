@@ -38,7 +38,7 @@ use OPNsense\Base\Messages\Message;
  * \OPNsense\PolicySnmp\Snmpd into a configuration file read by snmpd next to the plugin's.
  *
  * Hosts of a community: "address/prefix type" entries separated by commas (hosts: IPv4, hosts6: IPv6),
- * type any (accept queries and send traps), query or trap. Hosts of an SNMPv3 user: notification hosts
+ * type any (queries and traps), query or trap. Hosts of an SNMPv3 user: notification hosts
  * (single addresses, comma separated). Access is read only (as on the reference firewall, SNMP never changes
  * settings). What a community / user may read: everything (read_access all) or the selected areas (read_areas,
  * keys of AREAS, which maps each area to the OID subtrees net-snmp answers on this firewall).

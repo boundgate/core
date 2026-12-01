@@ -914,13 +914,13 @@
         const DHCP_FIELDS = ['v4_enabled', 'v4_start', 'v4_end', 'v4_gateway', 'v4_dns_mode', 'v4_dns', 'v4_ntp_mode', 'v4_ntp',
             'lease_time', 'domain', 'v6_mode', 'v6_slaac', 'v6_start', 'v6_end', 'v6_dns_mode', 'v6_dns', 'v6_ra_priority', 'v6_ra_interval',
             'v6_ra_lifetime', 'v6_ra_mtu', 'v4_options', 'v6_options', 'v6_domain_mode', 'v6_domains', 'v4_role', 'v4_relay', 'v6_role', 'v6_relay',
-            'relay_agent_info'];
+            'relay_agent_info', 'v4_v6only', 'v4_v6only_wait'];
         /* system values shown next to the "same as system" choices */
         let systemDns = [];
         let systemDns6 = [];
         /* DNS / NTP server lists: one address per row (shared multitext field), stored comma separated */
         const LIST_FIELDS = ['v4_dns', 'v4_ntp', 'v6_dns', 'v6_domains', 'v4_relay', 'v6_relay'];
-        /* IP address assignment rules (reservations), staged until the interface is saved */
+        /* client address rules (reservations), staged until the interface is saved */
         const rules = PN.DhcpRules ? PN.DhcpRules({
             i18n: opts.rulesI18n || {},
             network: () => (form ? form.get('ipv4_address') : ''),
@@ -1010,6 +1010,9 @@
             ]},
             /* reference firewall: one "Address" section, IPv4 then IPv6 */
             {title: e.secAddress, fields: [
+                /* IP versions (System > Settings): the addresses of a turned off version stay, a note says so */
+                {id: 'ipv4_off_note', type: 'static', local: true, noLabel: true, visibleWhen: (v) => addressable(v) && !OSP.ipFamilyOn('inet'),
+                    render: () => OSP.ipFamilyNote('inet')},
                 {id: 'ipv4_mode', type: 'toggle', label: e.addressingMode, visibleWhen: addressable,
                     labels: {static: e.manual, dhcp: 'DHCP', none: e.none, keep: e.keep},
                     options: (fs, model) => model.filter((o) => o.value !== 'keep' || fs.record.ipv4_mode && OSP.model.selected(fs.record.ipv4_mode)[0] === 'keep')
@@ -1020,6 +1023,8 @@
                     visibleWhen: (v) => addressable(v) && v.ipv4_mode === 'static' && !isNew},
                 {id: 'sec4_list', type: 'static', label: '\u00a0', visibleWhen: (v) => addressable(v) && v.ipv4_mode === 'static' && v.sec4_on === '1',
                     render: () => secondaryEditor('inet')},
+                {id: 'ipv6_off_note', type: 'static', local: true, noLabel: true, visibleWhen: (v) => addressable(v) && !OSP.ipFamilyOn('inet6'),
+                    render: () => OSP.ipFamilyNote('inet6')},
                 {id: 'ipv6_mode', type: 'toggle', label: e.ipv6AddressingMode, visibleWhen: addressable,
                     labels: {none: e.none, static: e.static, routed: e.routed, slaac: 'SLAAC', dhcp6: 'DHCPv6', track: e.delegated, keep: e.keep},
                     options: (fs, model) => model.filter((o) => o.value !== 'keep' || fs.record.ipv6_mode && OSP.model.selected(fs.record.ipv6_mode)[0] === 'keep')
@@ -1058,7 +1063,7 @@
                     render: () => el('span', {class: 'pn-note', title: e.notEnforcedHelp}, [icon('fa-info-circle'), el('span', {text: ' ' + e.notEnforced})])}
             ]},
             /* reference layout: status, address range, netmask, gateway, DNS, lease time, advanced, assignment rules */
-            {id: 'dhcp', title: e.secDhcp, fields: [
+            {id: 'dhcp', title: e.secDhcp, family: 'inet', fields: [
                 {id: 'dhcp_unavailable', type: 'static', label: e.dhcpServer, visibleWhen: (v) => linkLayer(v) && v.ipv4_mode !== 'static',
                     render: () => el('span', {class: 'pn-muted', text: e.dhcpNeedsStatic})},
                 {id: 'dhcp_unmanaged', type: 'static', label: e.dhcpServer, visibleWhen: (v) => dhcpVisible(v) && unmanaged.v4.length > 0 && !scopeUuid,
@@ -1091,6 +1096,11 @@
                     visibleWhen: (v) => dhcpServe(v) && v.v4_dns_mode === 'specify'},
                 {id: 'lease_time', local: true, label: e.leaseTime, default: '86400', help: e.leaseTimeHelp, inputMode: 'numeric',
                     visibleWhen: (v) => dhcpServe(v) || v6Serve(v) || (raVisible(v) && v.v6_mode === 'slaac')},
+                /* DHCP option 108 (RFC 8925): capable clients drop IPv4 and use IPv6 + NAT64, legacy clients keep IPv4 */
+                {id: 'v4_v6only', type: 'switch', local: true, label: e.v6only, help: e.v6onlyHelp, default: '0', family: 'inet',
+                    onLabel: e.enabled, offLabel: e.disabled, visibleWhen: (v) => dhcpServe(v)},
+                {id: 'v4_v6only_wait', local: true, label: e.v6onlyWait, help: e.v6onlyWaitHelp, default: '1800', inputMode: 'numeric', family: 'inet',
+                    visibleWhen: (v) => dhcpServe(v) && v.v4_v6only === '1'},
                 {id: 'rules_state', type: 'hidden', local: true},
                 {id: 'dhcp_rules', type: 'static', noLabel: true, className: 'pn-row-full',
                     visibleWhen: (v) => dhcpServe(v) && !!rules && !!(form && form.record && form.record.identifier),
@@ -1109,7 +1119,7 @@
                 {id: 'relay_agent_info', type: 'switch', local: true, advanced: true, label: e.relayAgent, default: '1',
                     help: e.relayAgentHelp, onLabel: e.enabled, offLabel: e.disabled, visibleWhen: (v) => dhcpRelay(v) || v6Relay(v)}
             ]},
-            {id: 'ra', title: e.secRa, description: e.raHelp, fields: [
+            {id: 'ra', title: e.secRa, description: e.raHelp, family: 'inet6', fields: [
                 {id: 'v6_mode', type: 'toggle', local: true, label: e.raMode, default: 'off', visibleWhen: raVisible,
                     help: e.raModeHelp,
                     options: [{value: 'off', label: e.off}, {value: 'slaac', label: 'SLAAC'},
@@ -1166,8 +1176,8 @@
             {id: 'network', title: e.secNetwork, fields: [
                 {id: 'device_detection', type: 'switch', onLabel: e.enabled, offLabel: e.disabled,
                     visibleWhen: (v) => linkLayer(v) && v.role !== 'wan'},
-                /* reference "Security mode" (Captive Portal), "Authentication portal", "User access", "Redirect after
-                   Captive Portal"; the login page settings and timeouts are advanced options */
+                /* reference "Security mode" (Captive Portal), "Authentication portal", "User access", the page after
+                   the login; the login page settings and timeouts are advanced options */
                 {id: 'cp_enabled', type: 'switch', local: true, label: e.securityMode || 'Security mode', default: '0',
                     onLabel: e.captivePortal || 'Captive Portal', offLabel: e.disabled, help: e.securityModeHelp,
                     visibleWhen: (v) => portalVisible(v) && !portal.unsupported},
@@ -1188,9 +1198,9 @@
                 {id: 'cp_groups', type: 'picker', local: true, label: e.userGroups || 'User Groups', required: true,
                     visibleWhen: (v) => portalOn(v) && v.cp_user_access === 'groups',
                     picker: {title: e.userGroups || 'User Groups', sources: [groupSource], emptyValue: [], labels: {}}},
-                {id: 'cp_redirect', type: 'toggle', local: true, label: e.redirectAfter || 'Redirect after Captive Portal', default: 'original',
+                {id: 'cp_redirect', type: 'toggle', local: true, label: e.redirectAfter || 'After login, open', default: 'original',
                     visibleWhen: portalOn,
-                    options: [{value: 'original', label: e.originalRequest || 'Original Request'}, {value: 'specific', label: e.specificUrl || 'Specific URL'}]},
+                    options: [{value: 'original', label: e.originalRequest || 'Requested page'}, {value: 'specific', label: e.specificUrl || 'This URL'}]},
                 {id: 'cp_redirect_url', local: true, label: e.redirectUrl || 'URL', required: true, hint: 'https://www.example.com/', maxlength: 512,
                     visibleWhen: (v) => portalOn(v) && v.cp_redirect === 'specific'},
                 {id: 'cp_https', type: 'switch', local: true, advanced: true, label: e.portalHttps || 'HTTPS login page', default: '1',

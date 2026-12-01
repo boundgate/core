@@ -35,7 +35,7 @@ use OPNsense\Firewall\Util;
  * Detected devices, like the reference firewall's device detection: one device per MAC address with all its
  * addresses (host discovery / hostwatch plus DHCP leases), only on interfaces with device detection (LAN role by
  * default, DMZ / Undefined when enabled, WAN never), without the firewall's own MACs and stale entries.
- * Shared by the address picker, the DHCP monitor, "Add from DHCP Client List" and other device lists.
+ * Shared by the address picker, the DHCP monitor, "Add from Current Leases" and other device lists.
  * Per address lookups (hover cards, log enrichment) keep reading hostwatch directly.
  * @package OPNsense\PolicyNet
  */
@@ -48,7 +48,7 @@ class DeviceDiscovery
     public const ONLINE_AGE = 600;
 
     /**
-     * @return int address history window (Asset Identity Center settings), seconds
+     * @return int address history window (Detected Devices settings), seconds
      */
     public static function historyWindow(): int
     {
@@ -87,7 +87,7 @@ class DeviceDiscovery
     }
 
     /**
-     * @return array mac => time: devices deleted in the Asset Identity Center, hidden until seen after that time
+     * @return array mac => time: devices deleted in the Detected Devices page, hidden until seen after that time
      */
     public static function forgotten(): array
     {

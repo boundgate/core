@@ -31,7 +31,7 @@ namespace OPNsense\PolicyRating;
 use OPNsense\Base\IndexController as BaseIndexController;
 
 /**
- * Security Profiles > Web Rating Overrides (/ui/policy_rating/overrides): tabs Overrides / Local Categories and
+ * Security Profiles > Web Category Overrides (/ui/policy_rating/overrides): tabs Overrides / Local Categories and
  * their editors (#new, #edit=<uuid>, #new-category, #edit-category=<uuid>; #new=<url> prefills the URL)
  */
 class OverridesController extends BaseIndexController

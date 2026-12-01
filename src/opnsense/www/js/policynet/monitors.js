@@ -27,7 +27,7 @@
  *
  * Dashboard pages of the network services, like the reference firewall:
  *   DHCP Monitor           the DHCPv4 / DHCPv6 leases of dnsmasq (reserve, revoke)
- *   Asset Identity Center  every device found by device detection, one per MAC (reserve, address object), with the
+ *   Detected Devices  every device found by device detection, one per MAC (reserve, address object), with the
  *                          passive OS / device type detection; the details drawer is asset_detail.js
  */
 (function (window) {
@@ -322,7 +322,7 @@
         return list;
     };
 
-    /* -- Asset Identity Center */
+    /* -- Detected Devices */
 
     const ONLINE_STATES = {reachable: 1, delay: 1, probe: 1, stale: 1, lease: 1, permanent: 1};
 

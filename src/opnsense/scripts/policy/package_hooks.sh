@@ -30,8 +30,27 @@
 #   package_hooks.sh install     migrations, product theme, filter reload, takeover of the stock rules
 #   package_hooks.sh deinstall   give the firewall back to the stock rules, stop the product's services
 
+LOG=/var/db/ospolicy/package-hooks.log
+
+# step NAME COMMAND...: run one install step; its output goes to the package log, a failure is reported on
+# stderr (pkg shows it) and recorded as "FAILED <name>" in ${LOG}, which the CI integration test checks
+step()
+{
+	NAME=${1}
+	shift
+	echo "== ${NAME}" >> "${LOG}"
+	if "$@" >> "${LOG}" 2>&1; then
+		echo "ok ${NAME}" >> "${LOG}"
+	else
+		echo "FAILED ${NAME} (exit $?)" >> "${LOG}"
+		echo "Install step failed: ${NAME}, see ${LOG}" >&2
+	fi
+}
+
 case "${1}" in
 install)
+	mkdir -p /var/db/ospolicy
+	echo "== package install $(date)" > "${LOG}"
 	# the ruleset needs the bogon tables; pkg creates them from their samples only after this script when
 	# the core package replaces another one (@sample), so the filter reload below would fail without them
 	for BOGONS in /usr/local/etc/bogons /usr/local/etc/bogonsv6; do
@@ -39,26 +58,30 @@ install)
 	done
 	# model migrations (e.g. PolicySdwan M1_0_2: "Shared forwarding" off as product default), then apply the
 	# system tunables they may have changed (net.pf.share_forward / share_forward6)
-	/usr/local/opnsense/mvc/script/run_migrations.php > /dev/null 2>&1 || true
-	/usr/local/bin/php -r 'require_once("config.inc"); require_once("util.inc"); require_once("system.inc"); system_sysctl_configure();' \
-	    > /dev/null 2>&1 || true
+	step migrations /usr/local/opnsense/mvc/script/run_migrations.php
+	step sysctl /usr/local/bin/php -r \
+	    'require_once("config.inc"); require_once("util.inc"); require_once("system.inc"); system_sysctl_configure();'
 	# only the product theme ships: point a missing or removed theme at it
-	/usr/local/opnsense/scripts/policy/theme_default.php || true
+	step theme /usr/local/opnsense/scripts/policy/theme_default.php
 	# configd has to know the product's actions (takeover, Local-In rollback, menu) before they are used
-	/usr/sbin/service configd restart > /dev/null 2>&1 || true
+	step configd /usr/sbin/service configd restart
 	# recompile the policy anchors with the code that was just installed
 	echo -n "Reloading firewall: "
-	/usr/local/sbin/configctl filter reload
+	step filter /usr/local/sbin/configctl filter reload
+	tail -n 2 "${LOG}" | head -n 1
 	# take over the firewall: convert the stock filter rules into Local-In / firewall policies, disable the
 	# originals, enable the engine and Local-In, verify management access, roll back on failure (report in
 	# /var/db/ospolicy/takeover-report.json, log in /var/db/ospolicy/takeover-install.log)
 	if [ -x /usr/local/opnsense/scripts/policy/takeover.php ]; then
 		echo "Taking over the stock filter rules"
-		mkdir -p /var/db/ospolicy
 		/usr/local/opnsense/scripts/policy/takeover.php --install --timeout 180 \
 		    > /var/db/ospolicy/takeover-install.log 2>&1 || \
-		    echo "Takeover failed and was rolled back, see /var/db/ospolicy/takeover-install.log"
+		    echo "Takeover failed and was rolled back, see /var/db/ospolicy/takeover-install.log" >&2
 		tail -n 1 /var/db/ospolicy/takeover-install.log
+	fi
+	if grep -q '^FAILED ' "${LOG}"; then
+		echo "Some install steps failed:" >&2
+		grep '^FAILED ' "${LOG}" >&2
 	fi
 	;;
 deinstall)

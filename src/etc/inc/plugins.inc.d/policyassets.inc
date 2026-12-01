@@ -27,7 +27,7 @@
  */
 
 /**
- * Asset Identity Center: passive OS / device detection (scripts/policy_assets/assetd.py). It captures only on
+ * Detected Devices: passive OS / device detection (scripts/policy_assets/assetd.py). It captures only on
  * interfaces with device detection and idles without them.
  */
 

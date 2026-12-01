@@ -49,7 +49,7 @@ from . import common
 PROXY_PROFILES = '/usr/local/etc/ospolicy_proxy/profiles.json'
 DNS_STATE = '/var/db/ospolicy_dns/state.json'
 DNS_CATALOG = '/usr/local/opnsense/scripts/policy_dns/catalog.json'
-# Web Rating Overrides: local category labels (local-<n>), flow verdict code 128 + n
+# Web Category Overrides: local category labels (local-<n>), flow verdict code 128 + n
 RATINGS = '/usr/local/etc/ospolicy_rating/ratings.json'
 # domains of the monitored DNS filter categories, written by the blocklist module (ospolicy_bl.py)
 DNS_MONITOR_DIR = '/var/db/ospolicy_dns/monitor'
@@ -193,7 +193,7 @@ class Profiles:
         self.policies = []          # ACCEPT policies with profiles, sequence order
         self.intf_keys = {}         # interface key => description
         self.labels = {}            # web filter category id => label
-        self.rating_hosts = {}      # Web Rating Overrides: domain => category (domain entries only)
+        self.rating_hosts = {}      # Web Category Overrides: domain => category (domain entries only)
         self.dns_ids = {}           # dnsbl policy id => DNS filter profile uuid
         self.dns_categories = {}    # DNS filter category id => name
         self.log_all = set()        # profile uuids with "log all" (web filter: URLs, DNS filter: queries)
@@ -268,7 +268,7 @@ class Profiles:
         self.dns_categories = dict(
             (c.get('id'), c.get('name')) for c in (self._json(DNS_CATALOG).get('categories') or []) if c.get('id')
         )
-        # DNS filter decisions of Web Rating Overrides: list id "rating:<category>"
+        # DNS filter decisions of Web Category Overrides: list id "rating:<category>"
         for cat, label in self.labels.items():
             self.dns_categories['rating:' + cat] = '%s (local rating)' % label
 

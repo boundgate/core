@@ -118,7 +118,7 @@
         });
         const help = el('p', {class: 'osp-help', text: TYPES[0].help});
         root.appendChild(el('div', {class: 'ua-wizard'}, [
-            el('h2', {class: 'ua-wizard-title', text: 'Users/Groups Creation Wizard'}),
+            el('h2', {class: 'ua-wizard-title', text: 'Add Users and Groups'}),
             el('ol', {class: 'ua-steps'}, ['User Type', 'Login Credentials', 'Contact Info', 'Extra Info'].map((s, i) =>
                 el('li', {class: i === 0 ? 'is-current' : ''}, [el('span', {class: 'ua-step-no', text: String(i + 1)}), el('span', {text: s})]))),
             el('div', {class: 'ua-types'}, items),

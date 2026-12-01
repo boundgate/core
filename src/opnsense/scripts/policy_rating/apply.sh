@@ -26,7 +26,7 @@
 # OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
 # SUCH DAMAGE.
 
-# Web Rating Overrides: export ratings.json (the GUI already did, this covers configctl / boot), then rebuild what
+# Web Category Overrides: export ratings.json (the GUI already did, this covers configctl / boot), then rebuild what
 # compiles the overrides in, in the background: the flow-based web filters (inspection instances with a web filter
 # profile, their Lua scripts carry the overrides) and the DNS filter lists. The proxy's helpers read ratings.json
 # themselves (checked every 5 seconds), so does the flow block page.

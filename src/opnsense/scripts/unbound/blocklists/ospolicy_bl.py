@@ -43,7 +43,7 @@
         strict comes before moderate.
     The order is enforced through ORDER_NET (see below), not through the size of the client networks.
 
-    Web Rating Overrides (scripts/policy_rating/ratings.py, domain entries only): a re-rated domain (and its
+    Web Category Overrides (scripts/policy_rating/ratings.py, domain entries only): a re-rated domain (and its
     subdomains) leaves every category list, its new category decides for each profile: the profile blocks it when
     it blocks a list standing for the category (ratings.json "dns", e.g. ut1_gambling for gambling) or the local
     category itself -> "*.<domain>" in the profile's forced policy (list id "rating:<category>", the profile's allow

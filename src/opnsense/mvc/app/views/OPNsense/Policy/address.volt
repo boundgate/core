@@ -152,7 +152,7 @@
             reservationDesc: "{{ lang._('DHCP reservation %s') }}",
             reservationMatch: "{{ lang._('every IPv4 and IPv6 address of this MAC (incl. temporary IPv6)') }}",
             reservationTitle: "{{ lang._('Address from a DHCP reservation') }}",
-            reservationText: "{{ lang._('This address object is created by a DHCP reservation (IP address assignment rule) and is removed with it. It matches the MAC address, i.e. every IPv4 and IPv6 address the device uses, including temporary IPv6 addresses. Edit or delete it in the IP address assignment rules of the interface.') }}",
+            reservationText: "{{ lang._('This address object is created by a DHCP reservation (client address rule) and is removed with it. It matches the MAC address, i.e. every IPv4 and IPv6 address the device uses, including temporary IPv6 addresses. Edit or delete it in the client address rules of the interface.') }}",
             reservationOpen: "{{ lang._('Open assignment rules') }}",
             kSystem: "{{ lang._('System Table') }}",
             kGenerated: "{{ lang._('Generated List') }}",
@@ -260,7 +260,9 @@
         /* the predefined Public_IPv4_Ranges is built as a generated table, but to the user it is a subnet list like
            Private_IPv4_Ranges (the reference shows its predefined objects as plain subnets) */
         const shownKind = (r) => (r._kind === 'generated' && r._predefined ? 'subnet' : r._kind);
-        const CREATABLE = ['subnet', 'range', 'fqdn', 'geography', 'mac', 'dynipv6', 'asn', 'feed'];
+        /* IP versions (System > Settings): no new dynamic IPv6 hosts while IPv6 is turned off */
+        const CREATABLE = ['subnet', 'range', 'fqdn', 'geography', 'mac', 'dynipv6', 'asn', 'feed']
+            .filter((k) => k !== 'dynipv6' || !window.OSPolicyIpVersions || window.OSPolicyIpVersions.inet6 !== false);
         const FEED_TYPES = ['url', 'urltable', 'urljson'];
 
         const lines = (text) => String(text || '').split(/[\n,]+/).map((s) => s.trim()).filter((s) => s !== '');

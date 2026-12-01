@@ -464,7 +464,7 @@ const OSPolicyCard = (function () {
         return parts;
     }
 
-    /* detected operating system (passive detection of the Asset Identity Center), null when unknown */
+    /* detected operating system (passive detection of the Detected Devices page), null when unknown */
     function osCell(det) {
         if (!det || !det.os) {
             return null;

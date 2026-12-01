@@ -24,7 +24,7 @@
  # POSSIBILITY OF SUCH DAMAGE.
 
 {#
- # Security Profiles: Web Rating Overrides. Tabs Overrides / Local Categories and the full page editors
+ # Security Profiles: Web Category Overrides. Tabs Overrides / Local Categories and the full page editors
  # (#new, #new=<url>, #edit=<uuid>, #new-category, #edit-category=<uuid>), logic in js/policy_rating/rating.js.
  #}
 
@@ -96,9 +96,9 @@
             profileRefs: "{{ lang._('Profile references') }}",
             emptyOverrides: "{{ lang._('No rating overrides.') }}",
             emptyCategories: "{{ lang._('No local categories.') }}",
-            newOverride: "{{ lang._('New Web Rating Override') }}",
-            editOverride: "{{ lang._('Edit Web Rating Override') }}",
-            cloneOverride: "{{ lang._('Clone Web Rating Override') }}",
+            newOverride: "{{ lang._('New Web Category Override') }}",
+            editOverride: "{{ lang._('Edit Web Category Override') }}",
+            cloneOverride: "{{ lang._('Clone Web Category Override') }}",
             newCategory: "{{ lang._('New Local Category') }}",
             editCategory: "{{ lang._('Edit Local Category') }}",
             categoryStatusHelp: "{{ lang._('Overrides into a disabled category do not apply (the sites keep their list categories).') }}",
@@ -121,7 +121,7 @@
 </script>
 
 <div class="content-box ospl-page" id="wro_page">
-    <ul class="ospl-pagetabs" id="wro_tabs" aria-label="{{ lang._('Web Rating Overrides') }}">
+    <ul class="ospl-pagetabs" id="wro_tabs" aria-label="{{ lang._('Web Category Overrides') }}">
         <li class="active"><a href="#overrides" data-tab="overrides">{{ lang._('Overrides') }}</a></li>
         <li><a href="#categories" data-tab="categories">{{ lang._('Local Categories') }}</a></li>
     </ul>

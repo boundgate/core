@@ -95,8 +95,8 @@
         nonIp: 'Include non-IP packets',
         snaplen: 'Bytes per packet',
         excludeSelf: 'Exclude my own GUI session',
-        guiWarning: 'You are using this interface to access the GUI. The exclusion of your own session keeps the capture from capturing its own display traffic.',
-        captureLimits: 'Up to %s captures are kept, %s packets and %s per capture. Captures are deleted 24 hours after completion or when the firewall restarts.',
+        guiWarning: 'Your own browser session to this firewall runs over this interface. The exclusion of your own session keeps the capture from capturing its own display traffic.',
+        captureLimits: 'Up to %s captures are kept, %s packets and %s per capture. Each capture is removed one day after it ends, and at every restart.',
         noCaptures: 'No packet captures.',
         captureOf: 'Capture %s',
         shownOf: '%s packets shown',
@@ -1088,7 +1088,7 @@
         root.appendChild(notice);
         root.appendChild(listNode);
         const last = recall('sessions');
-        /* #sessions&src=192.0.2.10 (links of other pages, e.g. the Asset Identity Center) prefills the filters */
+        /* #sessions&src=192.0.2.10 (links of other pages, e.g. the Detected Devices page) prefills the filters */
         const fromHash = new URLSearchParams((window.location.hash || '').replace(/^#[^&]*&?/, ''));
         if (['src', 'dst', 'port', 'proto', 'interface'].some((k) => fromHash.has(k))) {
             ['src', 'dst', 'port', 'proto', 'interface'].forEach((k) => { last[k] = fromHash.get(k) || ''; });

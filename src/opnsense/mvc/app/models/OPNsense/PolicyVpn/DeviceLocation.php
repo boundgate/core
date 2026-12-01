@@ -33,7 +33,7 @@ use OPNsense\Base\Messages\Message;
 
 /**
  * Location of this firewall (reference firewall: device latitude / longitude in the system settings), shown on
- * VPN > VPN Location Map. Mode "auto": the country of the firewall's public address (local IP database).
+ * VPN > VPN Map. Mode "auto": the country of the firewall's public address (local IP database).
  */
 class DeviceLocation extends BaseModel
 {

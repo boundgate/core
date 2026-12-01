@@ -19,7 +19,7 @@
         <DhcpMonitor order="40" VisibleName="DHCP Monitor" url="/ui/policy_net/leases" cssClass="fa fa-list fa-fw">
             <Edit url="/ui/policy_net/leases?*" visibility="hidden"/>
         </DhcpMonitor>
-        <!-- reference firewall: Security Fabric > Asset Identity Center (device detection), no Security Fabric section here -->
-        <AssetIdentityCenter order="31" VisibleName="Asset Identity Center" url="/ui/policy_net/assets" cssClass="fa fa-laptop fa-fw"/>
+        <!-- device detection list; the reference firewall keeps it under a fabric menu, there is no such section here -->
+        <AssetIdentityCenter order="31" VisibleName="Detected Devices" url="/ui/policy_net/assets" cssClass="fa fa-laptop fa-fw"/>
     </Lobby>
 </menu>

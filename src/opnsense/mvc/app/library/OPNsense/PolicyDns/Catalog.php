@@ -49,7 +49,7 @@ class Catalog
         if (self::$data === null) {
             $data = @json_decode((string)@file_get_contents(self::FILE), true);
             self::$data = is_array($data) ? $data : ['version' => 0, 'groups' => [], 'categories' => []];
-            /* local categories of Web Rating Overrides (no list: only the domains re-rated into them) */
+            /* local categories of Web Category Overrides (no list: only the domains re-rated into them) */
             try {
                 if (class_exists('OPNsense\PolicyRating\Ratings')) {
                     $local = \OPNsense\PolicyRating\Ratings::dnsCatalogEntries();

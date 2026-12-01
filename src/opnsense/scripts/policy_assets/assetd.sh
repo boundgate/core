@@ -26,7 +26,7 @@
 # OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
 # SUCH DAMAGE.
 
-# control the passive device detection daemon of the Asset Identity Center, supervised by daemon(8)
+# control the passive device detection daemon of the Detected Devices page, supervised by daemon(8)
 
 NAME=policy_assetd
 PIDFILE=/var/run/${NAME}.pid

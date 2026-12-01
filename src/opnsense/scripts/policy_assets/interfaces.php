@@ -28,7 +28,7 @@
  */
 
 /*
- * Asset Identity Center detection daemon (assetd.py): interfaces with device detection and the settings.
+ * Detected Devices detection daemon (assetd.py): interfaces with device detection and the settings.
  * JSON {"devices": {device: ifkey}, "enabled": bool, "tcp": bool, "logs": bool, "history_hours": int, "forget_days": int,
  *       "snmp": {"enabled": bool, version / credentials while enabled}} (read by the daemon only, never logged)
  * Also refreshes the address history window file of the MAC address objects (PolicyAssets::writeWindow()).

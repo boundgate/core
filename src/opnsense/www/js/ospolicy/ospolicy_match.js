@@ -50,7 +50,7 @@
     const STORE = 'ospolicy.match.last';
 
     const defaults = {
-        title: 'Policy Match Tool',
+        title: 'Policy Test',
         incoming: 'Incoming interface',
         outgoing: 'Outgoing interface',
         outgoingAuto: 'Automatic (route lookup)',
@@ -66,7 +66,7 @@
         destinationHint: 'IP address or hostname',
         destinationPort: 'Destination port',
         icmpType: 'ICMP type',
-        find: 'Find matching policy',
+        find: 'Run test',
         searching: 'Searching...',
         showInList: 'Show in list',
         result: 'Result',

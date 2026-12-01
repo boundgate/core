@@ -25,7 +25,7 @@
  */
 
 /**
- * Security Profiles > Web Rating Overrides (views/OPNsense/PolicyRating/index.volt), like the reference firewall:
+ * Security Profiles > Web Category Overrides (views/OPNsense/PolicyRating/index.volt), like the reference firewall:
  * tabs Overrides (grouped by the new category; URL, Original Category, Status, Comments, Ref.) and Local Categories
  * (Name, Number of Override URLs, profile references, Status). Full page editors: #new (#new=<url> prefills the URL,
  * links from Diagnostics and Log & Report), #edit=<uuid>, #clone=<uuid>, #new-category, #edit-category=<uuid>.

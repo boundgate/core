@@ -31,6 +31,7 @@ namespace OPNsense\Policy\Api;
 use OPNsense\Base\ApiMutableModelControllerBase;
 use OPNsense\Core\Config;
 use OPNsense\Policy\AutoApplyTrait;
+use OPNsense\Policy\IpVersions;
 use OPNsense\Policy\NatObjects;
 
 /**
@@ -66,6 +67,13 @@ class VipController extends ApiMutableModelControllerBase
 
     public function addVipAction()
     {
+        /* IP versions (System > Settings): no new virtual IPs of a turned off version (the NAT46 / NAT64 mapping to the
+           other version, mappedip_alt, is not checked: an IPv6 virtual IP of an IPv4 server serves IPv6-only clients) */
+        $post = $this->request->getPost('vip');
+        $error = is_array($post) ? IpVersions::newObjectError([(string)($post['extip'] ?? ''), (string)($post['mappedip'] ?? '')]) : null;
+        if ($error !== null) {
+            return ['result' => 'failed', 'validations' => ['vip.extip' => $error]];
+        }
         return $this->addBase('vip', 'vips.vip');
     }
 

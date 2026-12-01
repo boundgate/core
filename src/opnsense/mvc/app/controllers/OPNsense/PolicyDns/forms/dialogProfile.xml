@@ -16,7 +16,7 @@
     </field>
     <field>
         <id>profile.safesearch</id>
-        <label>Enforce Safe Search on Google, Bing, YouTube, DuckDuckGo</label>
+        <label>SafeSearch for Google, Bing, YouTube and DuckDuckGo</label>
         <type>checkbox</type>
         <help>Answers the search engine names with the address of their safe search service, for the clients of this profile only. Browsers then show only filtered results; encrypted DNS in the browser bypasses it, block the "Filter Bypass" categories as well.</help>
     </field>

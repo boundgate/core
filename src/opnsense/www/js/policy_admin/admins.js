@@ -321,7 +321,7 @@
                     {id: 'type', type: 'toggle', label: tr.type, help: tr.typeHelp, options: [
                         {value: 'local', label: tr.localUser, icon: 'fa-user'},
                         {value: 'remote', label: tr.remoteGroup, icon: 'fa-user-o'},
-                        {value: 'wildcard', label: tr.remoteAll || 'Match all users in a remote server group', icon: 'fa-users'},
+                        {value: 'wildcard', label: tr.remoteAll || 'Remote group (all members)', icon: 'fa-users'},
                         {value: 'pki', label: tr.pkiGroup, icon: 'fa-certificate', disabled: true, title: tr.later}
                     ]},
                     {id: 'remote_group', type: 'select', label: tr.remoteServerGroup || 'Remote User Group', required: true,

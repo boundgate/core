@@ -138,6 +138,10 @@
         O.page('#vip_page');
         const famKey = 'ospolicy.vip.family';
         let family = sessionStorage.getItem(famKey) === 'inet6' ? 'inet6' : 'inet';
+        /* IP versions (System > Settings): the tab of a turned off version is hidden, show the other one */
+        if (window.OSPolicyIpVersions && window.OSPolicyIpVersions[family] === false) {
+            family = family === 'inet6' ? 'inet' : 'inet6';
+        }
 
         O.interfaceNames().then(function(names) {
             if (route.mode === 'list') {
@@ -253,8 +257,8 @@
                             id: 'interface', type: 'select', label: tr.iface, help: tr.ifaceHelp,
                             options: (fs, modelOptions) => modelOptions.map((o) => Object.assign({}, o, {label: o.value === 'any' ? tr.any : O.ifLabel(names, o.value, o.label)}))
                         },
-                        {id: 'extip', type: 'text', ip: 'prefix', label: tr.extip, required: true, hint: family === 'inet6' ? '2001:db8::10' : '203.0.113.10', help: tr.extipHelp},
-                        {id: 'mappedip', type: 'text', ip: 'prefix', label: family === 'inet6' ? tr.mappedip6 : tr.mappedip4, hint: family === 'inet6' ? '2001:db8:1::10' : '192.0.2.10', help: tr.mappedipHelp},
+                        {id: 'extip', type: 'text', ip: 'address', label: tr.extip, required: true, hint: family === 'inet6' ? '2001:db8::10' : '203.0.113.10', help: tr.extipHelp},
+                        {id: 'mappedip', type: 'text', ip: 'address', label: family === 'inet6' ? tr.mappedip6 : tr.mappedip4, hint: family === 'inet6' ? '2001:db8:1::10' : '192.0.2.10', help: tr.mappedipHelp},
                         {
                             id: 'mappedip_alt', type: 'text', ip: 'host', label: family === 'inet6' ? tr.mappedip4 : tr.mappedip6, optional: true,
                             hint: family === 'inet6' ? '192.0.2.10' : '2001:db8:0:5000::80', help: family === 'inet6' ? tr.mappedAltHelp64 : tr.mappedAltHelp46
@@ -314,8 +318,8 @@
 
 <div class="content-box ospl-page" id="vip_page">
     <ul class="ospl-pagetabs" id="vip_tabs" aria-label="{{ lang._('Virtual IP type') }}">
-        <li class="active"><a href="#" data-family="inet">{{ lang._('Virtual IP') }}</a></li>
-        <li><a href="#" data-family="inet6">{{ lang._('IPv6 Virtual IP') }}</a></li>
+        <li class="active osp-inet"><a href="#" data-family="inet">{{ lang._('Virtual IP') }}</a></li>
+        <li class="osp-inet6"><a href="#" data-family="inet6">{{ lang._('IPv6 Virtual IP') }}</a></li>
     </ul>
     <div id="vip_list"></div>
     <div id="vip_editor"></div>

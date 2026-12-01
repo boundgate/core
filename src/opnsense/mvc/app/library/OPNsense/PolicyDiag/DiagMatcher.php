@@ -33,7 +33,7 @@ use OPNsense\Policy\Policy;
 use OPNsense\Policy\PolicyCompiler;
 
 /**
- * The policy matcher of the "Policy match" tool (read only, same semantics as the compiler) with the environment of
+ * The policy matcher of the Policy Test (read only, same semantics as the compiler) with the environment of
  * the running system, extended for the debug flow:
  *  - SD-WAN zones in interface fields ("sdwan:<zone>") stand for their member interfaces (as the compiler's
  *    expandInterfaces()), so policies to a zone match traffic leaving on a member

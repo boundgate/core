@@ -615,7 +615,7 @@ class Responder:
             inst.load()
 
     def category_of(self, host, path=''):
-        """ category label of a host / URL (web category database of the proxy module, Web Rating Overrides
+        """ category label of a host / URL (web category database of the proxy module, Web Category Overrides
             first), '' when unknown """
         try:
             if self.categories is None:

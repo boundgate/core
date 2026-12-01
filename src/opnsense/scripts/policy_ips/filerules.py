@@ -37,7 +37,7 @@
              never receives the whole file; the reset responder ends the connection: a block page when the
              dropped packet also carries the response headers (the client has seen nothing of the response, the
              responder compares the packet length with the body bytes of the alert), otherwise a reset.
-      exe    "Treat Windows executables in email attachments as viruses": drop smtp ... (PE / MZ magic)
+      exe    "Count Windows programs attached to email as viruses": drop smtp ... (PE / MZ magic)
       store  (virus scanner option) filestore of the selected protocols: the responder hands the stored files to
              the virus scanner after the transfer, a detection is logged, never blocked (the file has passed).
       hold   (option "hold files until scanned", plain HTTP, files up to hold_max MB, not text / image / font

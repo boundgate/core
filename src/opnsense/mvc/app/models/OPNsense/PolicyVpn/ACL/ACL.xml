@@ -10,7 +10,7 @@
     <!-- map only (the tunnel privilege above covers it too); menu entry in the Dashboard, so the Dashboard area;
          its "list" / "state" read the tunnels' state and locations -->
     <page-policyvpn-map>
-        <name>Dashboard: VPN Location Map</name>
+        <name>Dashboard: VPN Map</name>
         <patterns>
             <pattern>ui/policy_vpn/map</pattern>
             <pattern>api/policy_vpn/map/*</pattern>

@@ -134,7 +134,8 @@ $rules = R::proxyRules(['family' => 'inet', 'user' => 'squid', 'groups' => [
 ]]);
 $expect = [
     'match out inet proto tcp from (self) to 9.9.9.9 user squid tos 0x20 tag pbrs__proxy ridentifier ' . R::ridentifier('p6'),
-    'pass out quick route-to ( vtnet2 198.51.100.86 ) inet proto tcp from (self) to 1.1.1.1/32 port 443 user squid tos 0x20 ! tagged pbrs__proxy flags S/SA divert-to 8001 keep state ridentifier ' . R::ridentifier('p1') . ' label "admit:p" nat-to (vtnet2:0) scrub (set-tos 0x00)',
+    /* IPS divert: no translation (pf translates before it diverts), the route applies by the bound source */
+    'pass out quick route-to ( vtnet2 198.51.100.86 ) inet proto tcp from (vtnet2) to 1.1.1.1/32 port 443 user squid tos 0x20 ! tagged pbrs__proxy flags S/SA divert-to 8001 keep state ridentifier ' . R::ridentifier('p1') . ' label "admit:p" scrub (set-tos 0x00)',
     'match out inet proto tcp from (self) to 9.9.9.9 user squid tos 0x00 tag pbrs__proxy ridentifier ' . R::ridentifier('p6'),
     'pass out quick route-to ( vtnet2 198.51.100.86 ) inet proto tcp from (self) to 1.1.1.1/32 port 443 user squid tos 0x00 ! tagged pbrs__proxy flags S/SA keep state ridentifier ' . R::ridentifier('p1') . ' label "admit:q" nat-to (vtnet2:0)',
 ];

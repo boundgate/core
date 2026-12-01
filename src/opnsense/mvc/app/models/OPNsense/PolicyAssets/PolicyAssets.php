@@ -31,7 +31,7 @@ namespace OPNsense\PolicyAssets;
 use OPNsense\Base\BaseModel;
 
 /**
- * Asset Identity Center: passive OS / device detection settings and the address history window
+ * Detected Devices: passive OS / device detection settings and the address history window
  * @package OPNsense\PolicyAssets
  */
 class PolicyAssets extends BaseModel

@@ -89,6 +89,12 @@ def check_install(args):
         raise CheckFailed("takeover report is not JSON: %s" % report[:400])
     failures = [str(x) for x in (data.get("failures") or data.get("errors") or [])] if isinstance(data, dict) else []
     expect(not failures, "takeover reported failures: %s" % "; ".join(failures)[:2000])
+    steps = ssh("cat /var/db/ospolicy/package-hooks.log 2>/dev/null || echo NO-LOG")
+    expect("NO-LOG" not in steps, "the package install steps left no log (/var/db/ospolicy/package-hooks.log)")
+    expect("FAILED " not in steps, "package install steps failed:\n" + steps[-3000:])
+    steps = ssh("cat /var/db/ospolicy/package-hooks.log 2>/dev/null || echo NO-LOG")
+    expect("NO-LOG" not in steps, "the package install steps left no log (/var/db/ospolicy/package-hooks.log)")
+    expect("FAILED " not in steps, "package install steps failed:\n" + steps[-3000:])
     out = ssh("/usr/local/opnsense/mvc/script/run_migrations.php 2>&1; echo EXIT=$?")
     expect("EXIT=0" in out, "model migrations failed on re-run:\n" + out[-2000:])
     expect(not re.search(r"(?i)(error|exception|failed)", out.replace("EXIT=0", "")),

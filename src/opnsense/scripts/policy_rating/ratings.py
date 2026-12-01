@@ -25,7 +25,7 @@
     ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
     POSSIBILITY OF SUCH DAMAGE.
 
-    Web Rating Overrides (Security Profiles > Web Rating Overrides): local re-categorisation of domains and URLs.
+    Web Category Overrides (Security Profiles > Web Category Overrides): local re-categorisation of domains and URLs.
 
     The configuration (module PolicyRating) is exported to RATINGS_FILE by export.php:
         {

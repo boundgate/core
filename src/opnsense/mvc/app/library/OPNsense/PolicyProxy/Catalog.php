@@ -44,7 +44,7 @@ class Catalog
 
     /**
      * @return array {source, groups, categories, defaults}, list categories followed by the local categories of
-     *               Web Rating Overrides (group "local", \OPNsense\PolicyRating\Ratings::catalogEntries())
+     *               Web Category Overrides (group "local", \OPNsense\PolicyRating\Ratings::catalogEntries())
      */
     public static function get(): array
     {

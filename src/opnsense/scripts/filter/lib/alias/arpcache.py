@@ -73,7 +73,7 @@ class ArpCache(BaseContentParser):
         """
         current_macs = dict()
         # collect hosts, use hostwatch daemon when enabled, otherwise use arp+ndp.
-        # Addresses not seen within the window of the Asset Identity Center (policy_assets_window, seconds) are left
+        # Addresses not seen within the window of the Detected Devices page (policy_assets_window, seconds) are left
         # out: host discovery never forgets an address, a MAC alias would otherwise keep matching addresses the
         # device gave up long ago (rotated IPv6 temporary addresses, old DHCP leases) after they were reassigned.
         cmd = ['/usr/local/opnsense/scripts/interfaces/list_hosts.py', '-n']

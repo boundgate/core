@@ -330,13 +330,15 @@ class Dialup
     public static function localTs($tunnel): array
     {
         $fams = [];
+        $on = SwanctlConfig::families();
         foreach (['inet' => 'pool4', 'inet6' => 'pool6'] as $fam => $pool) {
-            if (trim((string)$tunnel->$pool) !== '' || empty((string)$tunnel->mode_cfg)) {
+            /* IP versions (System > Settings): a turned off version is not negotiated */
+            if ($on[$fam] && (trim((string)$tunnel->$pool) !== '' || empty((string)$tunnel->mode_cfg))) {
                 $fams[] = $fam;
             }
         }
         if (empty($fams)) {
-            $fams = ['inet'];
+            $fams = [$on['inet'] ? 'inet' : 'inet6'];
         }
         $result = [];
         /*

@@ -26,7 +26,7 @@
 
 import {PolicyStatusWidget, fetchJSON, el, icon, formatNumber, link} from './PolicyStatusLib.js';
 
-/* DHCP leases and detected devices, two numbers with links to DHCP Monitor and Asset Identity Center */
+/* DHCP leases and detected devices, two numbers with links to DHCP Monitor and Detected Devices */
 export default class PolicyStatusClients extends PolicyStatusWidget {
     constructor(config) {
         super(config);
@@ -56,7 +56,7 @@ export default class PolicyStatusClients extends PolicyStatusWidget {
             devices && online ? el('div', {class: 'pd-subline pd-muted', text: `${online} ${this.t('online', 'online')}`}) : null,
             el('div', {class: 'pd-footer'}, [
                 link('/ui/policy_net/leases', this.t('dhcp', 'DHCP Monitor')),
-                link('/ui/policy_net/assets', this.t('assets', 'Asset Identity Center'))
+                link('/ui/policy_net/assets', this.t('assets', 'Detected Devices'))
             ])
         ]));
     }

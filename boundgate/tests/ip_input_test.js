@@ -56,6 +56,9 @@
     eq('prefix dotted', n('192.0.2.1 255.255.255.0', 'prefix'), '192.0.2.1/24');
     eq('prefix keeps host', n('192.0.2.1/24', 'prefix'), '192.0.2.1/24');
     eq('prefix missing error', ip.error('192.0.2.1', 'prefix') !== '', true);
+    eq('address plain ok', ip.error('2001:db8::64', 'address'), '');
+    eq('address plain stays', n('203.0.113.4', 'address'), '203.0.113.4');
+    eq('address network keeps host bits', n('2001:db8:1::5/64', 'address'), '2001:db8:1::5/64');
 
     eq('host mask error', ip.error('192.0.2.1/32', 'host') !== '', true);
     eq('host dotted mask error', ip.error('192.0.2.1 255.255.255.0', 'host') !== '', true);

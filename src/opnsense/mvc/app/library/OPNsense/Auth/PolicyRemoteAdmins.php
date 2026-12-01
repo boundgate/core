@@ -34,9 +34,9 @@ use OPNsense\Core\Config;
  * os-policy (System > Administrators): GUI login of remote administrators ("Remote Administrators" server, type
  * policyadminremote, appended to the GUI server list after the configured ones by Services\WebGui, so local
  * administrators are always tried first and keep working when a remote server is down).
- *   - type remote ("match a user on a remote server group"): the administrator record of that name; the password
+ *   - type remote ("remote user (one account)"): the administrator record of that name; the password
  *     is checked by the LDAP / RADIUS servers of its user group and the user must match the group's remote entries
- *   - type wildcard ("match all users in a remote server group"): for a name without any stock user, every
+ *   - type wildcard ("remote group (all members)"): for a name without any stock user, every
  *     enabled wildcard administrator is tried; on success a remote administrator record (via = the wildcard, same
  *     profile, trusted hosts and group) and its stock user (random password) are created, the profile applied
  * Never used for SSH / console (System service) or root.

@@ -13,7 +13,7 @@
             <Filter url="/ui/policy_vpn/monitor#*" visibility="hidden"/>
         </IpsecMonitor>
         <!-- the VPN monitors and the map live in the Dashboard (user decision 2026-11-30) -->
-        <VpnLocationMap order="53" VisibleName="VPN Location Map" url="/ui/policy_vpn/map" cssClass="fa fa-globe fa-fw">
+        <VpnLocationMap order="53" VisibleName="VPN Map" url="/ui/policy_vpn/map" cssClass="fa fa-globe fa-fw">
             <Locate url="/ui/policy_vpn/map#*" visibility="hidden"/>
         </VpnLocationMap>
     </Lobby>

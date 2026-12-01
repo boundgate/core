@@ -32,6 +32,7 @@ use OPNsense\Base\ApiMutableModelControllerBase;
 use OPNsense\Core\Config;
 use OPNsense\Policy\AddressMeta;
 use OPNsense\Policy\AddressNames;
+use OPNsense\Policy\IpVersions;
 use OPNsense\Policy\IpInput;
 use OPNsense\Policy\PredefinedAddresses;
 
@@ -180,6 +181,17 @@ class AddressController extends ApiMutableModelControllerBase
         if (($error = self::contentError($data)) !== null) {
             $validations['alias.content'] = $error;
         }
+        /* IP versions (System > Settings): no new objects of a turned off version (existing ones stay editable) */
+        if ($uuid === null && empty($validations['alias.content'])) {
+            if ((string)$node->type === 'dynipv6host' && !IpVersions::settings()['inet6']) {
+                $validations['alias.content'] = gettext('IPv6 is turned off (System > Settings, IP versions): no new dynamic IPv6 hosts.');
+            } elseif (in_array((string)$node->type, ['host', 'network'], true)) {
+                $error = IpVersions::newObjectError(explode("\n", (string)$node->content));
+                if ($error !== null) {
+                    $validations['alias.content'] = $error;
+                }
+            }
+        }
         /* the stock model accepts empty aliases, an empty address object only matches nothing */
         if (trim((string)$node->content) === '' && !in_array((string)$node->type, ['external', 'internal'], true)) {
             $validations['alias.content'] = gettext('Enter at least one entry.');
@@ -296,7 +308,7 @@ class AddressController extends ApiMutableModelControllerBase
     }
 
     /**
-     * Address objects of DHCP reservations are maintained by Network > Interfaces (IP address assignment rules)
+     * Address objects of DHCP reservations are maintained by Network > Interfaces (client address rules)
      * @param object $node alias node
      */
     private function assertNotReservation($node): void
@@ -304,7 +316,7 @@ class AddressController extends ApiMutableModelControllerBase
         if ($node !== null && str_starts_with((string)$node->description, '[policynet] device ')) {
             throw new \OPNsense\Base\UserException(
                 sprintf(
-                    gettext('%s belongs to a DHCP reservation. Change or delete it in the IP address assignment rules of its interface (Network > Interfaces > DHCP Server).'),
+                    gettext('%s belongs to a DHCP reservation. Change or delete it in the client address rules of its interface (Network > Interfaces > DHCP Server).'),
                     (string)$node->name
                 ),
                 gettext('DHCP reservation')

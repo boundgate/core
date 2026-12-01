@@ -1,7 +1,7 @@
 <model>
     <mount>//OPNsense/PolicyLocation</mount>
     <version>1.0.0</version>
-    <description>Location of this firewall (reference firewall: device latitude / longitude), used by VPN > VPN Location
+    <description>Location of this firewall (reference firewall: device latitude / longitude), used by VPN > VPN
         Map; automatic: the country of the firewall's public address in the local IP database</description>
     <items>
         <mode type="OptionField">
@@ -22,7 +22,7 @@
             <MaximumValue>180</MaximumValue>
             <ValidationMessage>Enter a longitude between -180 and 180 (decimal degrees, east positive, e.g. -0.1278).</ValidationMessage>
         </longitude>
-        <!-- background of VPN > VPN Location Map: map tiles loaded by the administrator's browser, or the bundled
+        <!-- background of VPN > VPN Map: map tiles loaded by the administrator's browser, or the bundled
              outline map (no requests) -->
         <tiles type="OptionField">
             <Required>Y</Required>

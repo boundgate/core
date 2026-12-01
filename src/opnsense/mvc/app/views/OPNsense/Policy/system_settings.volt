@@ -31,11 +31,14 @@
  # is a stock setting (Api/SystemSettingsController), the stock pages stay reachable under To Sort.
  # Login lockout: the stock sshlockout mechanism (failed SSH / web GUI logins) with its settings, the never-lock-out
  # list and the locked-out addresses (unlock), see scripts/policy/lockout.py.
- # Device Detection: the global settings of the Asset Identity Center (OPNsense.PolicyAssets); the per interface
+ # Device Detection: the global settings of the Detected Devices page (OPNsense.PolicyAssets); the per interface
  # switch stays in the interface editor. #device-detection (and #lldp) open the section.
  # ACME / Let's Encrypt: the settings of the Let's Encrypt certificates of System > Certificates (module PolicyCert,
  # os-acme-client): HTTP-01 interfaces, account e-mail, CA (production / staging), renewal window, default key type.
  # #acme opens the section.
+ # IP versions (System Operation Settings): IPv4 + IPv6 / IPv6 only / IPv4 only, interfaces kept for the firewall itself,
+ # DNS64 (OPNsense\Policy\IpVersions, boundgate/docs-internal/ip-versions-design.md). A change is applied with the Local-In
+ # rollback timer: the banner (localin_confirm.js) confirms it from this page, else it is rolled back.
  #}
 
 {{ partial('OPNsense/Policy/list_assets') }}
@@ -43,6 +46,7 @@
 <link rel="stylesheet" href="{{ asset.url('/ui/css/ospolicy_form.css') }}">
 <link rel="stylesheet" href="{{ asset.url('/ui/css/ospolicy_objects.css') }}">
 <script src="{{ asset.url('/ui/js/ospolicy/ospolicy_objects.js') }}"></script>
+<script src="{{ asset.url('/ui/js/ospolicy/localin_confirm.js') }}"></script>
 {{ partial('OPNsense/PolicyReport/hovercard') }}
 <style>
     .osp-lockout-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
@@ -51,6 +55,10 @@
     .osp-lockout-table .flag-icon { margin-right: 6px; }
     .osp-lockout-check { width: 28px; }
     .osp-lockout-empty { padding: 4px 0; }
+    .lic-banner .alert { margin-bottom: 10px; }
+    .lic-banner .lic-buttons { margin-left: 10px; display: inline-flex; gap: 6px; }
+    .lic-banner .lic-msg { margin-top: 4px; }
+    .lic-banner .lic-restored { margin: 4px 0 6px 18px; padding: 0; }
 </style>
 
 <script>
@@ -93,7 +101,7 @@
             date: "{{ lang._('Date') }}",
             time: "{{ lang._('Time') }}",
             manualHelp: "{{ lang._('Sets the clock once on Apply (time of the selected time zone). NTP synchronization is turned off.') }}",
-            localNtp: "{{ lang._('Setup device as local NTP server') }}",
+            localNtp: "{{ lang._('Serve time to local clients (NTP server)') }}",
             localNtpHelp: "{{ lang._('Answer NTP requests of other devices on the selected interfaces (none selected: all internal interfaces). WAN interfaces only when selected. The firewall synchronizes in either case.') }}",
             listen: "{{ lang._('Listen on Interfaces') }}",
             ntpWanWarning: "{{ lang._('NTP will be answered for any source on this interface; restrict sources with a Local-In policy.') }}",
@@ -118,7 +126,7 @@
             lldpHelp: "{{ lang._('Default for interfaces whose LLDP setting is \"Use global setting\" (Network > Interfaces). Interfaces can enable or disable LLDP on their own; by default LAN interfaces transmit and WAN interfaces receive.') }}",
             sectionDetection: "{{ lang._('Device Detection') }}",
             detEnabled: "{{ lang._('Passive OS and device detection') }}",
-            detEnabledHelp: "{{ lang._('Listens (without scanning) for DHCP, DHCPv6, mDNS, NetBIOS, SSDP, LLDP and CDP packets on interfaces with device detection (Network > Interfaces) and identifies operating systems and device types for the Asset Identity Center.') }}",
+            detEnabledHelp: "{{ lang._('Listens (without scanning) for DHCP, DHCPv6, mDNS, NetBIOS, SSDP, LLDP and CDP packets on interfaces with device detection (Network > Interfaces) and identifies operating systems and device types for the Detected Devices page.') }}",
             detTcp: "{{ lang._('TCP fingerprints') }}",
             detTcpHelp: "{{ lang._('Samples one in eight new TCP connections of the clients (TTL, window size, option layout).') }}",
             detLogs: "{{ lang._('Use IPS logs') }}",
@@ -137,11 +145,40 @@
             snmpAuthPass: "{{ lang._('Authentication passphrase') }}",
             snmpPrivProto: "{{ lang._('Privacy protocol') }}",
             snmpPrivPass: "{{ lang._('Privacy passphrase') }}",
-            assets: "{{ lang._('Asset Identity Center') }}",
+            assets: "{{ lang._('Detected Devices') }}",
             centralSnat: "{{ lang._('Central SNAT') }}",
             natHelp: "{{ lang._('On: source NAT is configured in the Central SNAT table and enabled virtual IPs apply on their own (firewall policies match the mapped, real address). Off: policy-based NAT, every firewall policy has its own NAT settings (outgoing interface address or IP pools) and virtual IPs are applied by the policies naming them as destination.') }}",
             keptRules: "{{ lang._('Central SNAT rules are kept while policy-based NAT is active, they are hidden and not applied (%s rules).') }}",
             blocked: "{{ lang._('Central NAT can only be enabled when no firewall policy uses a virtual IP or an IP pool.') }}",
+            ipVersions: "{{ lang._('IP versions') }}",
+            ipDual: "{{ lang._('IPv4 + IPv6') }}",
+            ipV6only: "{{ lang._('IPv6 only') }}",
+            ipV4only: "{{ lang._('IPv4 only') }}",
+            ipVersionsHelp: "{{ lang._('IPv4 + IPv6: both versions (default). IPv6 only / IPv4 only: the other version is turned off. The firewall drops its traffic before any policy, configures none of its addresses on the interfaces (except the kept ones), serves no DHCP or router advertisements for it, IPsec does not negotiate it, and its settings are hidden on the configuration pages. Objects of the turned off version stay in the configuration and work again when it is turned back on. A change is applied with a 60 second rollback: it is reverted unless this page still reaches the firewall and confirms it.') }}",
+            ipKeep: "{{ lang._('Keep for the firewall itself') }}",
+            ipKeepHelp: "{{ lang._("Interfaces that keep their addresses of the turned off version for the firewall's own traffic: management (Local-In policies decide), the firewall's own connections (updates, DNS resolution) and, with IPv6 only, the IPv4 side of NAT64 (keep the internet uplink). Traffic of that version is never forwarded, and no DHCP or router advertisements are served there.") }}",
+            ipKeepNone: "{{ lang._('None') }}",
+            ipKeepTitle: "{{ lang._('Select interfaces') }}",
+            dns64: "{{ lang._('DNS64') }}",
+            dns64Help: "{{ lang._('The DNS service answers AAAA queries of destinations that only have IPv4 with an address in the NAT64 prefix, so IPv6-only clients reach them through NAT64 policies. Same setting as Network > DNS.') }}",
+            dns64Prefix: "{{ lang._('DNS64 prefix') }}",
+            dns64PrefixHelp: "{{ lang._('Prefix of the synthesized addresses, also used by the NAT64 policies. Empty: the well-known prefix 64:ff9b::/96.') }}",
+            nat64None: "{{ lang._('No firewall policy translates IPv6 to IPv4 (NAT64): IPv6-only clients reach IPv4-only destinations only through such a policy. Create a policy with NAT64 from the internal interfaces to the internet uplink, and keep the uplink for the firewall itself.') }}",
+            nat64Count: "{{ lang._('NAT64 policies (IPv6 clients to IPv4 servers): %s.') }}",
+            ipSession: "{{ lang._('This session uses %s.') }}",
+            unconfirmed: "{{ lang._('Unconfirmed IP version change:') }}",
+            confirmWithin: "{{ lang._('confirm within %s s or it is rolled back.') }}",
+            confirm: "{{ lang._('Confirm') }}",
+            revert: "{{ lang._('Revert') }}",
+            checking: "{{ lang._('Checking that this browser still reaches the firewall...') }}",
+            confirmed: "{{ lang._('IP version change confirmed.') }}",
+            confirmFailed: "{{ lang._('The confirmation did not get through.') }}",
+            autoFailed: "{{ lang._('Not confirmed automatically: confirm by hand, or the change is rolled back when the timer ends.') }}",
+            rolledBackAt: "{{ lang._('Changes from %s were rolled back because they were not confirmed.') }}",
+            revertedAt: "{{ lang._('Changes from %s were reverted.') }}",
+            rolledBackWhen: "{{ lang._('(rolled back at %s) Restored:') }}",
+            nothingRestored: "{{ lang._('no difference to the restored configuration') }}",
+            dismiss: "{{ lang._('Dismiss') }}",
             usedBy: "{{ lang._('Policies using virtual IPs or IP pools') }}",
             policies: "{{ lang._('Firewall Policy') }}",
             vips: "{{ lang._('Virtual IPs') }}",
@@ -493,6 +530,31 @@
                 {
                     id: 'operation', title: tr.sectionOperation, fields: [
                         {id: 'central_snat', type: 'switch', label: tr.centralSnat, help: tr.natHelp},
+                        {id: 'ip_versions', type: 'toggle', label: tr.ipVersions, help: tr.ipVersionsHelp,
+                            options: [{value: 'dual', label: tr.ipDual}, {value: 'ipv6', label: tr.ipV6only}, {value: 'ipv4', label: tr.ipV4only}]},
+                        {
+                            id: 'ipv_keep', type: 'picker', label: tr.ipKeep, help: tr.ipKeepHelp, visibleWhen: (v) => v.ip_versions !== 'dual',
+                            picker: {title: tr.ipKeepTitle, icon: 'fa-exchange', interfaces: true, emptyLabel: tr.ipKeepNone}
+                        },
+                        {id: 'ipv_dns64', type: 'switch', label: tr.dns64, help: tr.dns64Help, optional: true, visibleWhen: (v) => v.ip_versions === 'ipv6'},
+                        {id: 'ipv_dns64prefix', type: 'text', ip: 'cidr', label: tr.dns64Prefix, help: tr.dns64PrefixHelp, hint: '64:ff9b::/96', optional: true,
+                            visibleWhen: (v) => v.ip_versions === 'ipv6' && v.ipv_dns64 === '1'},
+                        {
+                            id: 'ipv_note', type: 'static', local: true, label: '', noLabel: true, visibleWhen: (v) => v.ip_versions !== 'dual',
+                            render: (fs) => {
+                                const notes = [];
+                                const fam = String(fs.record.ipv_session_family || '');
+                                if (fam !== '') {
+                                    notes.push(OSPolicy.fmt(tr.ipSession, (fam === 'inet6' ? 'IPv6' : 'IPv4') +
+                                        (fs.record.ipv_session_interface ? ' (' + String(fs.record.ipv_session_interface).toUpperCase() + ')' : '')));
+                                }
+                                if (fs.get('ip_versions') === 'ipv6') {
+                                    const n = Number(fs.record.ipv_nat64 || 0);
+                                    notes.push(n > 0 ? OSPolicy.fmt(tr.nat64Count, n) : tr.nat64None);
+                                }
+                                return notes.length ? el('div', {class: 'alert alert-info ospl-inline-alert'}, notes.join(' ')) : '';
+                            }
+                        },
                         {
                             id: 'mode_note', type: 'static', local: true, label: '', noLabel: true,
                             render: (fs) => {
@@ -517,7 +579,7 @@
                     ]
                 },
                 {
-                    /* Asset Identity Center (OPNsense.PolicyAssets), global like the LLDP defaults; the SNMP probe and its
+                    /* Detected Devices (OPNsense.PolicyAssets), global like the LLDP defaults; the SNMP probe and its
                        credentials (write only, empty keeps the stored value) below the advanced options */
                     id: 'device-detection', title: tr.sectionDetection, fields: [
                         {id: 'asset_enabled', type: 'switch', label: tr.detEnabled, help: tr.detEnabledHelp, optional: true},
@@ -561,6 +623,10 @@
                 if (id === 'central_snat' && note && note.refresh) {
                     note.refresh();
                 }
+                const ipNote = f.fieldset.widgets.ipv_note;
+                if (id === 'ip_versions' && ipNote && ipNote.refresh) {
+                    ipNote.refresh();
+                }
             },
             onSaved: (data) => {
                 if (data && data.redirect) {
@@ -599,7 +665,7 @@
                         input.placeholder = '';
                     }
                 });
-                /* deep links: #lldp (interface editor), #device-detection (Asset Identity Center), #acme (Certificates) */
+                /* deep links: #lldp (interface editor), #device-detection (Detected Devices), #acme (Certificates) */
                 const openSection = () => {
                     const id = window.location.hash.replace(/^#/, '');
                     const node = id && f.sectionNodes && f.sectionNodes[id];
@@ -612,6 +678,14 @@
                 window.addEventListener('hashchange', openSection);
             }
         });
+        /* IP versions: rollback timer of an unconfirmed change, confirmed automatically while this page reaches the firewall */
+        OSPolicy.LocalInConfirm.mount(document.getElementById('localin_confirm'), {
+            tr: {unconfirmed: tr.unconfirmed, confirmWithin: tr.confirmWithin, confirm: tr.confirm, revert: tr.revert,
+                checking: tr.checking, confirmed: tr.confirmed, confirmFailed: tr.confirmFailed, autoFailed: tr.autoFailed,
+                rolledBackAt: tr.rolledBackAt, revertedAt: tr.revertedAt, rolledBackWhen: tr.rolledBackWhen,
+                nothingRestored: tr.nothingRestored, dismiss: tr.dismiss},
+            onRolledBack: () => window.location.reload()
+        });
         OSPolicy.List.api.get('/api/policy/nat/get', {}, true).then(function(res) {
             if (res.ok && res.data) {
                 nat = {conflicts: res.data.conflicts || [], snat_rules: res.data.snat_rules || 0, mode: res.data.mode};
@@ -621,6 +695,7 @@
     });
 </script>
 
+<div id="localin_confirm"></div>
 <div class="content-box ospl-page" id="settings_page">
     <div id="settings_editor"></div>
 </div>

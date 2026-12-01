@@ -61,7 +61,7 @@ class LeasesController extends ApiControllerBase
 
     /**
      * DHCP monitor: the DHCPv4 and DHCPv6 leases of dnsmasq only (the reference firewall's DHCP monitor); detected
-     * devices without a lease are on the Asset Identity Center page (DeviceDiscovery).
+     * devices without a lease are on the Detected Devices page (DeviceDiscovery).
      * Status: leased, reserved (a reservation gives this client this address) or expired.
      */
     public function searchAction()

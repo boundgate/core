@@ -689,7 +689,7 @@ ASSETS_DB = '/var/db/policynet/assets.db'
 
 
 def detected_os(mac):
-    """ OS / device type of the Asset Identity Center's passive detection (scripts/policy_assets) or None """
+    """ OS / device type of the Detected Devices page's passive detection (scripts/policy_assets) or None """
     if not mac or not os.path.isfile(ASSETS_DB):
         return None
     try:

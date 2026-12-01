@@ -32,7 +32,7 @@ use OPNsense\Base\IndexController as BaseIndexController;
 use OPNsense\Mvc\Dispatcher;
 
 /**
- * VPN > VPN Location Map (/ui/policy_vpn/map): this firewall and the remote gateways of the tunnels on a map
+ * VPN > VPN Map (/ui/policy_vpn/map): this firewall and the remote gateways of the tunnels on a map
  * (Leaflet, bundled): tiles of OpenStreetMap or a configured tile server loaded by the browser, or the bundled
  * outline map without any external request; #tunnel=<name> selects a tunnel.
  */

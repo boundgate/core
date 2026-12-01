@@ -91,6 +91,12 @@ check('prefix slash dotted', I::normalize('192.0.2.1/255.255.255.0', 'prefix'), 
 check('prefix keeps host', I::normalize('192.0.2.1/24', 'prefix'), '192.0.2.1/24');
 check('prefix v6', I::normalize('2001:DB8::1/64', 'prefix'), '2001:db8::1/64');
 check('prefix missing error', I::error('192.0.2.1', 'prefix') !== null, true);
+
+/* address (virtual IPs: address, range or network, host bits kept) */
+check('address plain ok', I::error('2001:db8::64', 'address'), null);
+check('address plain stays', I::normalize('203.0.113.4', 'address'), '203.0.113.4');
+check('address network keeps host bits', I::normalize('2001:db8:1::5/64', 'address'), '2001:db8:1::5/64');
+check('address dotted mask', I::normalize('203.0.113.4 255.255.255.255', 'address'), '203.0.113.4/32');
 check('split prefix', I::splitPrefix('192.0.2.1 255.255.255.0'), ['192.0.2.1', 24]);
 
 /* host (gateway, DNS, NTP) */

@@ -199,6 +199,18 @@
                 <!-- additional DHCP options, JSON list checked by DhcpOptions -->
                 <v4_options type="TextField"/>
                 <v6_options type="TextField"/>
+                <!-- DHCP option 108 "IPv6-only preferred" (RFC 8925): wait time V6ONLY_WAIT in seconds, at least 300 -->
+                <v4_v6only type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </v4_v6only>
+                <v4_v6only_wait type="IntegerField">
+                    <Default>1800</Default>
+                    <MinimumValue>300</MinimumValue>
+                    <MaximumValue>86400</MaximumValue>
+                    <ValidationMessage>Enter a wait time between 300 and 86400 seconds.</ValidationMessage>
+                    <Required>Y</Required>
+                </v4_v6only_wait>
                 <description type="DescriptionField"/>
             </scope>
         </dhcp>

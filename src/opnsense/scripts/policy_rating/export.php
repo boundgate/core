@@ -27,7 +27,7 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
-/* Web Rating Overrides: write /usr/local/etc/ospolicy_rating/ratings.json from //OPNsense/PolicyRating */
+/* Web Category Overrides: write /usr/local/etc/ospolicy_rating/ratings.json from //OPNsense/PolicyRating */
 
 require_once('config.inc');
 require_once('script/load_phalcon.php');

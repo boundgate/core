@@ -67,7 +67,7 @@
             log: "{{ lang._('Log') }}",
             counters: "{{ lang._('Bytes / Hits') }}",
             implicitDeny: "{{ lang._('Implicit Deny') }}",
-            pairView: "{{ lang._('Interface Pair View') }}",
+            pairView: "{{ lang._('Grouped by Interface Pair') }}",
             sequenceView: "{{ lang._('By Sequence') }}",
             all: "{{ lang._('all') }}",
             allServices: "{{ lang._('ALL') }}",
@@ -160,7 +160,7 @@
             }
         };
         const trMatch = {
-            title: "{{ lang._('Policy Match Tool') }}",
+            title: "{{ lang._('Policy Test') }}",
             incoming: "{{ lang._('Incoming interface') }}",
             outgoing: "{{ lang._('Outgoing interface') }}",
             outgoingAuto: "{{ lang._('Automatic (route lookup)') }}",
@@ -176,7 +176,7 @@
             destinationHint: "{{ lang._('IP address or hostname') }}",
             destinationPort: "{{ lang._('Destination port') }}",
             icmpType: "{{ lang._('ICMP type') }}",
-            find: "{{ lang._('Find matching policy') }}",
+            find: "{{ lang._('Run test') }}",
             searching: "{{ lang._('Searching...') }}",
             showInList: "{{ lang._('Show in list') }}",
             matches: "{{ lang._('Matching policy') }}",

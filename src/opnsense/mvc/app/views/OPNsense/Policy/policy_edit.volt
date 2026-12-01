@@ -284,8 +284,26 @@
 
         /* compatibility hook: hide IPv4 only entries for IPv6 policies and vice versa */
         function familyFilter(row) {
+            /* IP versions (System > Settings): objects of a turned off version only for NAT64 (embedded IPv4 destinations) */
+            const ipv = window.OSPolicyIpVersions;
+            if (ipv && (row.family === 'inet' || row.family === 'inet6') && ipv[row.family] === false && afMode() !== 'nat64') {
+                return false;
+            }
             return util.familyCompatible(row.family, form ? form.get('ipprotocol') : '');
         }
+
+        /*
+         * IP versions (System > Settings): NAT46 needs IPv4 and IPv6, NAT64 needs IPv6; a stored choice stays selectable.
+         * In single version mode the IP version choice of the policy is hidden (it can only be that version).
+         */
+        function afChoices(options, fs) {
+            const ipv = window.OSPolicyIpVersions;
+            const raw = fs.record.nat_af;
+            const stored = OSPolicy.model.isOptionMap(raw) ? (OSPolicy.model.selected(raw)[0] || '') : String(raw || '');
+            return options.filter((o) => !ipv || o.value === stored || (o.value === 'nat64' ? ipv.inet6 !== false :
+                (o.value === 'nat46' ? ipv.inet !== false && ipv.inet6 !== false : true)));
+        }
+        const dualStack = () => !window.OSPolicyIpVersions || window.OSPolicyIpVersions.mode === 'dual';
 
         /* NAT46 / NAT64 in effect (policy-based NAT: under the NAT switch) */
         function afMode(values) {
@@ -766,7 +784,8 @@
                             {value: 'inet', label: 'IPv4'},
                             {value: 'inet6', label: 'IPv6'},
                             {value: 'inet46', label: tr.both}
-                        ])
+                        ]),
+                        visibleWhen: () => dualStack()
                     },
                     {
                         id: 'source', type: 'picker', required: true, picker: addressPicker(addressTabs.concat([userTab, isdbTab('source')])),
@@ -829,7 +848,8 @@
                             const sel = OSPolicy.model.isOptionMap(raw) ? (OSPolicy.model.selected(raw)[0] || '') : String(raw || '');
                             return sel === 'nat46' || sel === 'nat64' ? sel : '';
                         },
-                        options: [{value: '', label: trNat.natAfOff}, {value: 'nat46', label: trNat.nat46}, {value: 'nat64', label: trNat.nat64}],
+                        options: (fs) => afChoices([{value: '', label: trNat.natAfOff}, {value: 'nat46', label: trNat.nat46},
+                            {value: 'nat64', label: trNat.nat64}], fs),
                         onChange: (value, fs) => fs.set('nat_af', value, true),
                         visibleWhen: (values) => !policyNat && values.action === 'accept'
                     },
@@ -846,7 +866,8 @@
                             const sel = OSPolicy.model.isOptionMap(raw) ? (OSPolicy.model.selected(raw)[0] || '') : String(raw || '');
                             return sel === 'nat46' || sel === 'nat64' ? sel : 'nat';
                         },
-                        options: [{value: 'nat', label: trNat.natPlain}, {value: 'nat46', label: trNat.nat46}, {value: 'nat64', label: trNat.nat64}],
+                        options: (fs) => afChoices([{value: 'nat', label: trNat.natPlain}, {value: 'nat46', label: trNat.nat46},
+                            {value: 'nat64', label: trNat.nat64}], fs),
                         onChange: (value, fs) => fs.set('nat_af', value === 'nat' ? '' : value, true),
                         visibleWhen: (values) => policyNat && values.action === 'accept' && values.nat === '1'
                     },

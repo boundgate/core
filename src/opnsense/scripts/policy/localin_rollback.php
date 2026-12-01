@@ -30,9 +30,11 @@
 /*
  * Local-In apply with automatic rollback (reference firewall style "revert unless confirmed").
  *
- *   localin_rollback.php arm <seconds> <token>   remember the token, start the timer (detached); while a timer is
+ *   localin_rollback.php arm <seconds> <token> [ipversions]
+ *                                                remember the token, start the timer (detached); while a timer is
  *                                                armed: take over with the new token and restart the deadline, the
- *                                                restore point stays the one from before the first unconfirmed change
+ *                                                restore point stays the one from before the first unconfirmed change.
+ *                                                "ipversions": armed by System > Settings (IP versions), see below
  *   localin_rollback.php confirm <token>|current keep the applied Local-In configuration ("current": the armed
  *                                                timer, from any Local-In page of an authorised administrator)
  *   localin_rollback.php revert                  roll back now (the armed timer)
@@ -48,11 +50,17 @@
  * management listen settings (web GUI / SSH listen interfaces, HTTP redirect) recorded when the timer was
  * armed (the apply changes them, see OPNsense\Policy\ManagementListen); the web GUI and sshd are restarted
  * when they differ.
+ * Scope (state "scope"): "localin" (Local-In apply, the default) and / or "ipversions" (IP versions of System >
+ * Settings, OPNsense\Policy\IpVersions: the settings before the first unconfirmed change are recorded when the
+ * timer is armed and written back and applied again on a rollback). A timer armed only for the IP versions leaves
+ * the Local-In section alone, and its confirmation records no Local-In snapshot (unapplied Local-In changes stay
+ * unapplied).
  */
 
 require_once('script/load_phalcon.php');
 
 use OPNsense\Core\Config;
+use OPNsense\Policy\IpVersions;
 use OPNsense\Policy\ManagementListen;
 
 const STATE_DIR = '/var/db/ospolicy';
@@ -175,8 +183,67 @@ function rollback_summary($current, $restored)
     return $lines;
 }
 
+/**
+ * @param array|null $state timer state
+ * @return array scopes of the timer (states written before scopes existed: Local-In)
+ */
+function state_scope($state)
+{
+    $scope = is_array($state) ? ($state['scope'] ?? ['localin']) : ['localin'];
+    return is_array($scope) && !empty($scope) ? array_values($scope) : ['localin'];
+}
+
+/**
+ * IP versions: write back the settings recorded when the timer was armed and apply them again
+ * @return array lines for the notice
+ */
+function rollback_ipversions($state)
+{
+    $old = $state['ipversions'] ?? null;
+    if (!is_array($old) || !isset($old['inet'], $old['inet6'])) {
+        return [];
+    }
+    $old = ['inet' => (bool)$old['inet'], 'inet6' => (bool)$old['inet6'], 'keep' => array_values((array)($old['keep'] ?? []))];
+    $now = IpVersions::settings();
+    if ($now == $old) {
+        return [];
+    }
+    Config::getInstance()->lock();
+    IpVersions::write($old);
+    Config::getInstance()->save();
+    Config::getInstance()->unlock();
+    $names = ['dual' => 'IPv4 + IPv6', 'ipv6' => 'IPv6 only', 'ipv4' => 'IPv4 only'];
+    $line = sprintf('IP versions changed back to %s', $names[IpVersions::mode($old)]);
+    if (!empty($old['keep'])) {
+        $line .= ' (kept for the firewall itself: ' . implode(', ', $old['keep']) . ')';
+    }
+    try {
+        $ran = IpVersions::apply($now, $old);
+        syslog(LOG_WARNING, 'local-in rollback: IP versions restored, applied: ' . implode('; ', $ran));
+    } catch (\Throwable $e) {
+        syslog(LOG_ERR, 'local-in rollback: applying the restored IP versions failed: ' . $e->getMessage());
+    }
+    return [$line];
+}
+
 function rollback($state)
 {
+    $scope = state_scope($state);
+    if (!in_array('localin', $scope, true)) {
+        /* armed by the IP versions only: the Local-In section is not touched */
+        $lines = rollback_ipversions($state);
+        @file_put_contents(NOTICE_FILE, json_encode([
+            'time' => time(), 'since' => (int)($state['since'] ?? 0), 'reason' => $state['reason'] ?? 'timeout',
+            'restored' => $lines, 'dismissed' => false,
+        ]));
+        syslog(LOG_WARNING, sprintf(
+            'local-in rollback: %s, previous IP versions restored: %s',
+            ($state['reason'] ?? 'timeout') === 'revert' ? 'reverted by an administrator' : 'change not confirmed in time',
+            implode('; ', $lines) ?: 'no difference'
+        ));
+        return;
+    }
+    $ipLines = in_array('ipversions', $scope, true) ? rollback_ipversions($state) : [];
     Config::getInstance()->lock();
     $cfg = Config::getInstance()->object();
     $node = localin_node();
@@ -204,7 +271,7 @@ function rollback($state)
     }
     Config::getInstance()->save();
     Config::getInstance()->unlock();
-    $lines = rollback_summary($before, $doc !== null ? simplexml_import_dom($doc) : null);
+    $lines = array_merge($ipLines, rollback_summary($before, $doc !== null ? simplexml_import_dom($doc) : null));
     if ($doc === null) {
         $lines[] = 'Local-In policy disabled (no confirmed configuration to restore)';
     }
@@ -234,11 +301,12 @@ switch ($cmd) {
     case 'arm':
         $secs = (int)($argv[2] ?? 0);
         $token = $argv[3] ?? '';
+        $what = ($argv[4] ?? '') === 'ipversions' ? 'ipversions' : 'localin';
         if ($secs < 10 || $secs > 600 || !preg_match('/^[a-f0-9]{16,64}$/', $token)) {
-            echo json_encode(['status' => 'error', 'message' => 'usage: arm <10..600> <hex token>']) . "\n";
+            echo json_encode(['status' => 'error', 'message' => 'usage: arm <10..600> <hex token> [ipversions]']) . "\n";
             exit(1);
         }
-        $result = with_lock(function () use ($secs, $token) {
+        $result = with_lock(function () use ($secs, $token, $what) {
             $state = state_read();
             if ($state !== null && ($state['deadline'] ?? 0) > time()) {
                 /*
@@ -253,12 +321,31 @@ switch ($cmd) {
                 $state['deadline'] = time() + $secs;
                 $state['pid'] = 0;
                 $state['applies'] = (int)($state['applies'] ?? 1) + 1;
+                /* a further scope keeps the restore point of the one armed first, its own is recorded now */
+                $scope = state_scope($state);
+                if (!in_array($what, $scope, true)) {
+                    $scope[] = $what;
+                    if ($what === 'localin' && !isset($state['listen'])) {
+                        $listen = ManagementListen::settings();
+                        $state['listen'] = ['webgui' => $listen['webgui'], 'ssh' => $listen['ssh'], 'redirect' => $listen['redirect']];
+                    }
+                }
+                if ($what === 'ipversions' && !isset($state['ipversions'])) {
+                    $state['ipversions'] = IpVersions::settings();
+                }
+                $state['scope'] = $scope;
                 state_write($state);
                 $rearmed = true;
             } else {
-                $listen = ManagementListen::settings();
-                state_write(['token' => $token, 'deadline' => time() + $secs, 'pid' => 0, 'since' => time(), 'applies' => 1,
-                    'listen' => ['webgui' => $listen['webgui'], 'ssh' => $listen['ssh'], 'redirect' => $listen['redirect']]]);
+                $state = ['token' => $token, 'deadline' => time() + $secs, 'pid' => 0, 'since' => time(), 'applies' => 1,
+                    'scope' => [$what]];
+                if ($what === 'ipversions') {
+                    $state['ipversions'] = IpVersions::settings();
+                } else {
+                    $listen = ManagementListen::settings();
+                    $state['listen'] = ['webgui' => $listen['webgui'], 'ssh' => $listen['ssh'], 'redirect' => $listen['redirect']];
+                }
+                state_write($state);
                 $rearmed = false;
             }
             exec(sprintf(
@@ -299,7 +386,10 @@ switch ($cmd) {
             if ($state === null || ($token !== 'current' && !hash_equals((string)$state['token'], $token))) {
                 return ['status' => 'error', 'message' => 'nothing to confirm (expired or rolled back)'];
             }
-            snapshot();
+            /* the Local-In snapshot only for a Local-In apply (an IP versions change leaves Local-In as it is) */
+            if (in_array('localin', state_scope($state), true)) {
+                snapshot();
+            }
             state_write(null);
             if (!empty($state['pid'])) {
                 proc_signal((int)$state['pid'], 'TERM');
@@ -348,11 +438,12 @@ switch ($cmd) {
             'remaining' => $armed ? $state['deadline'] - time() : 0,
             'since' => $armed ? (int)($state['since'] ?? 0) : 0,
             'applies' => $armed ? (int)($state['applies'] ?? 1) : 0,
+            'scope' => $armed ? state_scope($state) : [],
             'confirmed_snapshot' => is_file(CONFIRMED_FILE),
             'notice' => is_array($notice) && empty($notice['dismissed']) ? $notice : null,
         ]) . "\n";
         break;
     default:
-        echo "usage: localin_rollback.php arm <seconds> <token> | confirm <token>|current | revert | dismiss | snapshot | status\n";
+        echo "usage: localin_rollback.php arm <seconds> <token> [ipversions] | confirm <token>|current | revert | dismiss | snapshot | status\n";
         exit(1);
 }

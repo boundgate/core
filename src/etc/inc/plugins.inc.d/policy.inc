@@ -42,6 +42,8 @@ const POLICY_NAT_EXEMPT_PRIORITY = 10;
  */
 function policy_firewall(\OPNsense\Firewall\Plugin $fw)
 {
+    /* IP versions (System > Settings): a disabled address family is dropped before everything else */
+    policy_firewall_family($fw);
     /* Scan protection (policy_scan.inc): blocked scanners first, also before Geo Blocking */
     if (function_exists('policy_scan_anchor')) {
         policy_scan_anchor($fw);
@@ -52,6 +54,40 @@ function policy_firewall(\OPNsense\Firewall\Plugin $fw)
     }
     policy_firewall_forward($fw);
     policy_firewall_local($fw);
+}
+
+/**
+ * IP versions (System > Settings, \OPNsense\Policy\IpVersions): anchor "ospolicy_family", registered first at the head
+ * of the filter ruleset while IPv4 or IPv6 is turned off; in dual stack mode it is emptied and not referenced, so
+ * the main ruleset is the same as without the setting. A ruleset pfctl refuses leaves the anchor empty (logged):
+ * never fail closed here, the kept interfaces carry the management access.
+ * @param \OPNsense\Firewall\Plugin $fw
+ */
+function policy_firewall_family(\OPNsense\Firewall\Plugin $fw)
+{
+    global $config;
+
+    $anchor = \OPNsense\Policy\IpVersions::ANCHOR;
+    try {
+        $rules = \OPNsense\Policy\IpVersions::anchorRules(
+            \OPNsense\Policy\IpVersions::settings(),
+            iterator_to_array($fw->getInterfaceMapping()),
+            !isset($config['syslog']['nologdefaultblock'])
+        );
+    } catch (\Throwable $e) {
+        syslog(LOG_ERR, 'ip versions: rules not compiled: ' . $e->getMessage());
+        $rules = [];
+    }
+    if (empty($rules)) {
+        mwexecf('/sbin/pfctl -a %s -F rules', [$anchor], true);
+        return;
+    }
+    $fw->registerAnchor($anchor, 'fw', 0, 'head');
+    $error = policy_load_anchor($anchor, implode("\n", $rules) . "\n");
+    if ($error !== null) {
+        syslog(LOG_ERR, "ip versions: anchor refused, the disabled IP version is not dropped: {$error}");
+        mwexecf('/sbin/pfctl -a %s -F rules', [$anchor], true);
+    }
 }
 
 /**

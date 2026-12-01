@@ -30,6 +30,7 @@ namespace OPNsense\Policy\Api;
 
 use OPNsense\Base\ApiMutableModelControllerBase;
 use OPNsense\Policy\AutoApplyTrait;
+use OPNsense\Policy\IpVersions;
 use OPNsense\Policy\NatObjects;
 
 /**
@@ -67,6 +68,16 @@ class IpPoolController extends ApiMutableModelControllerBase
 
     public function addPoolAction()
     {
+        /* IP versions (System > Settings): no new pools of a turned off version, except IPv4 pools for NAT64 (the
+           translated source of IPv6-only clients) */
+        $post = $this->request->getPost('pool');
+        if (is_array($post) && !(($post['nat64'] ?? '') === '1' && IpVersions::settings()['inet6'])) {
+            $error = IpVersions::newObjectError([(string)($post['startip'] ?? ''), (string)($post['endip'] ?? ''),
+                (string)($post['internal_prefix'] ?? ''), (string)($post['external_prefix'] ?? '')]);
+            if ($error !== null) {
+                return ['result' => 'failed', 'validations' => ['pool.startip' => $error]];
+            }
+        }
         return $this->addBase('pool', 'pools.pool');
     }
 

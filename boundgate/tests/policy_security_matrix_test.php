@@ -102,7 +102,7 @@ check('clamd missing: AV unavailable, webfilter ok', !C::resolve('antivirus', 'p
 
 /* resolveAll / describe */
 $ra = C::resolveAll('flow', 'accept', $all);
-check('resolveAll has all types', array_keys($ra) === ['antivirus', 'webfilter', 'dnsfilter', 'appcontrol', 'ips', 'filefilter', 'ssl']);
+check('resolveAll has all types', array_keys($ra) === ['antivirus', 'webfilter', 'dnsfilter', 'appcontrol', 'geoip', 'ips', 'filefilter', 'ssl']);
 check('resolveAll ssl variants', isset($ra['ssl']['variants']['deep']) && $ra['ssl']['variants']['deep']['state'] === C::HIDDEN);
 $d = C::describe();
 check('describe deny column', $d['types']['ips']['modes']['deny']['state'] === C::HIDDEN);
@@ -185,8 +185,8 @@ $col = Profiles::collect(function ($endpoint) use (&$calls) {
         ($endpoint === '/api/policy_proxy/ssl/list' ? [['uuid' => 'd1', 'name' => 'Deep']] : null);
 }, fn($m) => $m !== 'PolicyDns');
 check('collect: dns module missing -> null', $col['dnsfilter'] === null);
-/* the module is installed on the test box: its library answers with an empty list */
-check('collect: appcontrol without profiles -> empty list', $col['appcontrol'] === [] || $col['appcontrol'] === null);
+/* the module is installed on the test box: its library answers with the box's profiles (a list, empty on a new box) */
+check('collect: appcontrol from its library -> list', is_array($col['appcontrol']) || $col['appcontrol'] === null);
 check('collect: ssl merged with variants', array_column($col['ssl'], 'variant', 'uuid') === ['c1' => 'certificate', 'd1' => 'deep']
     || is_array($col['ssl']));
 check('collect: ips list is an array', is_array($col['ips']));

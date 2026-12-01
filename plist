@@ -844,6 +844,7 @@
 /usr/local/opnsense/mvc/app/library/OPNsense/Policy/AutoApplyTrait.php
 /usr/local/opnsense/mvc/app/library/OPNsense/Policy/Inspection.php
 /usr/local/opnsense/mvc/app/library/OPNsense/Policy/IpInput.php
+/usr/local/opnsense/mvc/app/library/OPNsense/Policy/IpVersions.php
 /usr/local/opnsense/mvc/app/library/OPNsense/Policy/ListSupport.php
 /usr/local/opnsense/mvc/app/library/OPNsense/Policy/LocalInCompiler.php
 /usr/local/opnsense/mvc/app/library/OPNsense/Policy/LocalInMatcher.php

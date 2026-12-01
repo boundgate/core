@@ -64,7 +64,7 @@
             reserved: "{{ lang._('Reserved') }}",
             expired: "{{ lang._('Expired') }}",
             reserve: "{{ lang._('Reserve') }}",
-            reserveHelp: "{{ lang._('Create an IP address assignment rule for the selected lease') }}",
+            reserveHelp: "{{ lang._('Create a client address rule for the selected lease') }}",
             reserveFailed: "{{ lang._('Could not reserve') }}",
             revoke: "{{ lang._('Revoke') }}",
             revokeHelp: "{{ lang._('Release the selected leases') }}",

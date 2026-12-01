@@ -136,8 +136,8 @@
                 },
                 {
                     id: 'logging', title: '', fields: [
-                        {id: 'implicit_deny_log', type: 'switch', label: tr.log4, help: tr.logHelp},
-                        {id: 'implicit_deny_log6', type: 'switch', label: tr.log6, help: tr.logHelp}
+                        {id: 'implicit_deny_log', type: 'switch', label: tr.log4, help: tr.logHelp, family: 'inet'},
+                        {id: 'implicit_deny_log6', type: 'switch', label: tr.log6, help: tr.logHelp, family: 'inet6'}
                     ]
                 }
             ],

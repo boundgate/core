@@ -25,7 +25,7 @@
  */
 
 /**
- * Operating system and device type icons of the passive device detection (Asset Identity Center, hover cards).
+ * Operating system and device type icons of the passive device detection (Detected Devices, hover cards).
  * Font Awesome glyphs shipped with the GUI only (no logo artwork) and our own brick wall with a flame for firewalls,
  * coloured per OS by ospolicy_osicon.css; the
  * page's dark / light background is detected once (osp-os-dark on <html>) so the colours keep their contrast.

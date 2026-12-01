@@ -125,7 +125,7 @@
             sec_security: "{{ lang._('Security') }}", no_security: "{{ lang._('No security profile events for this session') }}",
             profile: "{{ lang._('Profile') }}", edit_profile: "{{ lang._('Edit the security profile') }}",
             lookup: "{{ lang._('Look up') }}", lookup_hint: "{{ lang._('What every security engine does with this destination (Security Profiles > Diagnostics)') }}",
-            override_rating: "{{ lang._('Override rating') }}", override_rating_hint: "{{ lang._('Re-rate this domain or URL to another category (Security Profiles > Web Rating Overrides)') }}",
+            override_rating: "{{ lang._('Override rating') }}", override_rating_hint: "{{ lang._('Re-rate this domain or URL to another category (Security Profiles > Web Category Overrides)') }}",
             show_policy: "{{ lang._('Show the policy') }}", all_security: "{{ lang._('Show in Security events') }}",
             open_session: "{{ lang._('Show the traffic record') }}",
             why_denied: "{{ lang._('Why denied') }}", evaluated: "{{ lang._('Evaluated') }}",

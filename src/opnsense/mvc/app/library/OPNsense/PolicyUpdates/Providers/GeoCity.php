@@ -34,7 +34,7 @@ use OPNsense\PolicyUpdates\Provider;
 use OPNsense\PolicyUpdates\Util;
 
 /**
- * MaxMind GeoLite2 City (city level locations of the VPN Location Map; configd policy_geocity update). An extra
+ * MaxMind GeoLite2 City (city level locations of the VPN Map; configd policy_geocity update). An extra
  * source: the IP information database (IPinfo Lite) stays the main IP data. Off until switched on in the update
  * settings with a MaxMind account ID and licence key; MaxMind publishes it twice a week, it is fetched weekly.
  * @package OPNsense\PolicyUpdates
@@ -61,7 +61,7 @@ class GeoCity extends Provider
 
     public function description(): string
     {
-        return gettext('Approximate city and coordinates of addresses (VPN Location Map), next to the IP information database.');
+        return gettext('Approximate city and coordinates of addresses (VPN Map), next to the IP information database.');
     }
 
     public function installed(): bool

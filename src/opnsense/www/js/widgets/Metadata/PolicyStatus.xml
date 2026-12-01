@@ -269,7 +269,7 @@
             <devices>Devices</devices>
             <online>online</online>
             <dhcp>DHCP Monitor</dhcp>
-            <assets>Asset Identity Center</assets>
+            <assets>Detected Devices</assets>
         </translations>
     </pdclients>
     <pdtopsrc>

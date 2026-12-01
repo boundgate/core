@@ -673,7 +673,8 @@ class LocalInCompiler
         $env['ports']['https'] = $admin_ports['https'];
         $env['ports']['ssh'] = $admin_ports['ssh'];
         $env['ports']['snmp'] = $admin_ports['snmp'];
-        $env['ipv6'] = $xp('/opnsense/system/ipv6allow') !== '0';
+        /* IPv6 allowed (System > Settings, IP versions: the stock interface setting; system/ipv6allow is obsolete) */
+        $env['ipv6'] = IpVersions::settings($cfg)['inet6'];
         if (empty($xp('/opnsense/system/no_sshlockout'))) {
             $env['sshlockout'] = [$env['ports']['ssh'], $env['ports']['https']];
         }
@@ -776,7 +777,7 @@ class LocalInCompiler
          * which is no "local NTP server".
          */
         if ($xp('/opnsense/system/timeservers') !== '') {
-            /* System: Settings stores the choice of "Setup device as local NTP server" (none / all / interfaces) */
+            /* System: Settings stores the choice of "Serve time to local clients (NTP server)" (none / all / interfaces) */
             $serve = $xp('/opnsense/ntpd/policy_serve');
             $selected = array_filter(explode(',', $serve !== '' ? (in_array($serve, ['none', 'all'], true) ? '' : $serve)
                 : $xp('/opnsense/ntpd/interface')));

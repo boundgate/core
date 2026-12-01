@@ -323,7 +323,7 @@ class PolicyController extends FilterBaseController
     }
 
     /**
-     * Interfaces a packet can arrive on or leave through, as the policy match tool sees them: every enabled
+     * Interfaces a packet can arrive on or leave through, as the policy test sees them: every enabled
      * interface (members of interface zones and SD-WAN zones included) and the IPsec dial-up tunnels
      * ("vpn:<tunnel>", enc0 restricted to their client address ranges, as PolicyCompiler uses them).
      * @return array interface key => device
@@ -347,7 +347,7 @@ class PolicyController extends FilterBaseController
     }
 
     /**
-     * Choices of the policy match tool: the interfaces of matchDevices() with the zones they belong to.
+     * Choices of the policy test: the interfaces of matchDevices() with the zones they belong to.
      * @return array ['interfaces' => list of [value, label, zones => list of zone names]]
      */
     public function matchInterfacesAction()

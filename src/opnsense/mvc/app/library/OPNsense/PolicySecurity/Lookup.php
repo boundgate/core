@@ -665,7 +665,7 @@ class Lookup
         $specific = array_values(array_diff($cats, self::BROAD));
         $dropped = !empty($specific) ? array_values(array_intersect($cats, self::BROAD)) : [];
         $cats = !empty($specific) ? $specific : $cats;
-        /* Web Rating Overrides: the most specific override replaces the list categories */
+        /* Web Category Overrides: the most specific override replaces the list categories */
         $override = $data['override'] ?? null;
         $original = $cats;
         $sets = [
@@ -1027,7 +1027,7 @@ class Lookup
                 empty($lines) ? gettext('the name is in none of its lists') : gettext('entries for the name or a parent domain'), $checked),
                 self::link('dnsfilter', $p['uuid'])) + ['lines' => $lines];
         }
-        /* Web Rating Overrides */
+        /* Web Category Overrides */
         $rating = $data['rating'] ?? null;
         if ($rating !== null && ($rating['kind'] ?? '') !== 'url') {
             $decisions = [];
@@ -1336,7 +1336,7 @@ class Lookup
             $card['headline'] = sprintf('%s: %s (%s)', $this->verdictText($verdict), $m['app']['name'], $why);
             if ($m['app']['id'] === 'dns' && (string)$profile->allow_dns === '1') {
                 $card['verdict'] = 'allow';
-                $card['chain'][] = self::c('ok', gettext('Plain DNS is always allowed ("Allow and log DNS traffic").'));
+                $card['chain'][] = self::c('ok', gettext('Plain DNS is always allowed ("Always allow DNS (logged)").'));
             }
         }
         $card['chain'][] = self::c('info', (string)$profile->quic === 'block' ? gettext('QUIC is blocked by the profile: browsers fall back to TLS, where the server name is identified.') :

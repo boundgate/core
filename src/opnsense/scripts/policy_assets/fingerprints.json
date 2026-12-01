@@ -1,6 +1,6 @@
 {
     "_about": [
-        "Passive device / OS fingerprints of the Asset Identity Center (scripts/policy_assets/classify.py).",
+        "Passive device / OS fingerprints of the Detected Devices page (scripts/policy_assets/classify.py).",
         "This table is our own work. It was written from protocol specifications and public vendor documentation and",
         "checked against lab captures; no third party fingerprint database (e.g. Fingerbank, p0f.fp, Satori) was copied.",
         "Sources per section:",

@@ -46,6 +46,12 @@
     <!-- os-policy: administrator profile of this page (read only pages hide their write actions) -->
     <script>
       window.OSPolicyAccess = {{ ospAccess|default('null') }};
+      /* IP versions (System > Settings): an IP version turned off hides its fields (OSPolicy.ipFamilyOn) */
+      window.OSPolicyIpVersions = {{ ospIpVersions|default('null') }};
+      (function (v, d) {
+        if (v && v.inet === false) { d.documentElement.classList.add('osp-no-inet'); }
+        if (v && v.inet6 === false) { d.documentElement.classList.add('osp-no-inet6'); }
+      })(window.OSPolicyIpVersions, document);
       (function (a, d) {
         if (!a) { return; }
         if (a.readOnly) { d.documentElement.classList.add('osp-ro'); }
@@ -54,6 +60,7 @@
         });
       })(window.OSPolicyAccess, document);
     </script>
+    <style>.osp-no-inet .osp-inet, .osp-no-inet6 .osp-inet6 { display: none !important; }</style>
 
     <script>
             // setup default scripting after page loading.

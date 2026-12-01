@@ -38,13 +38,13 @@ use OPNsense\PolicyNet\Devices;
 use OPNsense\PolicyNet\DhcpSync;
 
 /**
- * Asset Identity Center: one device with everything known about it (identity, detection evidence, addresses,
+ * Detected Devices: one device with everything known about it (identity, detection evidence, addresses,
  * DHCP, objects and policies referencing it, traffic and security of the last hours from the Log & Report database)
  * @package OPNsense\PolicyAssets
  */
 class AssetsController extends ApiControllerBase
 {
-    /* Delete removes detected devices (Network device data): a writable Asset Identity Center (Dashboard) is not
+    /* Delete removes detected devices (Network device data): a writable Detected Devices (Dashboard) is not
        enough, it needs Network Read-Write */
     public static $ospWriteAlso = ['delete' => 'network'];
 
@@ -146,7 +146,7 @@ class AssetsController extends ApiControllerBase
             $labels = array_map(fn($m) => !empty($names[$m]) ? sprintf('%s (%s)', $m, $names[$m]) : $m, $deleted);
             openlog('audit', LOG_ODELAY, LOG_AUTH);
             syslog(LOG_NOTICE, sprintf(
-                'user %s changed configuration: Asset Identity Center deleted the identity data of %s',
+                'user %s changed configuration: Detected Devices deleted the identity data of %s',
                 $user,
                 implode(', ', $labels)
             ));

@@ -1,7 +1,7 @@
 <model>
     <mount>//OPNsense/PolicyRating</mount>
     <version>1.0.0</version>
-    <description>Web Rating Overrides: local re-categorisation of domains / URLs and local web categories, used by every web filter profile (proxy and flow) and the DNS filter</description>
+    <description>Web Category Overrides: local re-categorisation of domains / URLs and local web categories, used by every web filter profile (proxy and flow) and the DNS filter</description>
     <items>
         <!-- local categories (reference "custom categories"): id local-<number>, the number never changes (flow verdict code 128 + n) -->
         <categories>

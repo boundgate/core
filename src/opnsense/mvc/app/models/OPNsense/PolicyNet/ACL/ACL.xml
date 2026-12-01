@@ -35,7 +35,7 @@
         </patterns>
     </page-policynet-devices>
     <page-policynet-leases>
-        <name>Dashboard: DHCP Monitor and Asset Identity Center</name>
+        <name>Dashboard: DHCP Monitor and Detected Devices</name>
         <patterns>
             <pattern>ui/policy_net/leases/*</pattern>
             <pattern>ui/policy_net/leases?*</pattern>

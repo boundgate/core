@@ -25,7 +25,7 @@
  *
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
  *
- * Interface editor, DHCP Server section: "IP address assignment rules" (DHCPv4 reservations and blocked
+ * Interface editor, DHCP Server section: "client address rules" (DHCPv4 reservations and blocked
  * clients of one interface), like the reference firewall. The rules are the devices of PolicyNet\Devices
  * on this interface; changes are staged in the page and written when the interface is saved
  * (commit()), so Cancel discards them like every other field.
@@ -125,15 +125,15 @@
             outsidePrefix6: 'The address must be inside the interface prefix %s.', duidTaken: 'This DUID already has a rule (%s).',
             duidMacConflict: 'This client already has a rule by its MAC address (%s). Edit that rule and match it by DUID instead.',
             matchNote: 'DUID: works for every DHCPv6 client. MAC: only when the client is on this link (no relay) and dnsmasq learns its MAC.',
-            title: 'IP Address Assignment Rules',
+            title: 'Client Address Rules',
             typeCol: 'Type', matchCol: 'Match Criteria', actionCol: 'Action', ipCol: 'IP', descrCol: 'Description',
             deviceCol: 'Device', macType: 'MAC Address', implicit: 'Implicit', unknownMacs: 'Unknown MAC Addresses',
-            assignIp: 'Assign IP', reserveIp: 'Reserve IP', block: 'Block', addFromClients: 'Add from DHCP Client List',
-            createTitle: 'Create New IP Address Assignment Rule', editTitle: 'Edit IP Address Assignment Rule',
+            assignIp: 'Assign IP', reserveIp: 'Reserve IP', block: 'Block', addFromClients: 'Add from Current Leases',
+            createTitle: 'New Client Address Rule', editTitle: 'Edit Client Address Rule',
             matchCriteria: 'Match Criteria', action: 'Action', actionType: 'Action type', macAddress: 'MAC address',
             description: 'Description', ip: 'IP', deviceName: 'Device name', deviceNameHint: 'automatic',
             deviceNameHelp: 'Reservations are kept as devices (Network > Devices), which also give them a DNS name.',
-            ok: 'OK', cancel: 'Cancel', clientsTitle: 'Select existing clients to create IP assignment rule(s)',
+            ok: 'OK', cancel: 'Cancel', clientsTitle: 'Choose current clients to add a rule for each',
             reserveSelected: 'Reserve IP(s)', clientDevice: 'Device', clientExpires: 'Expires', clientSource: 'Source',
             noClients: 'No clients without a rule on this interface.', loadingClients: 'Loading...',
             invalidMac: 'Enter a MAC address like 00:11:22:33:44:55.', invalidIp: 'Enter an IPv4 address.',
@@ -505,7 +505,7 @@
             }));
         }
 
-        /* "Add from DHCP Client List" ----------------------------------------------------------- */
+        /* "Add from Current Leases" ----------------------------------------------------------- */
 
         function fromClients() {
             const body = el('div', {class: 'pn-clients'}, el('div', {class: 'pn-muted', text: e.loadingClients}));
