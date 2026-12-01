@@ -1,0 +1,20 @@
+<acl>
+    <page-policywifi>
+        <name>WiFi Controller: Managed APs, SSIDs, AP Profiles</name>
+        <patterns>
+            <pattern>ui/policy_wifi/aps</pattern>
+            <pattern>ui/policy_wifi/ssids</pattern>
+            <pattern>ui/policy_wifi/profiles</pattern>
+            <pattern>api/policy_wifi/aps/*</pattern>
+            <pattern>api/policy_wifi/ssids/*</pattern>
+            <pattern>api/policy_wifi/profiles/*</pattern>
+        </patterns>
+    </page-policywifi>
+    <page-policywifi-clients>
+        <name>Dashboard: WiFi Clients</name>
+        <patterns>
+            <pattern>ui/policy_wifi/clients</pattern>
+            <pattern>api/policy_wifi/clients/*</pattern>
+        </patterns>
+    </page-policywifi-clients>
+</acl>

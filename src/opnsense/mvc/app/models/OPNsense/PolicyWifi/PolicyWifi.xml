@@ -1,0 +1,413 @@
+<model>
+    <mount>//OPNsense/PolicyWifi</mount>
+    <version>1.0.1</version>
+    <description>WiFi controller: managed access points (OpenWrt), SSIDs, AP profiles and personal keys</description>
+    <items>
+        <general>
+            <!-- channel planning of profiles with several channels: off, once a day at plan_time, every plan_hours -->
+            <plan_mode type="OptionField">
+                <Required>Y</Required>
+                <Default>daily</Default>
+                <OptionValues>
+                    <off>Off</off>
+                    <daily>Daily</daily>
+                    <interval>Every few hours</interval>
+                </OptionValues>
+            </plan_mode>
+            <plan_time type="TextField">
+                <Required>Y</Required>
+                <Default>03:00</Default>
+                <Mask>/^([01][0-9]|2[0-3]):[0-5][0-9]$/</Mask>
+                <ValidationMessage>Enter a time as HH:MM, e.g. 03:00.</ValidationMessage>
+            </plan_time>
+            <plan_hours type="IntegerField">
+                <Required>Y</Required>
+                <Default>6</Default>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>24</MaximumValue>
+            </plan_hours>
+        </general>
+        <profiles>
+            <!-- AP profile: radio settings shared by a group of access points (reference: AP profile) -->
+            <profile type="ArrayField">
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9_.\-]{0,34}$/</Mask>
+                    <ValidationMessage>A name starts with a letter or digit and may contain up to 35 letters, digits and _ . - characters.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>An AP profile with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                            <caseInsensitive>Y</caseInsensitive>
+                        </check001>
+                    </Constraints>
+                </name>
+                <country type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Z]{2}$/</Mask>
+                    <ValidationMessage>Enter the two letter country code (ISO 3166-1) of the site, e.g. DE or US.</ValidationMessage>
+                </country>
+                <!-- 2.4 GHz radio -->
+                <r2_enabled type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                </r2_enabled>
+                <!-- 1.0.0 single channel (auto | n), replaced by r2_channels (migration M1_0_1), no longer used -->
+                <r2_channel type="TextField">
+                    <Default>auto</Default>
+                    <Mask>/^(auto|[0-9]{1,3})$/</Mask>
+                    <ValidationMessage>Enter auto or a channel number.</ValidationMessage>
+                </r2_channel>
+                <!-- channels the access points of the profile may use: one = fixed channel, several = assigned by the
+                     controller's channel planning, none = the access point's own automatic selection -->
+                <r2_channels type="TextField">
+                    <Default>1,6,11</Default>
+                    <Mask>/^([0-9]{1,3}(,[0-9]{1,3})*)?$/</Mask>
+                    <ValidationMessage>Select channels from the list.</ValidationMessage>
+                </r2_channels>
+                <r2_width type="OptionField">
+                    <Required>Y</Required>
+                    <Default>w20</Default>
+                    <OptionValues>
+                        <w20>20 MHz</w20>
+                        <w40>40 MHz</w40>
+                    </OptionValues>
+                </r2_width>
+                <r2_txpower type="TextField">
+                    <Required>Y</Required>
+                    <Default>auto</Default>
+                    <Mask>/^(auto|[1-9]|[12][0-9]|30)$/</Mask>
+                    <ValidationMessage>Enter auto or a transmit power from 1 to 30 dBm.</ValidationMessage>
+                </r2_txpower>
+                <r2_max_clients type="IntegerField">
+                    <Required>Y</Required>
+                    <Default>0</Default>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>512</MaximumValue>
+                </r2_max_clients>
+                <r2_density type="OptionField">
+                    <Required>Y</Required>
+                    <Default>d0</Default>
+                    <OptionValues>
+                        <d0>Default</d0>
+                        <d1>Normal (no 802.11b rates)</d1>
+                        <d2>High</d2>
+                        <d3>Very high</d3>
+                    </OptionValues>
+                </r2_density>
+                <!-- 5 GHz radio -->
+                <r5_enabled type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                </r5_enabled>
+                <!-- 1.0.0 single channel (auto | n), replaced by r5_channels (migration M1_0_1), no longer used -->
+                <r5_channel type="TextField">
+                    <Default>auto</Default>
+                    <Mask>/^(auto|[0-9]{1,3})$/</Mask>
+                    <ValidationMessage>Enter auto or a channel number.</ValidationMessage>
+                </r5_channel>
+                <!-- channels the access points of the profile may use: one = fixed channel, several = assigned by the
+                     controller's channel planning, none = the access point's own automatic selection -->
+                <r5_channels type="TextField">
+                    <Mask>/^([0-9]{1,3}(,[0-9]{1,3})*)?$/</Mask>
+                    <ValidationMessage>Select channels from the list.</ValidationMessage>
+                </r5_channels>
+                <r5_width type="OptionField">
+                    <Required>Y</Required>
+                    <Default>w80</Default>
+                    <OptionValues>
+                        <w20>20 MHz</w20>
+                        <w40>40 MHz</w40>
+                        <w80>80 MHz</w80>
+                        <w160>160 MHz</w160>
+                    </OptionValues>
+                </r5_width>
+                <r5_txpower type="TextField">
+                    <Required>Y</Required>
+                    <Default>auto</Default>
+                    <Mask>/^(auto|[1-9]|[12][0-9]|30)$/</Mask>
+                    <ValidationMessage>Enter auto or a transmit power from 1 to 30 dBm.</ValidationMessage>
+                </r5_txpower>
+                <r5_max_clients type="IntegerField">
+                    <Required>Y</Required>
+                    <Default>0</Default>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>512</MaximumValue>
+                </r5_max_clients>
+                <r5_density type="OptionField">
+                    <Required>Y</Required>
+                    <Default>d0</Default>
+                    <OptionValues>
+                        <d0>Default</d0>
+                        <d1>Normal (no 802.11b rates)</d1>
+                        <d2>High</d2>
+                        <d3>Very high</d3>
+                    </OptionValues>
+                </r5_density>
+                <!-- 6 GHz radio -->
+                <r6_enabled type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>0</Default>
+                </r6_enabled>
+                <!-- 1.0.0 single channel (auto | n), replaced by r6_channels (migration M1_0_1), no longer used -->
+                <r6_channel type="TextField">
+                    <Default>auto</Default>
+                    <Mask>/^(auto|[0-9]{1,3})$/</Mask>
+                    <ValidationMessage>Enter auto or a channel number.</ValidationMessage>
+                </r6_channel>
+                <!-- channels the access points of the profile may use: one = fixed channel, several = assigned by the
+                     controller's channel planning, none = the access point's own automatic selection -->
+                <r6_channels type="TextField">
+                    <Mask>/^([0-9]{1,3}(,[0-9]{1,3})*)?$/</Mask>
+                    <ValidationMessage>Select channels from the list.</ValidationMessage>
+                </r6_channels>
+                <r6_width type="OptionField">
+                    <Required>Y</Required>
+                    <Default>w80</Default>
+                    <OptionValues>
+                        <w20>20 MHz</w20>
+                        <w40>40 MHz</w40>
+                        <w80>80 MHz</w80>
+                        <w160>160 MHz</w160>
+                    </OptionValues>
+                </r6_width>
+                <r6_txpower type="TextField">
+                    <Required>Y</Required>
+                    <Default>auto</Default>
+                    <Mask>/^(auto|[1-9]|[12][0-9]|30)$/</Mask>
+                    <ValidationMessage>Enter auto or a transmit power from 1 to 30 dBm.</ValidationMessage>
+                </r6_txpower>
+                <r6_max_clients type="IntegerField">
+                    <Required>Y</Required>
+                    <Default>0</Default>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>512</MaximumValue>
+                </r6_max_clients>
+                <r6_density type="OptionField">
+                    <Required>Y</Required>
+                    <Default>d0</Default>
+                    <OptionValues>
+                        <d0>Default</d0>
+                        <d1>Normal (no 802.11b rates)</d1>
+                        <d2>High</d2>
+                        <d3>Very high</d3>
+                    </OptionValues>
+                </r6_density>
+                <description type="DescriptionField"/>
+            </profile>
+        </profiles>
+        <ssids>
+            <ssid type="ArrayField">
+                <enabled type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                </enabled>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9_.\-]{0,34}$/</Mask>
+                    <ValidationMessage>A name starts with a letter or digit and may contain up to 35 letters, digits and _ . - characters.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>An SSID object with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                            <caseInsensitive>Y</caseInsensitive>
+                        </check001>
+                    </Constraints>
+                </name>
+                <ssid type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[^\x00-\x1f]{1,32}$/u</Mask>
+                    <ValidationMessage>The SSID has 1 to 32 characters.</ValidationMessage>
+                </ssid>
+                <broadcast type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                </broadcast>
+                <security type="OptionField">
+                    <Required>Y</Required>
+                    <Default>wpa2wpa3</Default>
+                    <OptionValues>
+                        <wpa2>WPA2 Personal</wpa2>
+                        <wpa2wpa3>WPA2/WPA3 Personal (mixed)</wpa2wpa3>
+                        <wpa3>WPA3 Personal (SAE)</wpa3>
+                        <open>Open</open>
+                    </OptionValues>
+                </security>
+                <passphrase type="TextField">
+                    <Mask>/^([ -~]{8,63}|[0-9a-fA-F]{64})$/</Mask>
+                    <ValidationMessage>The passphrase has 8 to 63 printable ASCII characters (or 64 hexadecimal digits).</ValidationMessage>
+                </passphrase>
+                <pmf type="OptionField">
+                    <Required>Y</Required>
+                    <Default>auto</Default>
+                    <OptionValues>
+                        <auto>Automatic</auto>
+                        <disabled>Disabled</disabled>
+                        <optional>Optional</optional>
+                        <required>Required</required>
+                    </OptionValues>
+                </pmf>
+                <!-- firewall interface the SSID is bridged to: the AP network itself (untagged) or one of its VLANs -->
+                <interface type="InterfaceField">
+                    <Required>Y</Required>
+                    <Filters>
+                        <if>/^(?!lo0$|enc0$|pflog|pfsync|ovpn|wg|ipsec|tun|gif|gre).*/</if>
+                        <type>/(?s)^((?!group).)*$/</type>
+                    </Filters>
+                </interface>
+                <bands type="OptionField">
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                    <Default>2g,5g</Default>
+                    <OptionValues>
+                        <b2g value="2g">2.4 GHz</b2g>
+                        <b5g value="5g">5 GHz</b5g>
+                        <b6g value="6g">6 GHz</b6g>
+                    </OptionValues>
+                </bands>
+                <isolate type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>0</Default>
+                </isolate>
+                <max_clients type="IntegerField">
+                    <Required>Y</Required>
+                    <Default>0</Default>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>512</MaximumValue>
+                </max_clients>
+                <fast_roaming type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>0</Default>
+                </fast_roaming>
+                <neighbor_report type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                </neighbor_report>
+                <bss_transition type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                </bss_transition>
+                <description type="DescriptionField"/>
+            </ssid>
+        </ssids>
+        <aps>
+            <ap type="ArrayField">
+                <enabled type="BooleanField">
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                </enabled>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9_.\-]{0,34}$/</Mask>
+                    <ValidationMessage>A name starts with a letter or digit and may contain up to 35 letters, digits and _ . - characters.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>An access point with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                            <caseInsensitive>Y</caseInsensitive>
+                        </check001>
+                    </Constraints>
+                </name>
+                <mac type="MacAddressField">
+                    <Required>Y</Required>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>This access point is already managed.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                            <caseInsensitive>Y</caseInsensitive>
+                        </check001>
+                    </Constraints>
+                </mac>
+                <address type="NetworkField">
+                    <Required>Y</Required>
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <ValidationMessage>Enter the management address of the access point.</ValidationMessage>
+                </address>
+                <!-- pinned SSH host key of the access point ("ssh-ed25519 AAAA..."), set at adoption -->
+                <hostkey type="TextField">
+                    <Mask>/^(ssh-ed25519|ecdsa-sha2-nistp256|ssh-rsa) [A-Za-z0-9+\/=]+$/</Mask>
+                </hostkey>
+                <adopted type="TextField"/>
+                <!-- uplink port of the access point (VLAN parent of the SSID bridges), detected at adoption -->
+                <uplink type="TextField">
+                    <Mask>/^[A-Za-z0-9_.\-]{1,15}$/</Mask>
+                </uplink>
+                <profile type="ModelRelationField">
+                    <Required>Y</Required>
+                    <Model>
+                        <profiles>
+                            <source>OPNsense.PolicyWifi.PolicyWifi</source>
+                            <items>profiles.profile</items>
+                            <display>name</display>
+                        </profiles>
+                    </Model>
+                </profile>
+                <ssid_mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>all</Default>
+                    <OptionValues>
+                        <all>All SSIDs</all>
+                        <selected>Selected SSIDs</selected>
+                    </OptionValues>
+                </ssid_mode>
+                <ssids type="ModelRelationField">
+                    <Model>
+                        <ssids>
+                            <source>OPNsense.PolicyWifi.PolicyWifi</source>
+                            <items>ssids.ssid</items>
+                            <display>name</display>
+                        </ssids>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                </ssids>
+                <!-- per-AP overrides of the profile, empty: profile setting -->
+                <r2_channel type="TextField">
+                    <Mask>/^(auto|[0-9]{1,3})$/</Mask>
+                    <ValidationMessage>Enter auto or a channel number, or leave empty for the profile setting.</ValidationMessage>
+                </r2_channel>
+                <r2_txpower type="TextField">
+                    <Mask>/^(auto|[1-9]|[12][0-9]|30)$/</Mask>
+                    <ValidationMessage>Enter auto or 1 to 30 dBm, or leave empty for the profile setting.</ValidationMessage>
+                </r2_txpower>
+                <r2_state type="OptionField">
+                    <BlankDesc>Profile</BlankDesc>
+                    <OptionValues>
+                        <on>On</on>
+                        <off>Off</off>
+                    </OptionValues>
+                </r2_state>
+                <r5_channel type="TextField">
+                    <Mask>/^(auto|[0-9]{1,3})$/</Mask>
+                    <ValidationMessage>Enter auto or a channel number, or leave empty for the profile setting.</ValidationMessage>
+                </r5_channel>
+                <r5_txpower type="TextField">
+                    <Mask>/^(auto|[1-9]|[12][0-9]|30)$/</Mask>
+                    <ValidationMessage>Enter auto or 1 to 30 dBm, or leave empty for the profile setting.</ValidationMessage>
+                </r5_txpower>
+                <r5_state type="OptionField">
+                    <BlankDesc>Profile</BlankDesc>
+                    <OptionValues>
+                        <on>On</on>
+                        <off>Off</off>
+                    </OptionValues>
+                </r5_state>
+                <r6_channel type="TextField">
+                    <Mask>/^(auto|[0-9]{1,3})$/</Mask>
+                    <ValidationMessage>Enter auto or a channel number, or leave empty for the profile setting.</ValidationMessage>
+                </r6_channel>
+                <r6_txpower type="TextField">
+                    <Mask>/^(auto|[1-9]|[12][0-9]|30)$/</Mask>
+                    <ValidationMessage>Enter auto or 1 to 30 dBm, or leave empty for the profile setting.</ValidationMessage>
+                </r6_txpower>
+                <r6_state type="OptionField">
+                    <BlankDesc>Profile</BlankDesc>
+                    <OptionValues>
+                        <on>On</on>
+                        <off>Off</off>
+                    </OptionValues>
+                </r6_state>
+                <description type="DescriptionField"/>
+            </ap>
+        </aps>
+    </items>
+</model>

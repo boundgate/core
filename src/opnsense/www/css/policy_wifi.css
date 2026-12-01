@@ -1,0 +1,58 @@
+/*
+ * WiFi Controller pages and Dashboard > WiFi Clients: status chips, radio lines, editor widgets (wifi.js).
+ * Colours follow the other monitors (policy_lb.css); theme neutral otherwise.
+ */
+.wifi-chip { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+.wifi-dot { width: 0.65rem; height: 0.65rem; border-radius: 50%; background: #999; flex: none; }
+.wifi-chip--up .wifi-dot { background: #2E8B57; }
+.wifi-chip--down .wifi-dot { background: #c9302c; }
+.wifi-chip--off .wifi-dot { background: transparent; border: 1px solid #999; }
+
+.wifi-radios { display: flex; flex-direction: column; gap: 0.1rem; }
+.wifi-radio { display: flex; gap: 0.5rem; white-space: nowrap; }
+.wifi-radio.is-off { opacity: 0.55; }
+.wifi-band { min-width: 4.2rem; font-weight: 600; }
+.wifi-radio-cl { opacity: 0.75; }
+
+.wifi-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.wifi-chips--channels { margin-top: 0.5rem; }
+.wifi-cbtn {
+    min-width: 2.6rem; padding: 0.2rem 0.65rem; border-radius: 1rem; border: 1px solid rgba(127, 127, 127, 0.45);
+    background: transparent; color: inherit; line-height: 1.5; font-size: 0.95em;
+}
+.wifi-cbtn:hover { border-color: currentColor; }
+.wifi-cbtn.is-active { background: var(--osp-accent, #d94f00); border-color: var(--osp-accent, #d94f00); color: #fff; }
+.wifi-cbtn:disabled { opacity: 0.45; }
+.wifi-power { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.wifi-dbm-wrap { display: inline-flex; align-items: center; gap: 0.35rem; }
+.wifi-dbm { width: 6rem !important; }
+.wifi-unit { opacity: 0.75; }
+
+.wifi-signal--good { color: #2E8B57; }
+.wifi-signal--fair { color: #b38600; }
+.wifi-signal--poor { color: #c9302c; }
+
+.wifi-disc { display: flex; flex-direction: column; gap: 0.8rem; }
+.wifi-disc-lookup { display: flex; gap: 0.5rem; }
+.wifi-disc-lookup .osp-input { flex: 1; }
+.wifi-disc-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.wifi-disc-item {
+    display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 0.8rem; align-items: center;
+    padding: 0.6rem 0.75rem; border: 1px solid rgba(127, 127, 127, 0.3); border-radius: 4px;
+}
+.wifi-disc-item .wifi-disc-main { font-weight: 600; }
+.wifi-disc-item .wifi-disc-sub { grid-column: 1; opacity: 0.75; font-size: 0.92em; }
+.wifi-disc-item .btn { grid-row: 1 / span 2; grid-column: 2; }
+.wifi-steps { display: flex; gap: 0.4rem; align-items: center; opacity: 0.8; font-size: 0.92em; }
+.wifi-steps .is-current { font-weight: 600; opacity: 1; }
+.wifi-fp { font-family: monospace; word-break: break-all; }
+.wifi-kv { display: grid; grid-template-columns: minmax(8rem, auto) 1fr; gap: 0.3rem 1rem; }
+.wifi-kv dt { font-weight: normal; opacity: 0.75; }
+.wifi-kv dd { margin: 0; }
+.wifi-quick { display: inline-flex; flex-wrap: nowrap; margin-bottom: 0.5rem; }
+.wifi-dfs { font-size: 0.65em; margin-left: 0.2rem; opacity: 0.8; }
+.wifi-cbtn.is-dfs:not(.is-active) { border-style: dashed; }
+.wifi-cbtn.is-invalid { background: #c9302c; border-color: #c9302c; color: #fff; text-decoration: line-through; }
+.wifi-warn { color: #c9302c; }
+.wifi-planned { opacity: 0.75; }
+.wifi-plan { display: flex; flex-direction: column; gap: 0.8rem; }

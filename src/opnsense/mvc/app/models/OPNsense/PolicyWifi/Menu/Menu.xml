@@ -1,0 +1,18 @@
+<menu>
+    <!-- reference firewall: WiFi Controller (SSIDs, AP profiles, managed access points); WiFi Clients is a Dashboard
+         monitor (user decision 2026-12-01) -->
+    <WifiController order="65" VisibleName="WiFi Controller" cssClass="fa fa-wifi">
+        <SSIDs order="10" VisibleName="SSIDs" url="/ui/policy_wifi/ssids" cssClass="fa fa-signal fa-fw">
+            <Edit url="/ui/policy_wifi/ssids#*" visibility="hidden"/>
+        </SSIDs>
+        <APProfiles order="20" VisibleName="AP Profiles" url="/ui/policy_wifi/profiles" cssClass="fa fa-sliders fa-fw">
+            <Edit url="/ui/policy_wifi/profiles#*" visibility="hidden"/>
+        </APProfiles>
+        <ManagedAPs order="30" VisibleName="Managed APs" url="/ui/policy_wifi/aps" cssClass="fa fa-wifi fa-fw">
+            <Edit url="/ui/policy_wifi/aps#*" visibility="hidden"/>
+        </ManagedAPs>
+    </WifiController>
+    <Lobby>
+        <WifiClients order="44" VisibleName="WiFi Clients" url="/ui/policy_wifi/clients" cssClass="fa fa-mobile fa-fw"/>
+    </Lobby>
+</menu>
