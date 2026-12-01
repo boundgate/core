@@ -1,0 +1,128 @@
+name: Bug report
+description: Report a problem with Boundgate, including problems in bundled upstream components.
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a problem. Please search the open and closed issues first.
+
+        Report every problem here, also when you think it comes from an upstream component: we
+        reproduce it, and forward genuine upstream defects ourselves.
+
+        **Security vulnerabilities must not be reported here.** Use the
+        [private advisory form](https://github.com/boundgate/core/security/advisories/new) instead.
+
+        The firewall's problem reporter (Help > Report a problem) fills in the version and the
+        log fields for you.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: As shown in Help > About or on the console banner.
+      placeholder: Boundgate 2026.12.01001, based on OPNsense 26.7.10
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installation
+      options:
+        - Fresh installation
+        - Switched from OPNsense
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Bare metal
+        - Proxmox / KVM
+        - VMware
+        - Hyper-V
+        - Cloud
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware
+      description: CPU, network interface cards and memory.
+      placeholder: 4-core x86-64 CPU, 4x 2.5 GbE, 16 GB
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Dashboard
+        - Network
+        - Policy & Objects
+        - Security Profiles
+        - VPN
+        - User & Authentication
+        - System
+        - Log & Report
+        - Firmware & Updates
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: A clear and concise description of the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the GUI page (URL path) involved, if any.
+      placeholder: |
+        1. Go to ...
+        2. Click on ...
+        3. See error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and error messages
+      description: Relevant log lines, PHP errors or a crash summary. Remove confidential data first.
+      render: text
+    validations:
+      required: false
+  - type: dropdown
+    id: stock
+    attributes:
+      label: Also on stock OPNsense?
+      options:
+        - Not tested
+        - Also on stock OPNsense
+        - Only on Boundgate
+    validations:
+      required: false
+  - type: checkboxes
+    id: confidential
+    attributes:
+      label: Confidential data
+      options:
+        - label: I removed addresses, host names, user names, keys and other confidential data from this report.
+          required: true

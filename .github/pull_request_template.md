@@ -1,30 +1,33 @@
-**Important notices**
+**Checklist**
 
-Before you submit a pull request, we ask you kindly to acknowledge the following:
+- [ ] I have read the [contributing guidelines](https://github.com/boundgate/core/blob/boundgate/.github/CONTRIBUTING.md).
+- [ ] For a non-trivial change, an issue exists and is linked below.
+- [ ] The change targets the `boundgate` branch; changes to upstream code are kept to the minimum needed.
+- [ ] I tested the change on a firewall and describe how below.
+- [ ] AI tools were used to create at least part of the code or text in this pull request.
 
-- [ ] I have read the contributing guidelines at https://github.com/opnsense/core/blob/master/CONTRIBUTING.md
-- [ ] I opened an issue first for non-trivial changes and linked it below.
-- [ ] AI tools were used to create at least part of the code and text submitted herewith.
-
-If AI was used, please disclose:
-
-- Model used:
-- Extent of AI involvement:
+If AI tools were used, please state the tool and the extent of its involvement:
 
 ---
 
-**Describe the problem**
+**Problem**
 
-A clear and concise description of the problem this pull request addresses.
+What problem does this pull request solve?
 
 ---
 
-**Describe the proposed solution**
+**Change**
 
-Explain what this pull request changes and why.
+What does it change, and why this way?
+
+---
+
+**Testing**
+
+How was it tested (version, platform, steps)?
 
 ---
 
 **Related issue**
 
-If this pull request relates to an issue, link it here.
+Closes #

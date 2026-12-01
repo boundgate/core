@@ -1,0 +1,4 @@
+# Files in this directory are Boundgate's own. When an upstream merge touches the upstream
+# versions of them, keep ours (requires: git config merge.ours.driver true).
+pull_request_template.md merge=ours
+ISSUE_TEMPLATE/* merge=ours
