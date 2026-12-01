@@ -1,0 +1,83 @@
+{
+  "comment": "WinRM client chain for logged-on user detection. Versions and package names follow the FreeBSD ports where one exists; built for the target's python3 flavour until OPNsense ships them (see boundgate/docs-internal/upstream-request-winrm.md). pykerberos is pywinrm's own Kerberos dependency (extra 'kerberos': pykerberos>=1.2.1,<2) and the only compiled one: built from the pinned sdist against the krb5 package (krb5-config of /usr/local, like the ports' option GSSAPI_MIT), so the build host must match the target (FreeBSD ABI, python flavour, krb5 version). Not FreeBSD's security/py-kerberos (Apple kerberos 1.3.1): it lacks the WinRM message encryption functions pywinrm needs for Kerberos over HTTP.",
+  "packages": [
+    {
+      "name": "xmltodict",
+      "version": "1.0.4",
+      "origin": "devel/py-xmltodict",
+      "license": "MIT",
+      "comment": "Python module that makes working with XML feel like working with JSON",
+      "www": "https://github.com/martinblech/xmltodict",
+      "wheel": "https://files.pythonhosted.org/packages/py3/x/xmltodict/xmltodict-1.0.4-py3-none-any.whl",
+      "sha256": "a4a00d300b0e1c59fc2bfccb53d7b2e88c32f200df138a0dd2229f842497026a",
+      "depends": []
+    },
+    {
+      "name": "pyspnego",
+      "version": "0.12.4",
+      "origin": "security/py-pyspnego",
+      "license": "MIT",
+      "comment": "Library to handle SPNEGO authentication",
+      "www": "https://github.com/jborean93/pyspnego",
+      "wheel": "https://files.pythonhosted.org/packages/py3/p/pyspnego/pyspnego-0.12.4-py3-none-any.whl",
+      "sha256": "a29a34de1abe9e9b30d9aa1d363f8e49fc159eb7355b1f2ee86ccb3a2ce3bba9",
+      "depends": [
+        "cryptography"
+      ]
+    },
+    {
+      "name": "requests_ntlm",
+      "version": "1.3.0",
+      "origin": "www/py-requests_ntlm",
+      "license": "ISCL",
+      "comment": "NTLM authentication support for Requests",
+      "www": "https://github.com/requests/requests-ntlm",
+      "wheel": "https://files.pythonhosted.org/packages/py3/r/requests_ntlm/requests_ntlm-1.3.0-py3-none-any.whl",
+      "sha256": "4c7534a7d0e482bb0928531d621be4b2c74ace437e88c5a357ceb7452d25a510",
+      "depends": [
+        "cryptography",
+        "pyspnego",
+        "requests"
+      ]
+    },
+    {
+      "name": "pywinrm",
+      "version": "0.5.0",
+      "origin": "security/py-pywinrm",
+      "license": "MIT",
+      "comment": "Python library for Windows Remote Management",
+      "www": "https://github.com/diyan/pywinrm",
+      "wheel": "https://files.pythonhosted.org/packages/py3/p/pywinrm/pywinrm-0.5.0-py3-none-any.whl",
+      "sha256": "c267046d281de613fc7c8a528cdd261564d9b99bdb7c2926221eff3263b700c8",
+      "depends": [
+        "requests",
+        "requests_ntlm",
+        "xmltodict"
+      ]
+    },
+    {
+      "name": "pykerberos",
+      "version": "1.2.4",
+      "origin": "security/py-pykerberos",
+      "license": "APACHE20",
+      "comment": "High-level interface to Kerberos (GSSAPI), with WinRM message encryption",
+      "www": "https://github.com/02strich/pykerberos",
+      "sdist": "https://files.pythonhosted.org/packages/07/e9/ae44ea7d7605df9e5ca1ed745a2c5672dc838a8398101051dd5f255b130d/pykerberos-1.2.4.tar.gz",
+      "sha256": "9d701ebd8fc596c99d3155d5ba45813bd5908d26ef83ba0add250edb622abed4",
+      "build_requires": [
+        {
+          "name": "setuptools",
+          "version": "80.9.0",
+          "wheel": "https://files.pythonhosted.org/packages/a3/dc/17031897dae0efacfea57dfd3a82fdd2a2aeb58e0ff71b77b87e44edc772/setuptools-80.9.0-py3-none-any.whl",
+          "sha256": "062d34222ad13e0cc312a4c02d73f059e86a4acbfbdea8f8f76b28c99f306922"
+        }
+      ],
+      "build_env": {},
+      "system_depends": [
+        "krb5",
+        "python{pyver}"
+      ],
+      "depends": []
+    }
+  ]
+}

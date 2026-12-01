@@ -1,0 +1,8 @@
+# Paths (relative to LOCALBASE, /usr/local) that the upstream source installs but the boundgate
+# package does not ship. They stay in git so upstream changes to them merge without conflicts.
+# One path per line; a directory excludes everything below it. Every entry needs a reason.
+
+# upstream themes: only the product theme (slate) ships (rebrand inventory section 18, T1)
+opnsense/www/themes/opnsense
+opnsense/www/themes/opnsense-dark
+opnsense/www/themes/opnsense-auto

@@ -1,0 +1,19 @@
+{
+  "comment": "OIDC single sign-on for OpenVPN remote access (VPN > OpenVPN, Authentication method Single sign-on). FreeBSD has the port security/openvpn-auth-oauth2, but it installs only the daemon, not the OpenVPN plugin (.so) we use (plugin mode keeps the management socket free for the status scripts). Built here from the upstream FreeBSD release artifact (sha256 pinned, the same value as the release's checksums.txt) until the port ships the plugin; same package name and origin as the port, so a later official package replaces it.",
+  "name": "openvpn-auth-oauth2",
+  "version": "2.3.4",
+  "origin": "security/openvpn-auth-oauth2",
+  "license": "MIT",
+  "comment_short": "OpenVPN OAuth2 / OIDC single sign-on (daemon and plugin)",
+  "www": "https://github.com/jkroepke/openvpn-auth-oauth2",
+  "url": "https://github.com/jkroepke/openvpn-auth-oauth2/releases/download/v2.3.4/openvpn-auth-oauth2_2.3.4_freebsd_amd64.tar.xz",
+  "sha256": "e1c9a37485e2b3a6c5ab2965d19b998e43ea1d6600aad86d74d4ea7b48cc94ce",
+  "abi": "FreeBSD:15:amd64",
+  "files": {
+    "openvpn-auth-oauth2": "sbin/openvpn-auth-oauth2",
+    "openvpn-auth-oauth2.so": "lib/openvpn/plugins/openvpn-auth-oauth2.so",
+    "LICENSE.txt": "share/licenses/openvpn-auth-oauth2/LICENSE.txt",
+    "3rdpartylicenses": "share/licenses/openvpn-auth-oauth2/3rdpartylicenses"
+  },
+  "depends": {"openvpn": "2.6.2"}
+}

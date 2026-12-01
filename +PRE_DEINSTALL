@@ -1,3 +1,8 @@
+# Boundgate: give the firewall back to the stock rules while the product's code still exists
+if [ -x /usr/local/opnsense/scripts/policy/package_hooks.sh ]; then
+	/usr/local/opnsense/scripts/policy/package_hooks.sh deinstall
+fi
+
 /usr/local/etc/rc.d/configd stop
 
 echo "Resetting root shell"

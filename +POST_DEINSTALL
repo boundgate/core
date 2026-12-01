@@ -1,0 +1,19 @@
+# Boundgate: an upgrade keeps the product's configuration and anchors
+[ "${PKG_UPGRADE:-}" = "true" ] && exit 0
+
+# System > SNMP: the agent configuration of the product's page (communities, SNMPv3 users, events) goes
+# with the product, os-net-snmp keeps running with its own settings only
+if [ -f /usr/local/share/snmp/snmpd.local.conf ]; then
+	echo "Removing the System > SNMP agent configuration"
+	rm -f /usr/local/share/snmp/snmpd.local.conf /var/run/ospolicy_snmp_cpu
+	/usr/local/etc/rc.d/snmpd status > /dev/null 2>&1 && /usr/local/etc/rc.d/snmpd restart > /dev/null 2>&1
+fi
+
+# nothing will load the product's anchors (all named ospolicy*) again, empty them
+for ANCHOR in $(/sbin/pfctl -sA 2> /dev/null | awk '$1 ~ /^ospolicy/ { print $1 }'); do
+	/sbin/pfctl -a "${ANCHOR}" -F all 2> /dev/null || true
+done
+
+# generated data that only the product uses
+rm -rf /var/db/ospolicy/ipinfo* /tmp/ospolicy_rdns_cache.json
+true

@@ -1,0 +1,20 @@
+{
+  "comment": "MaxMind DB reader for the city level locations of the VPN Location Map (GeoLite2 City, scripts/policy_geocity). FreeBSD has the port net/py-maxminddb, the OPNsense package set does not: built here until it does. Pure-Python build (the port's C extension needs libmaxminddb; the pure reader is fast enough for a handful of lookups per refresh).",
+  "packages": [
+    {
+      "name": "maxminddb",
+      "version": "3.3.0",
+      "origin": "net/py-maxminddb",
+      "license": "APACHE20",
+      "comment": "Reader for the MaxMind DB format",
+      "www": "https://github.com/maxmind/MaxMind-DB-Reader-python",
+      "sdist": "https://files.pythonhosted.org/packages/9d/95/a9c0db6ee1622f438f4b7d4a27ef755a70fd50b85c0bb102cbc53c52c61f/maxminddb-3.3.0.tar.gz",
+      "sha256": "bf0d031ae8536c3f255db2677712f32802a3075e19c5638fb39868e439fd8dfd",
+      "pure": true,
+      "pure_packages": ["maxminddb"],
+      "license_files": ["LICENSE"],
+      "built_by": "maxminddb",
+      "depends": []
+    }
+  ]
+}
