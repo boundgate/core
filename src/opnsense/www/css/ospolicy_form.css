@@ -1,0 +1,933 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ *
+ * os-policy full page editor, second layout (load after ospolicy.css, enable with
+ * OSPolicy.setUi({helpIcons, infoTabs, dockedPicker}) which sets html.osp-ui2):
+ *   - comfortable sizes: ~15px text, ~30px controls, ~37px row pitch, everything in em so it
+ *     follows the type size, which is fluid (clamp) between narrow and wide windows
+ *   - form column + "Additional Information" column side by side when there is room
+ *     (container query), Settings / Info tabs when not; labels move above the controls
+ *     on very narrow pages
+ *   - section bands, multi value fields as boxes with one entry per line and a "+" row
+ *   - "Select Entries" docked at the right below the page header, the form stays visible
+ * Colours come from ospolicy.css variables (theme accent, surface, text).
+ */
+
+.osp-ui2 {
+    --osp2-font: clamp(14px, 13px + .15vw, 15px);
+    --osp2-control-h: 2.07em;         /* ~31px at 15px */
+    --osp2-label-w: 11.5em;           /* ~172px, fits "Outgoing interface *" and the (i) */
+    --osp2-field-w: 22em;             /* ~330px, fields never wider */
+    --osp2-band: rgba(127, 127, 127, .09);
+    --osp2-band-text: inherit;
+    --osp2-pad-x: clamp(12px, 1.2vw, 20px);
+}
+
+/* ---------- page ---------- */
+
+.osp-ui2 .osp-root {
+    container-type: inline-size;
+    container-name: ospform;
+    font-size: var(--osp2-font);
+    line-height: 1.4;
+}
+
+.osp-ui2 .osp-page-head {
+    align-items: center;
+    padding: .7em var(--osp2-pad-x) .6em;
+}
+
+.osp-ui2 .osp-page-title {
+    font-size: 1.27em;
+    font-weight: 600;
+}
+
+.osp-ui2 .osp-page-subtitle {
+    font-size: .87em;
+}
+
+.osp-ui2 .osp-adv {
+    padding: .2em var(--osp2-pad-x);
+}
+
+.osp-ui2 .osp-adv-btn {
+    min-height: var(--osp2-control-h);
+}
+
+.osp-ui2 .osp-alert {
+    margin: .8em var(--osp2-pad-x) 0;
+}
+
+/* form column and info column */
+.osp-ui2 .osp-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 54em) minmax(16em, 1fr);
+    align-items: start;
+    gap: 0 clamp(16px, 2vw, 32px);
+    padding: 0 var(--osp2-pad-x) 1em 0;
+}
+
+.osp-ui2 .osp-root:not(.osp-has-aside) .osp-layout {
+    grid-template-columns: minmax(0, 54em);
+}
+
+.osp-ui2 .osp-main {
+    max-width: none;
+    border-right: 1px solid var(--osp-border);
+}
+
+.osp-ui2 .osp-root:not(.osp-has-aside) .osp-main {
+    border-right: 0;
+}
+
+/* ---------- sections and rows ---------- */
+
+.osp-ui2 .osp-section {
+    padding: 0 0 .8em;
+    border-bottom: 0;
+}
+
+.osp-ui2 .osp-section:first-child {
+    padding-top: .9em;
+}
+
+/* full width band, like a group header */
+.osp-ui2 .osp-section-title {
+    display: flex;
+    align-items: center;
+    min-height: 2em;
+    margin: 0 0 .9em;
+    padding: .3em var(--osp2-pad-x);
+    border-left: 3px solid var(--osp-accent);
+    background: var(--osp2-band);
+    color: var(--osp2-band-text);
+    font-size: 1em;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+    opacity: 1;
+}
+
+.osp-ui2 .osp-section-title::before {
+    content: none;
+}
+
+.osp-ui2 .osp-section-desc {
+    margin: -.4em var(--osp2-pad-x) .8em;
+    font-size: .87em;
+}
+
+.osp-ui2 .osp-row {
+    grid-template-columns: var(--osp2-label-w) minmax(0, 1fr);
+    column-gap: 1em;
+    padding: .2em var(--osp2-pad-x);
+}
+
+.osp-ui2 .osp-row--compact {
+    padding-top: 0;
+}
+
+.osp-ui2 .osp-label {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0 .3em;
+    min-height: var(--osp2-control-h);
+    padding-top: 0;
+    font-weight: 400;
+    line-height: 1.25;
+}
+
+.osp-ui2 .osp-row--switch .osp-label,
+.osp-ui2 .osp-row--static .osp-label {
+    padding-top: 0;
+}
+
+.osp-ui2 .osp-required {
+    margin-left: 0;
+}
+
+.osp-ui2 .osp-control {
+    max-width: var(--osp2-field-w);
+    min-height: var(--osp2-control-h);
+}
+
+/* toggles, notes and static boxes may use more room than an input */
+.osp-ui2 .osp-row--toggle .osp-control,
+.osp-ui2 .osp-row--static .osp-control,
+.osp-ui2 .osp-row--switch .osp-control {
+    max-width: calc(var(--osp2-field-w) * 1.6);
+}
+
+.osp-ui2 .osp-control > .form-control,
+.osp-ui2 .osp-control > select.form-control {
+    width: 100%;
+    height: var(--osp2-control-h);
+    padding: .2em .6em;
+    font-size: 1em;
+    line-height: 1.4;
+}
+
+.osp-ui2 .osp-control > textarea.form-control,
+.osp-ui2 .osp-listbox.form-control {
+    height: auto;
+    min-height: calc(var(--osp2-control-h) * 2);
+}
+
+.osp-ui2 .osp-error {
+    font-size: .87em;
+}
+
+/* help behind the (i) button */
+.osp-ui2 .osp-help-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5em;
+    height: 1.5em;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font-size: .93em;
+    line-height: 1;
+    opacity: .38;
+    cursor: pointer;
+}
+
+.osp-ui2 .osp-label > span:first-child {
+    min-width: 0;
+}
+
+.osp-ui2 .osp-help-btn:hover,
+.osp-ui2 .osp-help-btn:focus-visible,
+.osp-ui2 .osp-row--help-open .osp-help-btn {
+    background: var(--osp-soft);
+    color: var(--osp-accent);
+    opacity: 1;
+    outline: none;
+}
+
+.osp-ui2 .osp-control > .osp-help-btn {
+    margin-left: .4em;
+    vertical-align: middle;
+}
+
+.osp-ui2 .osp-help {
+    font-size: .87em;
+}
+
+.osp-ui2 .osp-help--toggle {
+    display: none;
+}
+
+.osp-ui2 .osp-row--help-open .osp-help--toggle {
+    display: block;
+    margin-top: .35em;
+    padding: .4em .6em;
+    border-left: 2px solid var(--osp-accent);
+    background: var(--osp-soft);
+    opacity: .9;
+}
+
+.osp-ui2 .osp-static {
+    display: flex;
+    align-items: center;
+    min-height: var(--osp2-control-h);
+    padding-top: 0;
+}
+
+/* information box (e.g. NAT by Central SNAT) */
+.osp-ui2 .osp-note {
+    display: flex;
+    align-items: flex-start;
+    gap: .6em;
+    padding: .6em .8em;
+    border: 1px solid var(--osp-border-strong);
+    border-radius: var(--osp-radius);
+    background: var(--osp-soft);
+    line-height: 1.4;
+}
+
+.osp-ui2 .osp-note > .fa {
+    margin-top: .2em;
+    opacity: .7;
+}
+
+.osp-ui2 .osp-note a {
+    text-decoration: underline;
+}
+
+.osp-ui2 .osp-placeholder-box {
+    font-size: .93em;
+}
+
+/* ---------- toggles and switches ---------- */
+
+.osp-ui2 .osp-toggle-btn {
+    min-width: 4.5em;
+    min-height: var(--osp2-control-h);
+    padding: .2em .8em;
+    font-size: 1em;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.osp-ui2 .osp-toggle-btn.is-active {
+    font-weight: 600;
+}
+
+.osp-ui2 .osp-switch {
+    min-height: var(--osp2-control-h);
+    padding-top: 0;
+}
+
+.osp-ui2 .osp-switch-text {
+    font-size: 1em;
+}
+
+/* ---------- multi value fields: a box, one entry per line, "+" row at the bottom ---------- */
+
+.osp-ui2 .osp-chipfield {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0;
+    min-height: var(--osp2-control-h);
+    padding: .15em 0 0;
+    background: var(--osp-surface);
+}
+
+.osp-ui2 .osp-chipfield.is-picking {
+    border-color: var(--osp-accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--osp-accent) 25%, transparent);
+}
+
+.osp-ui2 .osp-chipfield .osp-chips {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0;
+}
+
+.osp-ui2 .osp-chipfield .osp-chip {
+    display: flex;
+    gap: .45em;
+    max-width: none;
+    min-height: 1.8em;
+    padding: 0 .25em 0 .6em;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font-size: 1em;
+    line-height: 1.8em;
+    cursor: default;
+}
+
+.osp-ui2 .osp-chipfield .osp-chip:hover {
+    background: var(--osp-soft);
+}
+
+.osp-ui2 .osp-chipfield .osp-chip-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+}
+
+.osp-ui2 .osp-chipfield .osp-chip-remove {
+    width: 1.6em;
+    height: 1.6em;
+    font-size: .8em;
+    opacity: .5;
+}
+
+.osp-ui2 .osp-chipfield .osp-chip--warn {
+    border: 0;
+    background: rgba(240, 173, 78, .16);
+}
+
+.osp-ui2 .osp-chipfield .osp-chip-placeholder {
+    padding: 0 .6em;
+    line-height: 1.8em;
+}
+
+/* the "+" row */
+.osp-ui2 .osp-chipfield .osp-chip-add {
+    justify-content: center;
+    width: 100%;
+    min-height: 1.75em;
+    padding: 0;
+    border: 0;
+    border-radius: 0 0 var(--osp-radius) var(--osp-radius);
+    color: inherit;
+    font-size: 1em;
+    font-weight: 400;
+    opacity: .55;
+}
+
+.osp-ui2 .osp-chipfield .osp-chip-add:hover,
+.osp-ui2 .osp-chipfield .osp-chip-add:focus-visible {
+    background: var(--osp-soft);
+    color: var(--osp-accent);
+    opacity: 1;
+}
+
+.osp-ui2 .osp-chipfield .osp-chip-add-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* ---------- footer: buttons centred under the form ---------- */
+
+.osp-ui2 .osp-footer {
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: .5em;
+    padding: .6em var(--osp2-pad-x);
+}
+
+.osp-ui2 .osp-footer .btn {
+    min-height: var(--osp2-control-h);
+    font-size: 1em;
+}
+
+.osp-ui2 .osp-footer .osp-save,
+.osp-ui2 .osp-footer .osp-cancel {
+    min-width: 8em;
+}
+
+.osp-ui2 .osp-dirty {
+    font-size: .87em;
+}
+
+.osp-ui2 .osp-shortcuts {
+    position: absolute;
+    right: var(--osp2-pad-x);
+    font-size: .8em;
+}
+
+/* ---------- right hand panel ---------- */
+
+.osp-ui2 .osp-aside {
+    position: sticky;
+    top: 1em;
+    margin-top: .9em;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 1em;
+}
+
+.osp-ui2 .osp-aside-title {
+    margin: 0 0 .6em;
+    font-size: 1em;
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    opacity: .65;
+}
+
+.osp-ui2 .osp-aside-block + .osp-aside-block {
+    margin-top: 1.2em;
+    padding-top: 0;
+    border-top: 0;
+}
+
+.osp-ui2 .osp-kv--table {
+    grid-template-columns: minmax(7em, auto) minmax(0, 1fr);
+    gap: 0;
+    max-width: 24em;
+    margin-bottom: .5em;
+    border: 1px solid var(--osp-border-strong);
+    border-bottom: 0;
+}
+
+.osp-ui2 .osp-kv--table dt,
+.osp-ui2 .osp-kv--table dd {
+    padding: .35em .6em;
+    border-bottom: 1px solid var(--osp-border-strong);
+}
+
+.osp-ui2 .osp-kv--table dt {
+    border-right: 1px solid var(--osp-border-strong);
+    background: var(--osp-soft);
+    opacity: 1;
+}
+
+.osp-ui2 .osp-kv--table dd {
+    text-align: left;
+}
+
+.osp-ui2 .osp-kv--table .osp-mono {
+    font-size: .8em;
+}
+
+.osp-ui2 .osp-aside .osp-help {
+    margin: 0 0 .6em;
+}
+
+.osp-ui2 .osp-aside-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .3em;
+    min-height: var(--osp2-control-h);
+    font-size: 1em;
+}
+
+.osp-ui2 .osp-aside-links a {
+    display: flex;
+    align-items: center;
+    gap: .35em;
+    margin-top: .45em;
+}
+
+.osp-ui2 .osp-aside-links .osp-ext {
+    font-size: .8em;
+    opacity: .7;
+}
+
+/* ---------- Settings / Info tabs (narrow pages only) ---------- */
+
+.osp-ui2 .osp-viewtabs {
+    display: none;
+    gap: .2em;
+    padding: 0 var(--osp2-pad-x);
+    border-bottom: 1px solid var(--osp-border);
+}
+
+.osp-ui2 .osp-viewtab {
+    margin-bottom: -1px;
+    padding: .5em .9em;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: inherit;
+    font-size: 1.07em;
+    opacity: .75;
+    cursor: pointer;
+}
+
+.osp-ui2 .osp-viewtab:hover,
+.osp-ui2 .osp-viewtab:focus-visible {
+    opacity: 1;
+    outline: none;
+}
+
+.osp-ui2 .osp-viewtab.is-active {
+    border-bottom-color: var(--osp-accent);
+    color: var(--osp-accent);
+    opacity: 1;
+}
+
+/* medium: no room for two columns, the info column becomes a tab */
+@container ospform (max-width: 899px) {
+    .osp-ui2 .osp-layout,
+    .osp-ui2 .osp-root:not(.osp-has-aside) .osp-layout {
+        grid-template-columns: minmax(0, 1fr);
+        padding-right: 0;
+    }
+
+    .osp-ui2 .osp-main {
+        border-right: 0;
+    }
+
+    .osp-ui2 .osp-has-aside .osp-viewtabs {
+        display: flex;
+    }
+
+    .osp-ui2 .osp-aside {
+        position: static;
+        margin: 1em var(--osp2-pad-x);
+        width: auto;
+        max-width: none;
+    }
+
+    .osp-ui2 .osp-has-aside:not(.osp-view-info) .osp-aside,
+    .osp-ui2 .osp-has-aside.osp-view-info .osp-main {
+        display: none !important;
+    }
+
+    .osp-ui2 .osp-shortcuts {
+        display: none;
+    }
+}
+
+/* narrow: labels above the controls, controls use the full width */
+@container ospform (max-width: 539px) {
+    .osp-ui2 .osp-row {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: .2em;
+    }
+
+    .osp-ui2 .osp-label {
+        min-height: 0;
+    }
+
+    .osp-ui2 .osp-control,
+    .osp-ui2 .osp-row--toggle .osp-control {
+        max-width: none;
+    }
+}
+
+/* browsers without container queries: the same steps by window width */
+@supports not (container-type: inline-size) {
+    @media (max-width: 1199px) {
+        .osp-ui2 .osp-layout {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .osp-ui2 .osp-main {
+            border-right: 0;
+        }
+
+        .osp-ui2 .osp-aside {
+            position: static;
+            margin: 1em var(--osp2-pad-x);
+        }
+    }
+
+    @media (max-width: 767px) {
+        .osp-ui2 .osp-row {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+}
+
+/* ======================================================================================
+ * docked slide-out ("Select Entries", nested create forms, API preview)
+ * ====================================================================================== */
+
+.osp-ui2 .osp-backdrop--clear {
+    background: transparent;
+}
+
+.osp-ui2 .osp-slideout--docked {
+    width: clamp(20em, 30vw, 30em);
+    max-width: 100vw;
+    border-top: 0;
+    border-left: 1px solid var(--osp-border-strong);
+    font-size: var(--osp2-font);
+    line-height: 1.4;
+    box-shadow: -6px 0 18px rgba(0, 0, 0, .16);
+}
+
+.osp-ui2 .osp-slideout--docked.osp-slideout--narrow {
+    width: clamp(20em, 28vw, 28em);
+}
+
+.osp-ui2 .osp-slideout--docked .osp-slideout-head {
+    padding: .45em .6em .45em .9em;
+    background: var(--osp2-band);
+    border-bottom: 1px solid var(--osp-border-strong);
+}
+
+.osp-ui2 .osp-slideout--docked .osp-slideout-title {
+    font-size: 1.07em;
+    font-weight: 600;
+}
+
+.osp-ui2 .osp-slideout--docked .osp-slideout-subtitle {
+    font-size: .87em;
+}
+
+.osp-ui2 .osp-slideout--docked .osp-slideout-close {
+    font-size: 1.07em;
+}
+
+.osp-ui2 .osp-slideout--docked .osp-slideout-body {
+    padding: .6em .6em .4em;
+}
+
+.osp-ui2 .osp-slideout--docked .osp-slideout-foot {
+    justify-content: center;
+    padding: .6em;
+}
+
+.osp-ui2 .osp-slideout--docked .osp-slideout-foot .btn {
+    min-width: 8em;
+    min-height: var(--osp2-control-h);
+    font-size: 1em;
+}
+
+.osp-ui2 .osp-slideout--docked .form-control {
+    height: var(--osp2-control-h);
+    font-size: 1em;
+}
+
+/* search with the icon inside, "+" (create) next to it */
+.osp-ui2 .osp-pick-searchrow {
+    display: flex;
+    flex: 0 0 auto;
+    gap: .4em;
+    margin-bottom: .5em;
+}
+
+.osp-ui2 .osp-pick-searchrow .osp-pick-search {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+}
+
+.osp-ui2 .osp-pick-search-input.form-control {
+    padding-left: 2em;
+}
+
+.osp-ui2 .osp-pick-create--icon {
+    flex: 0 0 auto;
+    width: var(--osp2-control-h);
+    height: var(--osp2-control-h);
+    padding: 0;
+    font-size: 1em;
+}
+
+/* category dropdown and selection count */
+.osp-ui2 .osp-slideout--docked .osp-pick-bar {
+    flex-wrap: wrap;
+    gap: .4em .8em;
+    margin-bottom: .5em;
+    font-size: 1em;
+}
+
+.osp-ui2 .osp-pick-category.form-control {
+    width: auto;
+    min-width: 10em;
+    max-width: 100%;
+}
+
+.osp-ui2 .osp-slideout--docked .osp-pick-count {
+    margin-left: auto;
+    font-size: .87em;
+}
+
+/* the field on the page shows the selection; only narrow windows (panel covers it) repeat it */
+.osp-ui2 .osp-slideout--docked .osp-pick-selected {
+    display: none;
+}
+
+@media (max-width: 899px) {
+    .osp-ui2 .osp-slideout--docked .osp-pick-selected:not([hidden]) {
+        display: flex;
+    }
+}
+
+.osp-ui2 .osp-slideout--docked .osp-pick-note {
+    font-size: .87em;
+}
+
+.osp-ui2 .osp-slideout--docked .osp-pick-list {
+    border: 0;
+    border-top: 1px solid var(--osp-border);
+    border-radius: 0;
+}
+
+.osp-ui2 .osp-pick-group {
+    display: flex;
+    align-items: center;
+    gap: .5em;
+    padding: .5em .5em .2em;
+    font-size: .93em;
+    opacity: .7;
+}
+
+.osp-ui2 .osp-pick-group::before {
+    content: "";
+    width: .8em;
+    border-top: 1px solid currentColor;
+}
+
+.osp-ui2 .osp-slideout--docked .osp-pick-item {
+    gap: .5em;
+    min-height: 1.95em;
+    padding: .15em .5em;
+    border-bottom: 0;
+    border-left: 2px solid transparent;
+}
+
+.osp-ui2 .osp-slideout--docked .osp-pick-item.is-selected {
+    border-left-color: var(--osp-accent);
+}
+
+.osp-ui2 .osp-slideout--docked .osp-pick-icon {
+    width: 1.3em;
+    text-align: center;
+}
+
+.osp-ui2 .osp-slideout--docked .osp-pick-main {
+    flex-direction: row;
+    align-items: baseline;
+    gap: .6em;
+}
+
+.osp-ui2 .osp-slideout--docked .osp-pick-label {
+    flex: 0 1 auto;
+    font-weight: 400;
+}
+
+.osp-ui2 .osp-slideout--docked .osp-pick-item.is-selected .osp-pick-label {
+    font-weight: 600;
+}
+
+.osp-ui2 .osp-slideout--docked .osp-pick-desc {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: .87em;
+}
+
+.osp-ui2 .osp-slideout--docked .osp-pick-type {
+    font-size: .73em;
+}
+
+.osp-ui2 .osp-pick-list.is-grouped .osp-pick-type,
+.osp-ui2 .osp-pick-list.is-single-type .osp-pick-type {
+    display: none;
+}
+
+.osp-ui2 .osp-slideout--docked .osp-pick-check {
+    width: 1.2em;
+    text-align: center;
+}
+
+/* nested compact create forms: labels above the controls */
+.osp-ui2 .osp-form--compact .osp-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: .2em;
+    padding: .3em 0;
+}
+
+.osp-ui2 .osp-form--compact .osp-label {
+    min-height: 0;
+    font-weight: 500;
+}
+
+.osp-ui2 .osp-form--compact .osp-control,
+.osp-ui2 .osp-form--compact .osp-row--toggle .osp-control {
+    max-width: none;
+}
+
+/* API preview */
+.osp-ui2 .osp-api-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5em;
+    margin-bottom: .5em;
+    overflow-wrap: anywhere;
+}
+
+.osp-ui2 .osp-api-method {
+    padding: 0 .4em;
+    border-radius: var(--osp-radius);
+    background: var(--osp-accent);
+    color: #fff;
+    font-size: .8em;
+    font-weight: 600;
+}
+
+.osp-ui2 .osp-api-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+    overflow: auto;
+    font-size: .87em;
+    white-space: pre;
+}
+
+/* ---------- special entries ("all") on top of the Addresses list ---------- */
+
+.osp-ui2 .osp-slideout--docked .osp-pick-item--pinned {
+    margin-bottom: .25em;
+}
+
+.osp-ui2 .osp-slideout--docked .osp-pick-item--pinned + .osp-pick-item:not(.osp-pick-item--pinned),
+.osp-ui2 .osp-slideout--docked .osp-pick-item--pinned + .osp-pick-group {
+    border-top: 1px solid var(--osp-border);
+    padding-top: .35em;
+}
+
+/* ---------- Save / Cancel strip: ends the panel above the page footer, never over it ---------- */
+
+.osp-ui2 .osp-footer {
+    bottom: var(--slate-foot-h, 0px);
+}
+
+/* fields focused by keyboard or validation scroll clear of the strip */
+html.osp-ui2 {
+    scroll-padding-bottom: calc(var(--slate-foot-h, 0px) + 4.5em);
+}
+
+/* multitext rows (OSP.widgets.multitext): base rules in ospolicy.css, also used on pages without this file */
+
+
+/* "+ Create" with the object editor embedded in the picker panel (OSPolicy.Picker openCreateEditor()) */
+.osp-pick-editor {
+    display: block;
+    width: 100%;
+    height: calc(100vh - 120px);
+    border: 0;
+}
+
+/* picker option "ordered": numbered list with drag handle and up / down buttons (e.g. interface preference) */
+.osp-chips--ordered {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+}
+.osp-chip--ordered {
+    display: flex;
+    align-items: center;
+    cursor: grab;
+}
+.osp-chip--ordered .osp-chip-label {
+    flex: 1 1 auto;
+}
+.osp-chip-handle {
+    opacity: 0.5;
+    margin-right: 0.3em;
+}
+.osp-chip-order {
+    display: inline-block;
+    min-width: 1.4em;
+    margin-right: 0.4em;
+    padding: 0 0.3em;
+    border-radius: 0.7em;
+    text-align: center;
+    font-size: 0.85em;
+    font-weight: 600;
+    color: #fff;
+    background: var(--osp-accent, #f47c20);
+}
+.osp-chip-move {
+    border: 0;
+    background: transparent;
+    padding: 0 0.25em;
+    opacity: 0.7;
+}
+.osp-chip-move:disabled {
+    opacity: 0.2;
+}

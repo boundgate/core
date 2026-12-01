@@ -1,0 +1,133 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ *
+
+/* apply on save (ospolicy_autoapply.js): toast and failure banner */
+
+.ospaa-toasts {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 2050;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: none;
+}
+
+.ospaa-toast {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 160px;
+    max-width: 420px;
+    padding: 8px 14px;
+    border-left: 4px solid var(--osp-accept, #2E8B57);
+    border-radius: var(--osp-radius, 3px);
+    background: var(--osp-surface, #fff);
+    color: var(--osp-text, #2B3339);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .18);
+    font-size: 13px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity .2s ease, transform .2s ease;
+}
+
+.ospaa-toast.is-in {
+    opacity: 1;
+    transform: none;
+}
+
+.ospaa-toast .fa {
+    color: var(--osp-accept, #2E8B57);
+}
+
+.ospaa-toast--warning {
+    border-left-color: var(--osp-warn, #D39E00);
+}
+
+.ospaa-toast--warning .fa {
+    color: var(--osp-warn, #D39E00);
+}
+
+.ospaa-toast--danger {
+    border-left-color: var(--osp-deny, #C0392B);
+}
+
+.ospaa-toast--danger .fa {
+    color: var(--osp-deny, #C0392B);
+}
+
+.ospaa-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    border: 1px solid rgba(192, 57, 43, .35);
+    border-left: 4px solid var(--osp-deny, #C0392B);
+    border-radius: var(--osp-radius, 3px);
+    background: rgba(192, 57, 43, .08);
+    color: var(--osp-text, #2B3339);
+}
+
+.ospaa-banner-icon {
+    color: var(--osp-deny, #C0392B);
+}
+
+.ospaa-banner[hidden] {
+    display: none;
+}
+
+.ospaa-banner-error {
+    font-family: Menlo, Consolas, monospace;
+    font-size: 12px;
+    word-break: break-word;
+}
+
+.ospaa-banner-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.ospaa-banner-actions .close {
+    float: none;
+    margin-left: 4px;
+    color: inherit;
+}
+
+.ospaa-banner-help {
+    opacity: .8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ospaa-toast {
+        transition: none;
+    }
+}

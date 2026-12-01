@@ -1,0 +1,288 @@
+/*
+ * Hover cards (www/js/ospolicy/ospolicy_hovercard.js): IP and interface information.
+ * Copyright (C) 2026 Boundgate contributors, BSD 2-clause (see ospolicy_hovercard.js)
+ */
+
+/* triggers: a dotted underline (reference firewall style) on hover / focus, always in the details panel */
+[data-ospl-card] {
+    cursor: help;
+    border-radius: 2px;
+    text-decoration: none;
+}
+
+[data-ospl-card]:hover,
+[data-ospl-card]:focus-visible,
+[data-ospl-card][aria-expanded],
+tr:hover [data-ospl-card],
+tr.pl-selected [data-ospl-card],
+.pl-details [data-ospl-card] {
+    text-decoration: underline dotted;
+    text-decoration-color: currentColor;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+}
+
+[data-ospl-card]:focus-visible {
+    outline: 2px solid rgba(192, 62, 20, 0.45);
+    outline-offset: 1px;
+}
+
+.ospl-card {
+    --ospl-accent: #C03E14;
+    --ospl-line: #dde1e4;
+    --ospl-band: #f5f6f7;
+    --ospl-muted: #6b757d;
+    --ospl-ok: #2E8B57;
+    --ospl-bad: #C9302C;
+    position: fixed;
+    z-index: 1060;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    width: max-content;
+    min-width: min(17em, calc(100vw - 16px));
+    max-width: min(27em, calc(100vw - 16px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.55em 0.8em 0.6em;
+    border: 1px solid #c9cfd3;
+    border-radius: 4px;
+    background: #fff;
+    color: #2b3136;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.08);
+    font-size: var(--slate-fs-sm, 13px);
+    line-height: 1.45;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.ospl-card:focus {
+    outline: none;
+}
+
+.ospl-card-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    margin-bottom: 0.35em;
+}
+
+.ospl-card-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: 600;
+    font-size: 1.08em;
+    font-family: SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    word-break: break-all;
+}
+
+.ospl-card-badge {
+    flex: 0 0 auto;
+    padding: 0.05em 0.5em;
+    border-radius: 1em;
+    background: var(--ospl-band);
+    border: 1px solid var(--ospl-line);
+    color: var(--ospl-muted);
+    font-size: 0.85em;
+    white-space: nowrap;
+}
+
+.ospl-card-badge-pub {
+    color: #1f5f8b;
+    border-color: #c4d8e6;
+    background: #eef5fa;
+}
+
+.ospl-card-badge-fw {
+    color: var(--ospl-accent);
+    border-color: rgba(192, 62, 20, 0.35);
+    background: rgba(192, 62, 20, 0.07);
+}
+
+.ospl-card-badge-ok {
+    color: var(--ospl-ok);
+    border-color: rgba(46, 139, 87, 0.35);
+    background: rgba(46, 139, 87, 0.07);
+}
+
+.ospl-card-badge-bad {
+    color: var(--ospl-bad);
+    border-color: rgba(201, 48, 44, 0.35);
+    background: rgba(201, 48, 44, 0.07);
+}
+
+.ospl-card .ospl-card-close {
+    flex: 0 0 auto;
+    padding: 0.1em 0.25em;
+    color: var(--ospl-muted);
+}
+
+.ospl-card-kv {
+    display: grid;
+    grid-template-columns: minmax(6.5em, max-content) minmax(0, 1fr);
+    column-gap: 0.9em;
+    row-gap: 0.15em;
+    margin: 0;
+}
+
+.ospl-card-kv dt {
+    font-weight: normal;
+    color: var(--ospl-muted);
+    white-space: nowrap;
+}
+
+.ospl-card-kv dd {
+    margin: 0;
+    min-width: 0;
+}
+
+.ospl-card-muted {
+    color: var(--ospl-muted);
+}
+
+.ospl-card-mono {
+    font-family: SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 0.95em;
+}
+
+.ospl-card-flag {
+    margin-right: 0.3em;
+    vertical-align: -0.05em;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.ospl-card-section {
+    margin-top: 0.5em;
+    padding-top: 0.45em;
+    border-top: 1px solid var(--ospl-line);
+}
+
+.ospl-card-section-title {
+    margin-bottom: 0.2em;
+    font-size: 0.85em;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--ospl-muted);
+}
+
+.ospl-card-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ospl-card-threat {
+    color: var(--ospl-bad);
+    font-weight: 600;
+}
+
+.ospl-card-ok {
+    color: var(--ospl-ok);
+}
+
+.ospl-card-note {
+    margin: 0.35em 0 0;
+    color: var(--ospl-muted);
+}
+
+.ospl-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3em;
+    margin-top: 0.6em;
+    padding-top: 0.5em;
+    border-top: 1px solid var(--ospl-line);
+}
+
+.ospl-card-actions:empty {
+    display: none;
+}
+
+.ospl-card .ospl-card-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25em;
+    padding: 0.2em 0.55em;
+    border: 1px solid var(--ospl-line);
+    border-radius: 3px;
+    background: #fff;
+    color: #2b3136;
+    font-size: 0.95em;
+    line-height: 1.4;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.ospl-card .ospl-card-btn:hover,
+.ospl-card .ospl-card-btn:focus-visible {
+    border-color: rgba(192, 62, 20, 0.45);
+    background: rgba(192, 62, 20, 0.06);
+    color: #2b3136;
+    text-decoration: none;
+}
+
+.ospl-card .ospl-card-btn:focus-visible {
+    outline: 2px solid rgba(192, 62, 20, 0.45);
+    outline-offset: 1px;
+}
+
+.ospl-card .ospl-card-btn .fa {
+    color: var(--ospl-muted);
+}
+
+.ospl-card .ospl-card-close.ospl-card-btn {
+    border-color: transparent;
+    background: transparent;
+}
+
+.ospl-card .ospl-card-ext {
+    font-size: 0.75em;
+}
+
+.ospl-card-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.2em 1em;
+    margin-top: 0.45em;
+    font-size: 0.85em;
+    color: var(--ospl-muted);
+}
+
+.ospl-card-foot a {
+    color: var(--ospl-muted);
+}
+
+.ospl-card-foot a:hover {
+    color: var(--ospl-accent);
+}
+
+.ospl-card-foot .ospl-card-attr {
+    margin-left: auto;
+}
+
+.ospl-card .ospl-card-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ospl-accent);
+    font-size: 0.95em;
+    cursor: pointer;
+}
+
+.ospl-card .ospl-card-link:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+    .ospl-card-kv {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ospl-card-kv dd {
+        margin-bottom: 0.2em;
+    }
+}

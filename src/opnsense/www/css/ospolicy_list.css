@@ -1,0 +1,1637 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/*
+ * Firewall policy list (track policy-list), loaded after ospolicy.css on /ui/policy/policy.
+ * Readable, fluid sizing: ~14-15px text, ~36px rows, 34px group bands, ~30px toolbar controls,
+ * all relative to the list's own font size, so a different base size scales everything.
+ * Layout adapts to the width of the list itself (container queries), not to fixed breakpoints.
+ * Colours stay the theme's (slate, accent --osp-accent); green / red only mean accept / deny.
+ */
+
+.ospl-page {
+    --ospl-fs: clamp(14px, 13px + .1vw, 15px);
+    --ospl-row: 2.4em;
+    --ospl-pad-x: .6em;
+    --ospl-ctl: 2.1em;
+    --ospl-band: #3B4852;
+    --ospl-band-text: #FFFFFF;
+    --ospl-tint: rgba(192, 62, 20, .08);
+    --ospl-tint: color-mix(in srgb, var(--osp-accent) 8%, transparent);
+}
+
+.ospl-page .ospl-root {
+    container-type: inline-size;
+    container-name: ospl;
+    font-size: var(--ospl-fs);
+    line-height: 1.5;
+}
+
+/* ---------- toolbar: left actions | search | right menus, wraps as whole groups ---------- */
+
+.ospl-page .ospl-toolbar {
+    display: grid;
+    grid-template-columns: auto minmax(14em, 1fr) auto;
+    grid-template-areas: "left search right";
+    align-items: center;
+    gap: .55em .55em;
+    padding: .7em .9em;
+    border-bottom: 0;
+    overflow: visible;
+}
+
+.ospl-page .ospl-toolbar-left {
+    grid-area: left;
+    flex-wrap: wrap;
+    gap: .45em;
+}
+
+.ospl-page .ospl-toolbar-right {
+    grid-area: right;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .45em;
+    margin-left: 0;
+}
+
+.ospl-page .ospl-toolbar .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .4em;
+    min-height: var(--ospl-ctl);
+    padding: 0 .8em;
+    font-size: inherit;
+    line-height: 1.2;
+}
+
+.ospl-page .ospl-toolbar .btn-group > .btn {
+    padding: 0 .7em;
+}
+
+.ospl-page .ospl-toolbar .btn .fa + span {
+    margin-left: 0;
+}
+
+.ospl-page .ospl-toolbar .btn .caret {
+    margin-left: .1em;
+}
+
+.ospl-page .ospl-search {
+    grid-area: search;
+    max-width: none;
+    min-width: 0;
+}
+
+/* search box with "+" (filter builder), column filter tokens and the text input */
+.ospl-page .ospl-search--builder {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .3em;
+    min-height: var(--ospl-ctl);
+    padding: .1em .45em;
+    border: 1px solid var(--osp-border-strong);
+    border-radius: var(--osp-radius);
+    background: var(--osp-surface);
+    color: var(--osp-text);
+}
+
+.ospl-page .ospl-search--builder:focus-within {
+    border-color: var(--osp-accent);
+    box-shadow: 0 0 0 2px var(--ospl-tint);
+}
+
+.ospl-page .ospl-search--builder > .ospl-search-icon {
+    position: static;
+    transform: none;
+    opacity: .5;
+}
+
+.ospl-page .ospl-search--builder .ospl-search-input.form-control {
+    flex: 1 1 8em;
+    width: auto;
+    min-width: 6em;
+    height: calc(var(--ospl-ctl) - .3em);
+    padding: 0 .2em;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: inherit;
+}
+
+.ospl-search-add {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 .1em;
+    border: 0;
+    background: none;
+    color: var(--osp-accent);
+    font-size: 1.15em;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.ospl-search-add:focus-visible,
+.ospl-col-filter:focus-visible,
+.ospl-filter-token button:focus-visible {
+    outline: 2px solid var(--osp-accent);
+    outline-offset: 1px;
+}
+
+.ospl-filter-tokens {
+    display: contents;
+}
+
+.ospl-filter-token {
+    display: inline-flex;
+    align-items: stretch;
+    max-width: 100%;
+    border: 1px solid rgba(192, 62, 20, .45);
+    border: 1px solid color-mix(in srgb, var(--osp-accent) 45%, transparent);
+    border-radius: var(--osp-radius);
+    background: var(--ospl-tint);
+    font-size: .9em;
+    line-height: 1.6;
+}
+
+.ospl-filter-token.is-not {
+    border-color: var(--osp-deny);
+}
+
+.ospl-filter-token button {
+    min-width: 0;
+    padding: 0 .4em;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+}
+
+.ospl-filter-token-edit {
+    display: inline-flex;
+    gap: .3em;
+    overflow: hidden;
+}
+
+.ospl-filter-token-col {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ospl-filter-token-val {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ospl-filter-token-remove {
+    border-left: 1px solid var(--osp-border) !important;
+    opacity: .7;
+}
+
+.ospl-filter-token-remove:hover {
+    opacity: 1;
+}
+
+/* medium width: buttons left and menus right on one row, the search on its own full row */
+@container ospl (max-width: 900px) {
+    .ospl-page .ospl-toolbar {
+        grid-template-columns: auto 1fr;
+        grid-template-areas: "left right" "search search";
+    }
+}
+
+/* narrow: every group on its own row */
+@container ospl (max-width: 520px) {
+    .ospl-page .ospl-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "left" "right" "search";
+    }
+
+    .ospl-page .ospl-toolbar-right {
+        justify-content: flex-start;
+    }
+}
+
+/* ---------- table ---------- */
+
+.ospl-page .ospl-table {
+    border-top: 1px solid var(--osp-border);
+}
+
+.ospl-page .ospl-root .tabulator {
+    font-size: inherit;
+}
+
+.ospl-page .ospl-root .tabulator .tabulator-header {
+    border-bottom: 1px solid var(--osp-border-strong);
+    background: transparent;
+    font-weight: 400;
+}
+
+.ospl-page .ospl-root .tabulator .tabulator-header .tabulator-col {
+    border-right: 0;
+}
+
+.ospl-page .ospl-root .tabulator .tabulator-header .tabulator-col .tabulator-col-content {
+    min-height: var(--ospl-row);
+    padding: .5em var(--ospl-pad-x);
+}
+
+/*
+ * Column resize: the edge between two header cells is a drag handle (List._bindResize). The separators show
+ * while the pointer is over the header, the hovered one is drawn in the accent colour.
+ */
+.ospl-root .tabulator .tabulator-header .tabulator-col-resize-handle {
+    position: relative;
+    width: 10px;
+    margin-left: -5px;
+    margin-right: -5px;
+    z-index: 12;
+    cursor: col-resize;
+    touch-action: none;
+}
+
+.ospl-root .tabulator .tabulator-header .tabulator-col-resize-handle:last-of-type {
+    width: 5px;
+    margin-right: 0;
+}
+
+.ospl-root .tabulator .tabulator-header .tabulator-col-resize-handle::after {
+    content: '';
+    position: absolute;
+    top: 25%;
+    bottom: 25%;
+    left: 50%;
+    width: 1px;
+    background: var(--osp-border-strong);
+    opacity: 0;
+    transition: opacity .1s;
+}
+
+.ospl-root .tabulator .tabulator-header .tabulator-col-resize-handle:last-of-type::after {
+    left: auto;
+    right: 0;
+}
+
+.ospl-root .tabulator .tabulator-header:hover .tabulator-col-resize-handle::after {
+    opacity: 1;
+}
+
+.ospl-root .tabulator .tabulator-header .tabulator-col-resize-handle:hover::after,
+.ospl-root .tabulator.tabulator-block-select .tabulator-header .tabulator-col-resize-handle:active::after {
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    margin-left: -1px;
+    background: var(--osp-accent);
+    opacity: 1;
+}
+
+.ospl-page .ospl-root .tabulator-row {
+    min-height: var(--ospl-row);
+}
+
+.ospl-page .ospl-root .tabulator-row .tabulator-cell {
+    padding: .45em var(--ospl-pad-x);
+    line-height: 1.5em;
+    vertical-align: top;
+}
+
+/*
+ * Rows size to their content: Tabulator measures row heights once, so a later width change (responsive
+ * columns, scrollbar, web fonts) would leave wrapped cells cut off. The list renders without virtual DOM.
+ */
+.ospl-page .ospl-root .tabulator-row:not(.tabulator-group) {
+    height: auto !important;
+}
+
+.ospl-page .ospl-root .tabulator-row:not(.tabulator-group) > .tabulator-cell,
+.ospl-page .ospl-root .tabulator-row:not(.tabulator-group) > .tabulator-col-resize-handle {
+    height: auto !important;
+}
+
+/* cells end with their content, the row draws the separator */
+.ospl-page .ospl-root .tabulator-row:not(.tabulator-group) > .tabulator-cell {
+    border-bottom: 0;
+}
+
+/*
+ * Object names are never broken: columns are sized from their content (see List._contentWidths), and a
+ * name longer than its column ends in an ellipsis (full name in the tooltip). Free text still wraps.
+ */
+.ospl-page .ospl-cell {
+    min-width: 0;
+    overflow-wrap: break-word;
+    word-break: normal;
+}
+
+.ospl-page .ospl-chips {
+    max-width: 100%;
+}
+
+.ospl-page .ospl-chip {
+    max-width: 100%;
+    min-width: 0;
+}
+
+.ospl-page .ospl-chip-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
+/* column header: title + filter funnel (shown on hover / when the column is filtered) */
+.ospl-col-title {
+    display: inline-flex;
+    align-items: center;
+    gap: .3em;
+    max-width: 100%;
+}
+
+.ospl-col-title-text {
+    min-width: 0;
+    /* a narrow column wraps its title between words (the column floor fits the longest word); dragged narrower
+       than that word, the filter funnel gives up its room and the title is clipped */
+    flex: 0 1 auto;
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
+.ospl-col-filter {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0 .2em;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: .85em;
+    line-height: 1;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.ospl-page .tabulator-col:hover .ospl-col-filter,
+.ospl-col-filter:focus-visible {
+    opacity: .6;
+}
+
+.ospl-col-filter.is-active,
+.ospl-page .tabulator-col:hover .ospl-col-filter.is-active {
+    color: var(--osp-accent);
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .ospl-col-filter {
+        opacity: .45;
+    }
+}
+
+/* ---------- group bands (interface pair, Implicit) ---------- */
+
+.ospl-page .ospl-root .tabulator-row.tabulator-group {
+    display: flex;
+    align-items: center;
+    min-height: 2.3em;
+    padding: .3em .6em;
+    border-top: 1px solid rgba(0, 0, 0, .25);
+    border-bottom: 1px solid rgba(0, 0, 0, .25);
+    background: var(--ospl-band);
+    color: var(--ospl-band-text);
+    font-weight: 600;
+    /* opnsense-bootgrid.css makes group rows click-through (pointer-events: none): the band toggles its group */
+    pointer-events: auto;
+    cursor: pointer;
+    user-select: none;
+}
+
+.ospl-page .ospl-root .tabulator-row.tabulator-group:hover {
+    background: #46545F;
+}
+
+/* +/- box instead of the triangle */
+.ospl-page .ospl-root .tabulator-row.tabulator-group .tabulator-arrow,
+.ospl-page .ospl-root .tabulator-row.tabulator-group.tabulator-group-visible .tabulator-arrow {
+    position: relative;
+    display: inline-block;
+    flex: 0 0 auto;
+    width: .95em;
+    height: .95em;
+    margin: 0 .55em 0 0;
+    border: 1px solid currentColor;
+    border-radius: 2px;
+    opacity: .9;
+}
+
+.ospl-page .ospl-root .tabulator-row.tabulator-group .tabulator-arrow::before,
+.ospl-page .ospl-root .tabulator-row.tabulator-group .tabulator-arrow::after {
+    content: "";
+    position: absolute;
+    background: currentColor;
+}
+
+.ospl-page .ospl-root .tabulator-row.tabulator-group .tabulator-arrow::before {
+    top: 50%;
+    right: 20%;
+    left: 20%;
+    height: 1px;
+    transform: translateY(-50%);
+}
+
+.ospl-page .ospl-root .tabulator-row.tabulator-group .tabulator-arrow::after {
+    top: 20%;
+    bottom: 20%;
+    left: 50%;
+    width: 1px;
+    transform: translateX(-50%);
+}
+
+.ospl-page .ospl-root .tabulator-row.tabulator-group.tabulator-group-visible .tabulator-arrow::after {
+    display: none;
+}
+
+.ospl-page .ospl-root .tabulator-row.tabulator-group span.ospl-group-head {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .2em .5em;
+    margin-left: 0;
+}
+
+.ospl-page .ospl-group-label {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .2em .4em;
+}
+
+.ospl-page .ospl-root .tabulator-row.tabulator-group span.ospl-group-label .fa {
+    opacity: .75;
+    font-size: .9em;
+}
+
+.ospl-page .ospl-root .tabulator-row.tabulator-group span.ospl-group-arrow {
+    margin: 0 .15em;
+    opacity: .9;
+}
+
+.ospl-page .ospl-root .tabulator-row.tabulator-group span.ospl-group-count--badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.35em;
+    height: 1.35em;
+    margin-left: .2em;
+    padding: 0 .35em;
+    border-radius: .7em;
+    background: var(--ospl-band-text);
+    color: var(--ospl-band);
+    font-size: .8em;
+    font-weight: 700;
+    opacity: 1;
+}
+
+/* ---------- rows ---------- */
+
+/* the implicit deny is a normal, muted row */
+.ospl-page .ospl-root .tabulator-row.ospl-row--pinned,
+.ospl-page .ospl-root .tabulator-row.ospl-row--pinned:hover {
+    border-top: 0;
+    background: rgba(127, 127, 127, .09);
+    font-style: normal;
+}
+
+.ospl-page .ospl-root .tabulator-row.ospl-row--pinned .tabulator-cell {
+    opacity: 1;
+}
+
+/* pinned groups (several read-only rows): plain rows, every second one shaded */
+.ospl-page .ospl-root .tabulator-row.ospl-row--pinned.ospl-row--pingroup,
+.ospl-page .ospl-root .tabulator-row.ospl-row--pinned.ospl-row--pingroup:hover {
+    background: transparent;
+}
+
+.ospl-page .ospl-root .tabulator-row.ospl-row--pinned.ospl-row--stripe,
+.ospl-page .ospl-root .tabulator-row.ospl-row--pinned.ospl-row--stripe:hover {
+    background: rgba(127, 127, 127, .1);
+}
+
+/* drag and drop reordering: grip on hover, drop indicator line, refused drops */
+.ospl-page .ospl-root .tabulator-row .tabulator-cell.ospl-handle-cell {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.ospl-page .ospl-root .ospl-handle {
+    display: inline-block;
+    padding: 0 .3em;
+    border-radius: 3px;
+    opacity: .3;
+    transition: opacity .1s, background-color .1s;
+}
+
+.ospl-page .ospl-root .ospl-handle .fa {
+    /* a double dotted grip */
+    letter-spacing: 0;
+    text-shadow: .3em 0 0 currentColor;
+    margin-right: .3em;
+}
+
+.ospl-page .ospl-root .tabulator-row:hover .ospl-handle {
+    opacity: 1;
+    color: var(--osp-accent);
+}
+
+.ospl-page .ospl-root .tabulator-row .ospl-handle-cell:hover .ospl-handle {
+    background: rgba(127, 127, 127, .18);
+}
+
+.ospl-page .ospl-root.ospl-dragging,
+.ospl-page .ospl-root.ospl-dragging * {
+    cursor: grabbing !important;
+    user-select: none;
+}
+
+.ospl-page .ospl-root.ospl-dragging.ospl-dragging--refused,
+.ospl-page .ospl-root.ospl-dragging.ospl-dragging--refused * {
+    cursor: not-allowed !important;
+}
+
+.ospl-page .ospl-root .tabulator-row.ospl-row--dragged {
+    opacity: .45;
+}
+
+.ospl-page .ospl-root .ospl-drop-line {
+    position: absolute;
+    left: 0;
+    z-index: 5;
+    height: 3px;
+    background: var(--osp-accent);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .7);
+    pointer-events: none;
+}
+
+.ospl-page .ospl-root .ospl-drop-line::before {
+    content: "";
+    position: absolute;
+    top: -4px;
+    left: 0;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--osp-accent);
+}
+
+.ospl-drag-ghost {
+    position: fixed;
+    z-index: 3000;
+    display: inline-flex;
+    align-items: center;
+    gap: .4em;
+    max-width: 320px;
+    padding: .3em .65em;
+    border: 1px solid var(--osp-accent, #C03E14);
+    border-radius: 4px;
+    background: var(--osp-surface, #FFFFFF);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .2);
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+}
+
+.ospl-drag-ghost.is-refused {
+    border-color: var(--osp-deny, #C0392B);
+}
+
+/* selection checkboxes (option checkboxes) */
+.ospl-page .ospl-root .tabulator .ospl-check-cell,
+.ospl-page .ospl-root .tabulator .tabulator-col.ospl-check-cell .tabulator-col-content {
+    padding-right: 0;
+    padding-left: 0;
+}
+
+.ospl-page .ospl-root input.ospl-check,
+.ospl-page .ospl-root input.ospl-check-all {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    accent-color: var(--osp-accent);
+    cursor: pointer;
+    vertical-align: middle;
+}
+
+.ospl-page .ospl-root .tabulator-row.ospl-row--matched {
+    box-shadow: inset 4px 0 0 var(--osp-accent), inset 0 0 0 1px var(--osp-accent);
+}
+
+.ospl-page .ospl-root .tabulator-row.ospl-row--flash {
+    animation: ospl-flash 1.6s ease-out 1;
+}
+
+@keyframes ospl-flash {
+    0%, 30% {
+        background-color: rgba(192, 62, 20, .28);
+    }
+    100% {
+        background-color: transparent;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ospl-page .ospl-root .tabulator-row.ospl-row--flash {
+        animation: none;
+    }
+}
+
+/* "name (sequence)" in a light box, like a policy reference */
+.ospl-policy-name {
+    display: inline-flex;
+    max-width: 100%;
+    min-width: 0;
+    vertical-align: top;
+    white-space: nowrap;
+    padding: .05em .35em;
+    border: 1px solid rgba(192, 62, 20, .35);
+    border: 1px solid color-mix(in srgb, var(--osp-accent) 35%, transparent);
+    border-radius: 2px;
+    background: var(--ospl-tint);
+    line-height: 1.5;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+
+.ospl-policy-name--implicit {
+    padding: 0;
+    border-color: transparent;
+    background: none;
+}
+
+.ospl-policy-name-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* the sequence number stays visible, the name gives up space */
+.ospl-policy-id {
+    flex: 0 0 auto;
+    white-space: pre;
+    opacity: .75;
+}
+
+/* objects: icon + text, one per line, no pills */
+.ospl-page .ospl-chips {
+    gap: 0;
+}
+
+.ospl-page .ospl-chip,
+.ospl-page .ospl-chip--any {
+    align-items: baseline;
+    gap: .4em;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font-size: inherit;
+    line-height: 1.5em;
+}
+
+.ospl-page .ospl-chip-icon {
+    margin-top: 0;
+    font-size: .85em;
+    opacity: .6;
+}
+
+.ospl-page .ospl-chip--partial {
+    border-bottom: 1px dashed var(--osp-warn);
+}
+
+/* action and log: icon + plain text, the icon carries the colour */
+.ospl-page .ospl-badge {
+    gap: .4em;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font-size: inherit;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.5em;
+}
+
+.ospl-page .ospl-badge > .fa {
+    font-size: 1em;
+}
+
+.ospl-page .ospl-badge--accept > .fa {
+    color: var(--osp-accept);
+}
+
+.ospl-page .ospl-badge--deny > .fa {
+    color: var(--osp-deny);
+}
+
+.ospl-log {
+    display: inline-flex;
+    align-items: baseline;
+    gap: .4em;
+    white-space: nowrap;
+}
+
+.ospl-log.is-on > .fa {
+    color: var(--osp-accept);
+}
+
+.ospl-log.is-off > .fa {
+    color: var(--osp-deny);
+    opacity: .8;
+}
+
+/* ---------- inline action bar below the selected row ---------- */
+
+.ospl-rowbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4em;
+    box-sizing: border-box;
+    width: 100%;
+    padding: .45em .9em .55em 2.4em;
+    border-top: 1px dashed var(--osp-border-strong);
+    background: var(--ospl-tint);
+    white-space: normal;
+    cursor: default;
+}
+
+.ospl-rowbar .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .4em;
+    min-height: var(--ospl-ctl);
+    padding: 0 .8em;
+    font-size: .95em;
+}
+
+.ospl-rowbar-count {
+    margin-left: .4em;
+    opacity: .7;
+}
+
+/* ---------- columns collapsed at narrow widths ---------- */
+
+.ospl-page .tabulator-row .tabulator-responsive-collapse {
+    padding: .3em var(--ospl-pad-x) .6em 2.4em;
+    border-top: 1px dashed var(--osp-border);
+    border-bottom: 0;
+}
+
+.ospl-page .tabulator-row .tabulator-responsive-collapse table {
+    display: none;
+}
+
+.ospl-collapsed {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: .2em 1em;
+    margin: 0;
+}
+
+.ospl-collapsed dt {
+    font-weight: 400;
+    opacity: .65;
+}
+
+.ospl-collapsed dd {
+    min-width: 0;
+    margin: 0;
+}
+
+.ospl-collapsed dd .ospl-cell {
+    display: block;
+}
+
+.ospl-page .tabulator-row .tabulator-cell .tabulator-responsive-collapse-toggle {
+    width: 1.15em;
+    height: 1.15em;
+    margin-top: .2em;
+    border-radius: 50%;
+    background: var(--osp-border-strong);
+    font-size: inherit;
+}
+
+.ospl-page .tabulator-row .tabulator-cell .tabulator-responsive-collapse-toggle.open {
+    background: var(--osp-accent);
+}
+
+/* ---------- status bar ---------- */
+
+.ospl-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .3em 1em;
+    padding: .5em .9em;
+    border-top: 1px solid var(--osp-border);
+    font-size: .93em;
+}
+
+.ospl-status-selection {
+    opacity: .75;
+}
+
+.ospl-status-count {
+    margin-left: auto;
+    color: var(--osp-accent);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- menus and popups (appended to body, only on this page) ---------- */
+
+.ospl-popup {
+    min-width: 12em;
+    max-width: min(26em, calc(100vw - 16px));
+    font-size: clamp(14px, 13px + .1vw, 15px);
+}
+
+.ospl-popup-item {
+    padding: .4em .9em;
+    line-height: 1.4;
+}
+
+.ospl-popup-item.is-checked {
+    font-weight: 600;
+}
+
+.ospl-popup-item--indent {
+    padding-left: 1.8em;
+}
+
+.ospl-popup-item[disabled] {
+    opacity: .45;
+    cursor: default;
+}
+
+.ospl-popup-icon {
+    width: 1.1em;
+    opacity: .65;
+}
+
+.ospl-popup-title {
+    margin: -4px 0 4px;
+    padding: .45em .9em;
+    border-radius: var(--osp-radius) var(--osp-radius) 0 0;
+    background: var(--ospl-band);
+    color: var(--ospl-band-text);
+    font-weight: 600;
+    text-align: center;
+}
+
+.ospl-popup-header {
+    padding: .35em .9em .2em;
+    font-size: .85em;
+    font-weight: 600;
+    opacity: .65;
+}
+
+.ospl-popup--columns {
+    max-height: min(70vh, 34em);
+}
+
+/* column chooser: fixed columns, shown columns in order (drag / arrows), hidden columns */
+.ospl-popup--chooser {
+    min-width: 17em;
+}
+
+.ospl-colfixed {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35em;
+    padding: .35em .9em .25em;
+}
+
+.ospl-colfixed-label {
+    font-size: .85em;
+    font-weight: 600;
+    opacity: .65;
+}
+
+.ospl-colfixed-chip {
+    padding: 0 .5em;
+    border-radius: 1em;
+    background: var(--osp-accent);
+    color: #FFFFFF;
+    font-size: .85em;
+    line-height: 1.6;
+}
+
+.ospl-collist {
+    padding: 0 0 .2em;
+}
+
+.ospl-colrow {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .35em;
+    padding: 0 .4em 0 .5em;
+    line-height: 1.4;
+}
+
+.ospl-colrow:hover {
+    background: var(--osp-soft);
+}
+
+.ospl-colrow--off {
+    padding-left: 1.75em;
+}
+
+.ospl-colrow-grip {
+    flex: none;
+    width: 1em;
+    color: inherit;
+    opacity: .4;
+    text-align: center;
+    cursor: grab;
+}
+
+.ospl-collist--active .ospl-colrow {
+    cursor: grab;
+}
+
+.ospl-colrow:hover .ospl-colrow-grip {
+    opacity: .8;
+}
+
+.ospl-colrow-label {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: .5em;
+    min-width: 0;
+    margin: 0;
+    padding: .3em 0;
+    font-weight: 400;
+    cursor: pointer;
+}
+
+.ospl-colrow-label input {
+    margin: 0;
+}
+
+.ospl-colrow-arrows {
+    display: flex;
+    flex: none;
+    gap: 1px;
+    opacity: 0;
+}
+
+.ospl-colrow:hover .ospl-colrow-arrows,
+.ospl-colrow:focus-within .ospl-colrow-arrows {
+    opacity: 1;
+}
+
+.ospl-colrow-arrow {
+    width: 1.7em;
+    padding: .15em 0;
+    border: 0;
+    border-radius: var(--osp-radius);
+    background: transparent;
+    color: inherit;
+    font-size: .8em;
+    line-height: 1.2;
+}
+
+.ospl-colrow-arrow:hover:not([disabled]) {
+    background: var(--osp-border);
+}
+
+.ospl-colrow-arrow[disabled] {
+    opacity: .3;
+}
+
+.ospl-collist.is-sorting,
+.ospl-collist.is-sorting .ospl-colrow,
+.ospl-collist.is-sorting .ospl-colrow-label {
+    cursor: grabbing;
+}
+
+.ospl-colrow.is-dragging {
+    background: var(--osp-soft);
+    opacity: .55;
+}
+
+.ospl-colrow.is-drop-before::before,
+.ospl-colrow.is-drop-after::after {
+    position: absolute;
+    right: .4em;
+    left: .4em;
+    height: 2px;
+    background: var(--osp-accent);
+    content: "";
+}
+
+.ospl-colrow.is-drop-before::before {
+    top: -1px;
+}
+
+.ospl-colrow.is-drop-after::after {
+    bottom: -1px;
+}
+
+/* header drag (column order): the header being dragged and the gap it leaves */
+.ospl-page .tabulator .tabulator-header .tabulator-col.tabulator-moving {
+    border: 1px solid var(--osp-accent);
+    background: var(--osp-surface);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .18);
+    opacity: .92;
+    cursor: grabbing;
+}
+
+.ospl-page .tabulator .tabulator-header .tabulator-col.tabulator-col-placeholder {
+    background: var(--osp-soft);
+}
+
+.ospl-popup--filter {
+    width: min(24em, calc(100vw - 16px));
+    overflow: visible;
+}
+
+.ospl-filter-body {
+    display: grid;
+    gap: .5em;
+    padding: .4em .8em .6em;
+}
+
+.ospl-filter-mode {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5em;
+}
+
+.ospl-segmented .btn.active {
+    border-color: var(--osp-accent);
+    background: var(--osp-accent);
+    color: #FFFFFF;
+    box-shadow: none;
+}
+
+.ospl-filter-not {
+    display: inline-flex;
+    align-items: center;
+    gap: .35em;
+    margin: 0;
+    font-weight: 400;
+}
+
+.ospl-filter-not input {
+    margin: 0;
+}
+
+.ospl-filter-input.form-control {
+    height: auto;
+    min-height: var(--ospl-ctl, 2.1em);
+    font-size: inherit;
+}
+
+.ospl-suggestions {
+    max-height: min(40vh, 16em);
+    padding: 0 .4em;
+    overflow-y: auto;
+}
+
+.ospl-suggestion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .8em;
+    width: 100%;
+    padding: .3em .5em;
+    border: 0;
+    border-radius: var(--osp-radius);
+    background: none;
+    color: inherit;
+    text-align: left;
+}
+
+.ospl-suggestion:hover {
+    background: var(--osp-soft);
+}
+
+.ospl-suggestion.is-selected {
+    background: rgba(192, 62, 20, .12);
+    background: color-mix(in srgb, var(--osp-accent) 12%, transparent);
+}
+
+.ospl-suggestion-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ospl-suggestion-count {
+    flex: 0 0 auto;
+    min-width: 1.6em;
+    padding: 0 .4em;
+    border-radius: .8em;
+    background: var(--osp-border-strong);
+    font-size: .8em;
+    font-weight: 600;
+    text-align: center;
+}
+
+.ospl-suggestion-empty {
+    padding: .3em .5em;
+}
+
+.ospl-filter-foot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .6em;
+    padding: .55em .8em .4em;
+    border-top: 1px solid var(--osp-border);
+}
+
+.tabulator-menu {
+    font-size: clamp(14px, 13px + .1vw, 15px);
+}
+
+.tabulator-menu .tabulator-menu-item {
+    padding: .4em 1.4em .4em .8em;
+}
+
+.tabulator-menu .tabulator-menu-item.tabulator-menu-item-disabled {
+    opacity: .45;
+}
+
+.tabulator-menu .tabulator-menu-separator {
+    margin: .25em 0;
+}
+
+/* ---------- policy match slide-out ---------- */
+
+.ospm-result {
+    display: grid;
+    gap: .8em;
+    margin-top: 1em;
+    padding-top: 1em;
+    border-top: 1px solid var(--osp-border);
+    font-size: clamp(14px, 13px + .1vw, 15px);
+}
+
+.ospm-result-head {
+    display: grid;
+    gap: .35em;
+    padding: .8em 1em;
+    border: 1px solid var(--osp-border-strong);
+    border-left: 4px solid var(--osp-accent);
+    border-radius: var(--osp-radius);
+    background: var(--ospl-tint, rgba(192, 62, 20, .08));
+}
+
+.ospm-result-label {
+    font-size: .85em;
+    opacity: .7;
+}
+
+.ospm-result-policy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .3em .8em;
+    font-size: 1.1em;
+}
+
+.ospm-action {
+    display: inline-flex;
+    align-items: baseline;
+    gap: .35em;
+}
+
+.ospm-action.is-accept > .fa {
+    color: var(--osp-accept);
+}
+
+.ospm-action.is-deny > .fa {
+    color: var(--osp-deny);
+}
+
+.ospm-show {
+    justify-self: start;
+    margin-top: .2em;
+}
+
+.ospm-icon-info {
+    color: var(--osp-accent);
+    margin-right: .4em;
+}
+
+.ospm-muted,
+.ospm-packet {
+    opacity: .75;
+    overflow-wrap: anywhere;
+}
+
+.ospm-warning {
+    margin: 0;
+}
+
+.ospm-trace-title {
+    margin-bottom: .3em;
+    font-weight: 600;
+}
+
+.ospm-trace-list {
+    display: grid;
+    gap: .25em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ospm-trace-item {
+    display: grid;
+    grid-template-columns: 1.3em minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: .1em .5em;
+}
+
+.ospm-trace-item > .fa {
+    opacity: .5;
+}
+
+.ospm-trace-item.is-match > .fa {
+    color: var(--osp-accent);
+    opacity: 1;
+}
+
+.ospm-trace-item.is-match .ospm-trace-name {
+    font-weight: 600;
+}
+
+.ospm-trace-name {
+    overflow-wrap: anywhere;
+}
+
+.ospm-trace-reason {
+    font-size: .9em;
+    opacity: .7;
+    text-align: right;
+}
+
+.ospm-trace-note {
+    grid-column: 2 / -1;
+    color: var(--osp-warn);
+    font-size: .85em;
+}
+
+@media (max-width: 480px) {
+    .ospm-trace-item {
+        grid-template-columns: 1.3em minmax(0, 1fr);
+    }
+
+    .ospm-trace-reason {
+        grid-column: 2;
+        text-align: left;
+    }
+}
+
+/* short single values stay on one line */
+.ospl-page .ospl-cell-schedule .ospl-chip-label,
+.ospl-page .ospl-cell-action .ospl-badge {
+    white-space: nowrap;
+}
+
+.ospm-show.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .4em;
+    font-size: .95em;
+}
+
+/*
+ * Policy match: the protocol choice is one row of equal segments that share the panel width
+ * (no lonely "Other" on a second line), at any panel width.
+ */
+.ospm-form .osp-toggle {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 32em;
+}
+
+.ospm-form .osp-toggle-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-right: .35em;
+    padding-left: .35em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* off-screen copy of the cells, measured to size the columns from their content */
+.ospl-measure {
+    position: absolute;
+    top: 0;
+    left: -10000px;
+    visibility: hidden;
+    pointer-events: none;
+    line-height: 1.5em;
+}
+
+.ospl-measure .ospl-cell {
+    width: max-content;
+}
+
+.ospl-measure .ospl-chip-label,
+.ospl-measure .ospl-policy-name-text {
+    overflow: visible;
+}
+
+.ospl-measure .ospl-chips,
+.ospl-measure .ospl-chip,
+.ospl-measure .ospl-policy-name {
+    max-width: none;
+}
+
+.ospl-measure-col {
+    width: max-content;
+}
+
+/* security profiles column: type tag + profile name per profile */
+.ospl-page .ospl-profile {
+    align-items: center;
+    color: inherit;
+    text-decoration: none;
+}
+
+.ospl-page a.ospl-profile:hover .ospl-chip-label,
+.ospl-page a.ospl-profile:focus-visible .ospl-chip-label {
+    text-decoration: underline dashed;
+    text-underline-offset: .2em;
+}
+
+.ospl-page a.ospl-profile:focus-visible {
+    outline: 2px solid var(--osp-accent);
+    outline-offset: 1px;
+}
+
+.ospl-ptag {
+    flex: none;
+    display: inline-block;
+    min-width: 2.9em;
+    padding: 0 .35em;
+    border-radius: 2px;
+    background: #B59A6A;
+    color: #FFFFFF;
+    font-size: .68em;
+    font-weight: 700;
+    letter-spacing: .03em;
+    line-height: 1.7em;
+    text-align: center;
+}
+
+.ospl-ptag--antivirus { background: #C0504D; }
+.ospl-ptag--webfilter { background: #4F81BD; }
+.ospl-ptag--dnsfilter { background: #4B9C8C; }
+.ospl-ptag--appcontrol { background: #8064A2; }
+.ospl-ptag--ips { background: #D9822B; }
+.ospl-ptag--ssl { background: #B59A6A; }
+.ospl-ptag--filefilter { background: #5E7D3A; }
+.ospl-ptag--geoip { background: #3F7FA6; }
+
+/* a profile that is set but not in effect for the policy (other inspection mode, engine off, profile disabled) */
+.ospl-page .ospl-profile--inactive .ospl-ptag {
+    background: var(--osp-border-strong);
+    color: var(--osp-text);
+    opacity: .75;
+}
+
+.ospl-page .ospl-profile--inactive .ospl-chip-label {
+    opacity: .6;
+    text-decoration: line-through;
+    text-decoration-color: currentColor;
+    text-decoration-thickness: 1px;
+}
+
+.ospl-page .ospl-profile-off {
+    flex: none;
+    margin-left: .15em;
+    font-size: .9em;
+    opacity: .6;
+}
+
+.ospl-page .ospl-profile--unknown .ospl-chip-label {
+    font-style: italic;
+    opacity: .7;
+}
+
+.ospl-page .ospl-proxy-chip .ospl-chip-label {
+    font-size: .85em;
+    opacity: .8;
+}
+
+.ospl-profile-note {
+    padding: 0 .15em;
+    border: 0;
+    background: transparent;
+    color: var(--osp-warn, #D39E00);
+    line-height: 1.5em;
+    cursor: help;
+}
+
+button.ospl-profile-note {
+    cursor: pointer;
+}
+
+/* object references: dashed underline, a click opens the reference card */
+.ospl-root a.ospl-ref,
+.ospl-root a.ospl-ref:hover,
+.ospl-root a.ospl-ref:focus {
+    color: inherit;
+    text-decoration: none;
+}
+
+.ospl-root a.ospl-ref .ospl-chip-label {
+    border-bottom: 1px dashed rgba(127, 127, 127, .55);
+}
+
+.ospl-root a.ospl-ref:hover .ospl-chip-label {
+    border-bottom-color: currentColor;
+}
+
+.ospl-root a.ospl-ref:focus-visible {
+    outline: 2px solid var(--osp-accent);
+    outline-offset: 1px;
+}
+
+.ospl-popup--ref {
+    min-width: 12em;
+    max-width: min(26em, calc(100vw - 16px));
+}
+
+.ospl-ref-head {
+    display: flex;
+    flex-direction: column;
+    padding: .45em .8em .2em;
+}
+
+.ospl-ref-kind {
+    font-size: .8em;
+    opacity: .65;
+}
+
+.ospl-ref-name {
+    overflow-wrap: anywhere;
+}
+
+.ospl-ref-details {
+    padding: 0 .8em .35em;
+    font-size: .85em;
+    opacity: .8;
+    overflow-wrap: anywhere;
+}
+
+.ospl-popup a.ospl-ref-action,
+.ospl-popup a.ospl-ref-action:hover,
+.ospl-popup a.ospl-ref-action:focus {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* ---------- where used (OSPolicy.Refs) ---------- */
+.ospl-ref {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--osp-accent, #337ab7);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+
+.ospl-ref:hover,
+.ospl-ref:focus-visible {
+    text-decoration: underline;
+    outline: none;
+}
+
+.ospl-ref--zero {
+    color: inherit;
+    opacity: .6;
+}
+
+.ospl-refs-table {
+    margin: 0;
+}
+
+.ospl-refs-table th {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ospl-refs-type,
+.ospl-refs-field {
+    opacity: .75;
+}
+
+.ospl-refs-off .ospl-refs-link {
+    opacity: .7;
+}
+
+.ospl-refs-notes {
+    display: inline-flex;
+    gap: .25rem;
+    margin-left: .375rem;
+}
+
+.ospl-refs-badge {
+    padding: 0 .375rem;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    font-size: .8em;
+    opacity: .7;
+    white-space: nowrap;
+}
+
+.ospl-refs-badge--stock {
+    color: #b06d00;
+    opacity: 1;
+}
+
+.ospl-refs-aside {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ospl-refs-aside li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 .5rem;
+    padding: .1875rem 0;
+}
+
+.ospl-refs-aside .ospl-refs-field::before {
+    content: "(";
+}
+
+.ospl-refs-aside .ospl-refs-field::after {
+    content: ")";
+}
+
+.btn.ospl-btn-blocked {
+    opacity: .5;
+}
+
+.ospl-refs-table .ospl-refs-group td {
+    padding-top: .5rem;
+    font-weight: 600;
+    background: var(--osp-surface-2, rgba(0, 0, 0, .04));
+}
+
+.ospl-refs-count {
+    display: inline-block;
+    min-width: 1.4em;
+    margin-left: .5rem;
+    padding: 0 .35em;
+    border-radius: 999px;
+    background: rgba(127, 127, 127, .25);
+    text-align: center;
+    font-size: .8em;
+}

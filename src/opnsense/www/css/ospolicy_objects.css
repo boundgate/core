@@ -1,0 +1,437 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/*
+ * Policy & Objects object pages (Addresses, Services, Central SNAT, IP Pools).
+ * Loaded after ospolicy.css, everything is scoped to .ospo-page.
+ *
+ * Sizes follow the reference firewall at a 1600px viewport (15px text, 36px rows, 34px group
+ * bands, 30px controls) as the comfortable default; everything is fluid: toolbars wrap as whole
+ * groups, low priority columns are hidden by the table when narrow (ospolicy_objects.js), forms
+ * switch to labels above the fields. The slate theme sets html to 100% (1rem = 16px) and provides
+ * the shared sizing tokens (--slate-fs, --slate-row-h, --slate-ctl-h, --slate-gap); the fallbacks
+ * below apply with other themes.
+ */
+
+.ospo-page {
+    --ospo-font: var(--slate-fs, .9375rem);              /* 14-15px body / table text */
+    --ospo-font-small: var(--slate-fs-sm, .8125rem);
+    --ospo-line: 1.25rem;                                 /* text line inside rows */
+    --ospo-row-h: var(--slate-row-h, 2.25rem);            /* single line row incl. padding */
+    --ospo-row-pad: calc((var(--ospo-row-h) - var(--ospo-line)) / 2);
+    --ospo-cell-pad-x: clamp(.4rem, .6vw, .625rem);
+    --ospo-control: var(--slate-ctl-h, 1.875rem);         /* toolbar / form control height */
+    --ospo-band-bg: #46535D;                              /* group band: slate grey of our theme */
+    --ospo-band-fg: #FFFFFF;
+    --ospo-gap: var(--slate-gap, clamp(.6rem, 1vw, 1rem));
+    --osp-label-width: clamp(8.5rem, 22%, 12.5rem);
+    font-size: var(--ospo-font);
+    line-height: var(--ospo-line);
+    min-width: 0;
+}
+
+/* ---------- lists ----------
+ * Toolbar, table, group bands and object cells come from ospolicy_list.css (shared with the
+ * Firewall Policy list, loaded before this file), so all Policy & Objects lists look the same.
+ * Only the object page specific cells are styled here.
+ */
+
+/* fallback with an older list component without built-in wrapping: whole groups wrap */
+.ospo-page .ospl-toolbar {
+    flex-wrap: wrap;
+}
+
+.ospo-page .ospl-search .ospl-search-input.form-control {
+    max-width: none;                     /* the theme caps inputs at 348px */
+}
+
+/* one line column titles: Tabulator does not re-measure the header height when columns resize */
+.ospo-page .ospl-root .tabulator .tabulator-header .tabulator-col .tabulator-col-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ospo-objs,
+.ospo-lines {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.ospo-obj,
+.ospo-name {
+    display: inline-flex;
+    align-items: baseline;
+    gap: .375rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ospo-obj > .fa,
+.ospo-name-icon {
+    flex: 0 0 auto;
+    width: .875rem;
+    text-align: center;
+    opacity: .7;
+}
+
+.ospo-obj--any > .fa {
+    opacity: .5;
+}
+
+.ospo-name-text {
+    font-weight: 600;
+}
+
+/* names never break mid-word: one line, cut with an ellipsis (full name in the tooltip) */
+.ospo-name {
+    max-width: 100%;
+    overflow-wrap: normal;
+}
+
+.ospo-name-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* name + badge ("managed"): the badge moves below the name when both do not fit */
+.ospo-namecell {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .125rem .375rem;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.ospo-namecell > .ospo-name {
+    flex: 0 1 auto;
+}
+
+.ospo-namecell > .ospo-tag {
+    margin-left: 0;
+}
+
+/* long single entries (feed URLs): one line each, ellipsis, tooltip */
+.ospo-lines--clip .ospo-line {
+    overflow: hidden;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* free text (comments): at most two lines */
+.ospo-clamp {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+/* empty list: the toolbar already has "Create New", no second (smaller) button in the middle */
+.ospo-page .ospl-empty .btn {
+    display: none;
+}
+
+.ospo-line {
+    overflow-wrap: anywhere;
+}
+
+.ospo-tag {
+    display: inline-block;
+    margin-left: .375rem;
+    padding: 0 .375rem;
+    border: 1px solid var(--osp-border-strong);
+    border-radius: .1875rem;
+    font-size: .7188rem;
+    font-weight: 400;
+    line-height: 1.0625rem;
+    opacity: .8;
+    white-space: nowrap;
+}
+
+/* "Ref." count: link look */
+.ospo-ref {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--osp-accent);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+
+.ospo-ref:hover,
+.ospo-ref:focus-visible {
+    text-decoration: underline;
+    outline: none;
+}
+
+.ospo-ref--zero {
+    color: inherit;
+    opacity: .6;
+}
+
+.ospo-refs-table {
+    margin: 0;
+}
+
+.ospo-refs-kind {
+    width: 40%;
+    opacity: .7;
+}
+
+.ospo-aside-refs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ospo-aside-refs li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 .5rem;
+    padding: .1875rem 0;
+}
+
+.ospo-aside-refs .ospo-refs-kind {
+    width: auto;
+}
+
+/* ---------- full page editors ----------
+ * The editors use the Firewall Policy editor layout (ospolicy_form.css, html.osp-ui2 set by
+ * OSPolicy.Objects.formUi()): 15px text, ~330px fields, (i) help, "Additional Information" panel,
+ * docked "Select Entries". The rules prefixed html:not(.osp-ui2) are the fallback for the classic
+ * layout only; they must not override the shared editor layout.
+ */
+
+html:not(.osp-ui2) .ospo-page .osp-root {
+    font-size: var(--ospo-font);
+}
+
+html:not(.osp-ui2) .ospo-page .osp-page-head {
+    padding: .75rem clamp(.75rem, 2vw, 1.25rem) .625rem;
+}
+
+html:not(.osp-ui2) .ospo-page .osp-page-title {
+    font-size: 1.1875rem;
+    font-weight: 400;
+}
+
+html:not(.osp-ui2) .ospo-page .osp-page-subtitle {
+    font-size: .8125rem;
+}
+
+html:not(.osp-ui2) .ospo-page .osp-layout {
+    flex-direction: row;                 /* the base switches to a column below 1200px, here the panel wraps */
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: clamp(.75rem, 2vw, 1.75rem);
+    padding: .25rem clamp(.75rem, 2vw, 1.25rem) 1rem;
+}
+
+html:not(.osp-ui2) .ospo-page .osp-main {
+    flex: 999 1 32.5rem;
+    min-width: min(100%, 20rem);
+    max-width: 60rem;
+}
+
+html:not(.osp-ui2) .ospo-page .osp-aside {
+    position: static;
+    flex: 1 1 18.75rem;
+    min-width: min(100%, 15rem);
+    max-width: none;
+    font-size: .875rem;
+}
+
+html:not(.osp-ui2) .ospo-page .osp-section {
+    padding: .875rem 0 .5rem;
+}
+
+html:not(.osp-ui2) .ospo-page .osp-section-title {
+    margin: 0 0 .5rem;
+    padding: .375rem .625rem;
+    background: var(--osp-soft);
+    font-size: .9375rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    opacity: 1;
+}
+
+html:not(.osp-ui2) .ospo-page .osp-section-title::before {
+    display: none;
+}
+
+html:not(.osp-ui2) .ospo-page .osp-row {
+    column-gap: clamp(.75rem, 2vw, 1.25rem);
+    padding: .2188rem 0;
+}
+
+html:not(.osp-ui2) .ospo-page .osp-label {
+    padding-top: .3125rem;
+    font-weight: 400;
+    line-height: var(--ospo-line);
+}
+
+html:not(.osp-ui2) .ospo-page .osp-control {
+    max-width: 37.5rem;
+}
+
+html:not(.osp-ui2) .ospo-page .osp-control > .form-control,
+html:not(.osp-ui2) .ospo-page .osp-control > select.form-control:not([multiple]) {
+    height: var(--ospo-control);
+    font-size: .9375rem;
+}
+
+html:not(.osp-ui2) .ospo-page .osp-control > select[multiple].form-control {
+    background-image: none;              /* no dropdown arrow on list boxes */
+}
+
+html:not(.osp-ui2) .ospo-page .osp-control > textarea.form-control,
+html:not(.osp-ui2) .ospo-page .osp-control > .osp-listbox.form-control {
+    height: auto;
+    font-size: .9375rem;
+    line-height: var(--ospo-line);
+}
+
+html:not(.osp-ui2) .ospo-page .osp-help,
+html:not(.osp-ui2) .ospo-page .osp-error {
+    font-size: .8125rem;
+}
+
+/* compact rows like the reference: help texts are the tooltip of the "?" next to the label (and the
+   field's accessible description), they are only shown inline next to a validation error */
+html:not(.osp-ui2) .ospo-page .osp-row:not(.osp-row--error) .osp-control > .osp-help {
+    display: none;
+}
+
+.ospo-help-tip {
+    margin-left: .375rem;
+    font-size: .8125rem;
+    opacity: .45;
+    cursor: help;
+}
+
+.ospo-help-tip:hover {
+    opacity: .8;
+}
+
+html:not(.osp-ui2) .ospo-page .osp-toggle-btn {
+    min-width: 0;
+    padding: .25rem .75rem;
+    font-weight: 400;
+    line-height: 1.25rem;
+}
+
+html:not(.osp-ui2) .ospo-page .osp-footer {
+    justify-content: center;
+    padding: .625rem clamp(.75rem, 2vw, 1.25rem);
+}
+
+html:not(.osp-ui2) .ospo-page .osp-footer .osp-save,
+html:not(.osp-ui2) .ospo-page .osp-footer .osp-cancel {
+    min-width: 8.125rem;
+}
+
+html:not(.osp-ui2) .ospo-page .osp-footer .osp-shortcuts {
+    position: absolute;
+    right: clamp(.75rem, 2vw, 1.25rem);
+}
+
+.ospo-page .osp-notice-box {
+    display: flex;
+    gap: .5rem;
+    margin: 0 0 .625rem;
+    padding: .5rem .75rem;
+    border-left: 3px solid var(--osp-accent);
+    background: var(--osp-soft);
+    font-size: .875rem;
+}
+
+/* labels above the fields when the form gets narrow (container width, not the window) */
+html:not(.osp-ui2) .ospo-page .osp-main {
+    container-type: inline-size;
+    container-name: ospo-form;
+}
+
+@container ospo-form (max-width: 560px) {
+    html:not(.osp-ui2) .ospo-page .osp-row {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: .1875rem;
+    }
+
+    html:not(.osp-ui2) .ospo-page .osp-label {
+        padding-top: 0;
+    }
+}
+
+@media (max-width: 900px) {
+    html:not(.osp-ui2) .ospo-page .osp-footer .osp-shortcuts {
+        display: none;
+    }
+}
+
+/* ---------- IP pool summary cards ---------- */
+
+.ospo-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.75rem), 1fr));
+    gap: var(--ospo-gap);
+    padding: var(--ospo-gap) var(--ospo-gap) 0;
+}
+
+.ospo-cards[hidden] {
+    display: none;                       /* editor view: no empty band above the form */
+}
+
+.ospo-card {
+    padding: .75rem 1rem;
+    border: 1px solid var(--osp-border);
+    border-radius: var(--osp-radius);
+    text-align: center;
+}
+
+.ospo-card-value {
+    font-size: clamp(1.375rem, 2vw, 1.75rem);
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.ospo-card-label {
+    font-size: .8125rem;
+    opacity: .7;
+}
+
+/* editors: choice buttons with long labels ("Use Outgoing Interface Address | Use IP Address | Use
+   Dynamic IP Pool") take the room they need on one line and only wrap when the form is narrow */
+html.osp-ui2 .ospo-page .osp-row--toggle .osp-control {
+    max-width: 100%;
+}

@@ -1,0 +1,1782 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ *
+ * os-policy object editor: full page form, toggles, chips, slide-out picker.
+ * Theme neutral: colours inherit from the theme, --osp-accent and --osp-surface are
+ * replaced at runtime (OSPolicy.applyTheme) by the theme's primary button / content box colours.
+ */
+
+:root {
+    --osp-accent: #2E8B57;
+    --osp-accept: #2E8B57;
+    --osp-deny: #C0392B;
+    --osp-warn: #D39E00;
+    --osp-surface: #FFFFFF;
+    --osp-text: #2B3339;
+    --osp-border: rgba(127, 127, 127, .22);
+    --osp-border-strong: rgba(127, 127, 127, .42);
+    --osp-soft: rgba(127, 127, 127, .07);
+    --osp-radius: 3px;
+    --osp-label-width: 220px;
+}
+
+/* ---------- page ---------- */
+
+.osp-root {
+    position: relative;
+}
+
+/* bootstrap display rules (.btn, .alert, ...) must not win over the hidden attribute */
+.osp-root [hidden],
+.osp-slideout [hidden] {
+    display: none !important;
+}
+
+.osp-page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--osp-border);
+}
+
+.osp-page-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.osp-page-subtitle {
+    margin-top: 2px;
+    font-size: 12px;
+    opacity: .7;
+}
+
+/* "+ Advanced options" at the end of a section (OSPolicy.expander) */
+.osp-adv {
+    padding: 6px 0;
+}
+
+.osp-adv[hidden],
+.osp-adv-rows[hidden],
+.osp-row.osp-adv-hidden {
+    display: none !important;
+}
+
+.osp-adv-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: var(--osp-accent);
+    font: inherit;
+    cursor: pointer;
+}
+
+.osp-adv-btn:hover span {
+    text-decoration: underline;
+}
+
+.osp-adv-btn:focus-visible {
+    outline: 2px solid var(--osp-accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+.osp-adv-btn .fa {
+    width: auto;
+    font-size: 1.1em;
+}
+
+.osp-alert {
+    margin: 12px 20px 0;
+}
+
+.osp-alert-list {
+    margin: 6px 0 0;
+    padding-left: 18px;
+}
+
+.osp-layout {
+    display: flex;
+    align-items: flex-start;
+    gap: 28px;
+    padding: 4px 20px 16px;
+}
+
+.osp-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 1000px;
+}
+
+.osp-loading {
+    padding: 32px;
+    text-align: center;
+    opacity: .7;
+}
+
+.osp-loading[hidden] {
+    display: none;
+}
+
+/* ---------- sections and rows ---------- */
+
+.osp-section {
+    padding: 16px 0 8px;
+    border-bottom: 1px solid var(--osp-border);
+}
+
+.osp-section:last-of-type {
+    border-bottom: 0;
+}
+
+.osp-section[hidden] {
+    display: none;
+}
+
+.osp-section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    opacity: .8;
+}
+
+.osp-section-title::before {
+    content: "";
+    display: inline-block;
+    width: 3px;
+    height: 13px;
+    border-radius: 2px;
+    background: var(--osp-accent);
+}
+
+.osp-section-desc {
+    margin: -4px 0 10px;
+    font-size: 12px;
+    opacity: .7;
+}
+
+.osp-row {
+    display: grid;
+    grid-template-columns: var(--osp-label-width) minmax(0, 1fr);
+    column-gap: 20px;
+    align-items: start;
+    padding: 6px 0;
+}
+
+.osp-row[hidden],
+.osp-row.osp-row--advanced-hidden {
+    display: none !important;
+}
+
+.osp-row--compact {
+    padding-top: 0;
+}
+
+.osp-label {
+    margin: 0;
+    padding-top: 7px;
+    font-weight: 500;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.osp-row--switch .osp-label,
+.osp-row--static .osp-label {
+    padding-top: 4px;
+}
+
+.osp-required {
+    margin-left: 3px;
+    color: var(--osp-deny);
+}
+
+.osp-control {
+    min-width: 0;
+    max-width: 600px;
+}
+
+.osp-control > .form-control {
+    max-width: 100%;
+}
+
+.osp-listbox.form-control {
+    height: auto;
+}
+
+.osp-help {
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.4;
+    opacity: .7;
+}
+
+.osp-error {
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--osp-deny);
+}
+
+.osp-error[hidden] {
+    display: none;
+}
+
+.osp-row--error .form-control,
+.osp-row--error .osp-chipfield,
+.osp-row--error .osp-toggle {
+    border-color: var(--osp-deny);
+}
+
+.osp-static {
+    padding-top: 4px;
+}
+
+/* ---------- toggle buttons ---------- */
+
+/* the buttons stay on one line; when they don't fit the widget shows the dropdown instead */
+.osp-toggle-wrap {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.osp-toggle-select {
+    display: none;
+    max-width: 100%;
+}
+
+.osp-toggle-wrap.is-compact .osp-toggle {
+    display: none;
+}
+
+.osp-toggle-wrap.is-compact .osp-toggle-select {
+    display: block;
+}
+
+.osp-toggle {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    max-width: 100%;
+    /* separators are the 1px gaps showing the border colour, so a wrapped row never leaves an
+       empty half-framed cell: every row fills the full width */
+    gap: 1px;
+    background: var(--osp-border-strong);
+    border: 1px solid var(--osp-border-strong);
+    border-radius: var(--osp-radius);
+    overflow: hidden;
+}
+
+.osp-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 88px;
+    margin: 0;
+    padding: 6px 14px;
+    flex: 1 1 auto;
+    /* labels never break: a toggle that doesn't fit becomes a dropdown (ospolicy_form.js) */
+    white-space: nowrap;
+    border: 0;
+    background: var(--osp-surface);
+    color: inherit;
+    font-weight: 600;
+    line-height: 20px;
+    cursor: pointer;
+    transition: background-color .12s, color .12s;
+}
+
+.osp-toggle-btn:hover:not([disabled]):not(.is-active) {
+    background: var(--osp-soft);
+}
+
+.osp-toggle-btn:focus-visible {
+    outline: 2px solid var(--osp-accent);
+    outline-offset: -3px;
+}
+
+.osp-toggle-btn[disabled] {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.osp-toggle-btn.is-active.osp-toggle-btn--neutral {
+    background: var(--osp-accent);
+    color: #fff;
+}
+
+.osp-toggle-btn.is-active.osp-toggle-btn--accept {
+    background: var(--osp-accept);
+    color: #fff;
+}
+
+.osp-toggle-btn.is-active.osp-toggle-btn--deny {
+    background: var(--osp-deny);
+    color: #fff;
+}
+
+.osp-toggle-btn--accept:not(.is-active) .fa {
+    color: var(--osp-accept);
+}
+
+.osp-toggle-btn--deny:not(.is-active) .fa {
+    color: var(--osp-deny);
+}
+
+/* ---------- switch ---------- */
+
+.osp-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding-top: 3px;
+    font-weight: normal;
+    cursor: pointer;
+    user-select: none;
+}
+
+.osp-switch-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+}
+
+.osp-switch-track {
+    position: relative;
+    flex: 0 0 auto;
+    width: 36px;
+    height: 20px;
+    border-radius: 10px;
+    background: rgba(127, 127, 127, .45);
+    transition: background-color .15s;
+}
+
+.osp-switch-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+    transition: transform .15s;
+}
+
+.osp-switch-input:checked + .osp-switch-track {
+    background: var(--osp-accent);
+}
+
+.osp-switch-input:checked + .osp-switch-track .osp-switch-thumb {
+    transform: translateX(16px);
+}
+
+.osp-switch-input:focus-visible + .osp-switch-track {
+    outline: 2px solid var(--osp-accent);
+    outline-offset: 2px;
+}
+
+.osp-switch-input:disabled + .osp-switch-track {
+    opacity: .5;
+}
+
+.osp-switch-text {
+    font-size: 13px;
+}
+
+/* ---------- chips ---------- */
+
+.osp-chipfield {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 4px 6px;
+    border: 1px solid var(--osp-border-strong);
+    border-radius: var(--osp-radius);
+    cursor: pointer;
+    transition: border-color .12s;
+}
+
+.osp-chipfield:hover {
+    border-color: var(--osp-accent);
+}
+
+.osp-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+}
+
+.osp-chips[hidden] {
+    display: none;
+}
+
+.osp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    max-width: 100%;
+    padding: 1px 3px 1px 8px;
+    border: 1px solid var(--osp-border-strong);
+    border-radius: 12px;
+    background: var(--osp-soft);
+    font-size: 12px;
+    line-height: 20px;
+    cursor: default;
+}
+
+.osp-chip > .fa {
+    opacity: .7;
+}
+
+.osp-chip-label {
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.osp-chip-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font-size: 10px;
+    opacity: .55;
+    cursor: pointer;
+}
+
+.osp-chip-remove:hover,
+.osp-chip-remove:focus-visible {
+    background: rgba(127, 127, 127, .2);
+    opacity: 1;
+    outline: none;
+}
+
+.osp-chip--warn {
+    border-color: var(--osp-warn);
+    background: rgba(240, 173, 78, .16);
+}
+
+.osp-chip--warn > .fa {
+    color: var(--osp-warn);
+    opacity: 1;
+}
+
+.osp-chip--sm {
+    font-size: 11px;
+    line-height: 18px;
+}
+
+.osp-chip-placeholder {
+    padding: 0 4px;
+    font-style: italic;
+    opacity: .6;
+}
+
+.osp-chip-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 10px 0 6px;
+    border: 1px dashed var(--osp-border-strong);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--osp-accent);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 20px;
+    cursor: pointer;
+}
+
+.osp-chip-add:hover,
+.osp-chip-add:focus-visible {
+    border-color: var(--osp-accent);
+    border-style: solid;
+    outline: none;
+}
+
+.osp-chip-add-text[hidden] {
+    display: none;
+}
+
+/* ---------- footer ---------- */
+
+.osp-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-top: 1px solid var(--osp-border);
+    background: var(--osp-surface);
+}
+
+.osp-footer .osp-save {
+    min-width: 100px;
+}
+
+.osp-dirty {
+    margin-left: 8px;
+    font-size: 12px;
+    color: var(--osp-warn);
+}
+
+.osp-dirty[hidden] {
+    display: none;
+}
+
+.osp-dirty .fa {
+    font-size: 8px;
+    vertical-align: 1px;
+}
+
+.osp-shortcuts {
+    margin-left: auto;
+    font-size: 11px;
+    opacity: .55;
+}
+
+/* ---------- right hand info panel ---------- */
+
+.osp-aside {
+    position: sticky;
+    top: 16px;
+    flex: 0 0 290px;
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--osp-border);
+    border-radius: var(--osp-radius);
+    background: var(--osp-soft);
+    font-size: 13px;
+}
+
+.osp-aside[hidden] {
+    display: none;
+}
+
+.osp-aside-title {
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    opacity: .8;
+}
+
+.osp-aside-block + .osp-aside-block {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--osp-border);
+}
+
+.osp-kv {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 5px 12px;
+    margin: 0;
+}
+
+.osp-kv dt {
+    font-weight: normal;
+    opacity: .7;
+}
+
+.osp-kv dd {
+    margin: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.osp-mono {
+    font-family: SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+}
+
+.osp-aside-links a {
+    display: block;
+    margin-top: 6px;
+}
+
+.osp-muted {
+    opacity: .65;
+}
+
+.osp-placeholder-box {
+    padding: 8px 10px;
+    border: 1px dashed var(--osp-border-strong);
+    border-radius: var(--osp-radius);
+    font-size: 12px;
+    opacity: .8;
+}
+
+@media (max-width: 1199px) {
+    .osp-layout {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .osp-aside {
+        position: static;
+        flex-basis: auto;
+        width: 100%;
+        max-width: 1000px;
+    }
+}
+
+@media (max-width: 767px) {
+    .osp-row {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 4px;
+    }
+
+    .osp-label {
+        padding-top: 0;
+    }
+
+    .osp-shortcuts {
+        display: none;
+    }
+}
+
+/* ---------- slide-out panels ---------- */
+
+body.osp-noscroll {
+    overflow: hidden;
+}
+
+.osp-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(12, 18, 24, .45);
+    opacity: 0;
+    transition: opacity .2s ease;
+}
+
+.osp-backdrop.is-open {
+    opacity: 1;
+}
+
+.osp-slideout {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    width: min(540px, 100vw);
+    border-top: 3px solid var(--osp-accent);
+    background: var(--osp-surface);
+    color: var(--osp-text);
+    box-shadow: -10px 0 32px rgba(0, 0, 0, .28);
+    transform: translateX(105%);
+    transition: transform .22s ease;
+    outline: none;
+}
+
+.osp-slideout--narrow {
+    width: min(460px, 100vw);
+}
+
+.osp-slideout.is-open {
+    transform: translateX(0);
+}
+
+/* the panel below a nested one steps aside a little, so the stacking is visible */
+.osp-slideout.is-open.osp-slideout--behind {
+    transform: translateX(-56px);
+}
+
+.osp-slideout-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--osp-border);
+}
+
+.osp-slideout-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.osp-slideout-subtitle {
+    margin-top: 1px;
+    font-size: 12px;
+    opacity: .7;
+}
+
+.osp-slideout-close {
+    padding: 4px 6px;
+    border: 0;
+    border-radius: var(--osp-radius);
+    background: transparent;
+    color: inherit;
+    font-size: 16px;
+    opacity: .7;
+    cursor: pointer;
+}
+
+.osp-slideout-close:hover,
+.osp-slideout-close:focus-visible {
+    background: var(--osp-soft);
+    opacity: 1;
+    outline: none;
+}
+
+.osp-slideout-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    padding: 12px 16px;
+    overflow: auto;
+}
+
+.osp-slideout-body > .osp-alert {
+    margin: 0 0 10px;
+}
+
+.osp-slideout-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--osp-border);
+}
+
+/* ---------- picker ---------- */
+
+.osp-pick-search {
+    position: relative;
+    flex: 0 0 auto;
+    margin-bottom: 10px;
+}
+
+.osp-pick-search > .fa {
+    position: absolute;
+    top: 50%;
+    left: 9px;
+    transform: translateY(-50%);
+    opacity: .5;
+    pointer-events: none;
+}
+
+.osp-pick-search-input.form-control {
+    padding-left: 30px;
+}
+
+.osp-tabs {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--osp-border);
+}
+
+.osp-tabs[hidden] {
+    display: none;
+}
+
+.osp-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: -1px;
+    padding: 6px 10px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: inherit;
+    font-size: 13px;
+    opacity: .75;
+    cursor: pointer;
+}
+
+.osp-tab:hover,
+.osp-tab:focus-visible {
+    opacity: 1;
+    outline: none;
+}
+
+.osp-tab.is-active {
+    border-bottom-color: var(--osp-accent);
+    font-weight: 600;
+    opacity: 1;
+}
+
+.osp-tab-badge {
+    min-width: 16px;
+    padding: 0 5px;
+    border-radius: 8px;
+    background: var(--osp-accent);
+    color: #fff;
+    font-size: 10px;
+    line-height: 16px;
+    text-align: center;
+}
+
+.osp-pick-bar {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 24px;
+    margin-bottom: 6px;
+    font-size: 12px;
+}
+
+.osp-pick-count {
+    opacity: .7;
+}
+
+.osp-pick-create[hidden] {
+    display: none;
+}
+
+.osp-pick-selected {
+    flex: 0 0 auto;
+    max-height: 86px;
+    margin-bottom: 8px;
+    overflow: auto;
+}
+
+.osp-pick-note {
+    flex: 0 0 auto;
+    margin-bottom: 6px;
+    padding: 4px 8px;
+    border-radius: var(--osp-radius);
+    background: rgba(240, 173, 78, .14);
+    font-size: 12px;
+}
+
+.osp-pick-note[hidden] {
+    display: none;
+}
+
+.osp-pick-list {
+    flex: 1 1 auto;
+    min-height: 120px;
+    overflow: auto;
+    border: 1px solid var(--osp-border);
+    border-radius: var(--osp-radius);
+}
+
+.osp-pick-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 10px;
+    border: 0;
+    border-bottom: 1px solid var(--osp-border);
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.osp-pick-item:last-child {
+    border-bottom: 0;
+}
+
+.osp-pick-item:hover,
+.osp-pick-item:focus-visible {
+    background: var(--osp-soft);
+    outline: none;
+}
+
+.osp-pick-item:focus-visible {
+    box-shadow: inset 3px 0 0 var(--osp-accent);
+}
+
+.osp-pick-item.is-selected {
+    background: rgba(46, 139, 87, .10);
+    background: color-mix(in srgb, var(--osp-accent) 11%, transparent);
+}
+
+.osp-pick-check {
+    flex: 0 0 auto;
+    color: var(--osp-accent);
+}
+
+.osp-pick-icon {
+    flex: 0 0 auto;
+    opacity: .6;
+}
+
+.osp-pick-main {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.osp-pick-label {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.osp-pick-desc {
+    overflow: hidden;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: .65;
+}
+
+.osp-pick-type {
+    flex: 0 0 auto;
+    padding: 0 5px;
+    border: 1px solid var(--osp-border-strong);
+    border-radius: 2px;
+    font-size: 10px;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: .7;
+}
+
+.osp-pick-item--free .osp-pick-label {
+    font-style: italic;
+}
+
+.osp-pick-empty {
+    padding: 20px 16px;
+    text-align: center;
+    opacity: .65;
+}
+
+.osp-flash {
+    animation: osp-flash 1.6s ease-out;
+}
+
+@keyframes osp-flash {
+    from {
+        background: rgba(46, 139, 87, .35);
+        background: color-mix(in srgb, var(--osp-accent) 35%, transparent);
+    }
+}
+
+/* ---------- compact (nested create) form ---------- */
+
+.osp-form--compact .osp-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 3px;
+    padding: 5px 0;
+}
+
+.osp-form--compact .osp-label {
+    padding-top: 0;
+}
+
+.osp-form--compact .osp-control {
+    max-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .osp-slideout,
+    .osp-backdrop,
+    .osp-switch-thumb,
+    .osp-switch-track {
+        transition: none;
+    }
+
+    .osp-flash {
+        animation: none;
+    }
+}
+
+/* ======================================================================================
+ * os-policy list (OSPolicy.List): one toolbar row, Tabulator table without pager,
+ * chips, grouped views, pinned bottom row, unapplied changes banner
+ * ====================================================================================== */
+
+.ospl-page {
+    padding: 0;
+}
+
+.ospl-root {
+    position: relative;
+    font-size: 13px;
+}
+
+.ospl-root [hidden] {
+    display: none !important;
+}
+
+/* ---------- unapplied changes banner ---------- */
+
+.ospl-banner {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-bottom: 1px solid rgba(211, 158, 0, .45);
+    background: #FFF6D9;
+    color: #5C4500;
+}
+
+.ospl-banner > .fa {
+    color: var(--osp-warn);
+}
+
+.ospl-banner-help {
+    opacity: .8;
+}
+
+.ospl-banner-sep {
+    opacity: .5;
+}
+
+.ospl-banner .ospl-apply {
+    padding: 2px 12px;
+}
+
+/* ---------- toolbar ---------- */
+
+.ospl-toolbar {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--osp-border);
+    overflow-x: auto;
+}
+
+.ospl-toolbar .btn {
+    white-space: nowrap;
+}
+
+.ospl-toolbar .btn .fa + span {
+    margin-left: 2px;
+}
+
+.ospl-toolbar .btn[disabled] {
+    opacity: .45;
+}
+
+.ospl-toolbar-left,
+.ospl-toolbar-right {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+}
+
+.ospl-toolbar-right {
+    margin-left: auto;
+}
+
+.ospl-views .btn.active {
+    background: var(--osp-accent);
+    border-color: var(--osp-accent);
+    color: #FFFFFF;
+    box-shadow: none;
+}
+
+.ospl-search {
+    position: relative;
+    flex: 1 1 240px;
+    min-width: 160px;
+    max-width: 380px;
+}
+
+.ospl-search > .fa {
+    position: absolute;
+    top: 50%;
+    left: 8px;
+    transform: translateY(-50%);
+    opacity: .5;
+    pointer-events: none;
+}
+
+.ospl-search .ospl-search-input.form-control {
+    width: 100%;
+    padding-left: 28px;
+}
+
+/* ---------- notices / empty state ---------- */
+
+.ospl-notice {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--osp-border);
+    background: var(--osp-soft);
+}
+
+.ospl-notice--warning {
+    background: rgba(211, 158, 0, .12);
+}
+
+.ospl-notice--warning > .fa {
+    color: var(--osp-warn);
+}
+
+/* security relevant: a Local-In policy pins a former management port */
+.ospl-notice--danger {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    background: rgba(200, 35, 51, .10);
+    border-left: 3px solid var(--osp-deny);
+}
+
+.ospl-notice--danger > .fa {
+    color: var(--osp-deny);
+    margin-top: 2px;
+}
+
+.ospl-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 28px 12px;
+    border-bottom: 1px solid var(--osp-border);
+    text-align: center;
+}
+
+.ospl-empty-text {
+    font-size: 14px;
+    opacity: .75;
+}
+
+.ospl-nomatch {
+    padding: 6px 12px;
+    opacity: .75;
+}
+
+/* empty / no-match message inside the table (replaces the boxes above it) */
+.ospl-root .tabulator .tabulator-placeholder .tabulator-placeholder-contents {
+    padding: 14px 12px;
+    color: inherit;
+    font-size: 14px;
+    font-weight: normal;
+}
+
+.ospl-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.ospl-placeholder-text {
+    opacity: .7;
+}
+
+.ospl-placeholder-action:empty {
+    display: none;
+}
+
+.ospl-foot {
+    padding: 8px 12px;
+    border-top: 1px solid var(--osp-border);
+    font-size: 12px;
+    opacity: .7;
+}
+
+.ospl-inline-alert {
+    margin: 0;
+}
+
+/* ---------- table ---------- */
+
+.ospl-root .tabulator {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font-size: 13px;
+}
+
+.ospl-root .tabulator .tabulator-header {
+    border-bottom: 1px solid var(--osp-border-strong);
+    background: var(--osp-soft);
+    color: inherit;
+    font-weight: 600;
+}
+
+.ospl-root .tabulator .tabulator-header .tabulator-col {
+    border-right: 1px solid var(--osp-border);
+    background: transparent;
+}
+
+.ospl-root .tabulator .tabulator-header .tabulator-col .tabulator-col-content {
+    padding: 6px 8px;
+}
+
+/* header titles are never cut off */
+.ospl-root .tabulator .tabulator-header .tabulator-col .tabulator-col-title {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+}
+
+.ospl-root .tabulator .tabulator-tableholder {
+    background: transparent;
+}
+
+.ospl-root .tabulator .tabulator-tableholder .tabulator-table {
+    background: transparent;
+    color: inherit;
+}
+
+.ospl-root .tabulator-row {
+    min-height: 32px;
+    border-bottom: 1px solid var(--osp-border);
+    background: transparent;
+    color: inherit;
+}
+
+.ospl-root .tabulator-row.tabulator-row-even {
+    background: rgba(127, 127, 127, .035);
+}
+
+.ospl-root .tabulator-row.tabulator-selectable:hover {
+    background: rgba(127, 127, 127, .09);
+    cursor: default;
+}
+
+.ospl-root .tabulator-row.tabulator-selected,
+.ospl-root .tabulator-row.tabulator-selected:hover {
+    background: rgba(46, 139, 87, .15);
+    background: color-mix(in srgb, var(--osp-accent) 16%, transparent);
+    box-shadow: inset 3px 0 0 var(--osp-accent);
+}
+
+.ospl-root .tabulator-row .tabulator-cell {
+    padding: 5px 8px;
+    border-right: 0;
+    line-height: 20px;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+}
+
+.ospl-cell {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ospl-cell--right {
+    justify-content: flex-end;
+}
+
+.ospl-cell--center {
+    justify-content: center;
+}
+
+.ospl-cell-name {
+    font-weight: 600;
+}
+
+.ospl-muted {
+    opacity: .55;
+}
+
+.ospl-sub {
+    font-size: 11px;
+}
+
+/* ---------- groups ---------- */
+
+.ospl-root .tabulator-row.tabulator-group {
+    min-height: 30px;
+    padding: 5px 8px;
+    border-top: 1px solid var(--osp-border-strong);
+    border-bottom: 1px solid var(--osp-border);
+    background: rgba(127, 127, 127, .1);
+    color: inherit;
+    font-weight: 600;
+}
+
+.ospl-root .tabulator-row.tabulator-group:hover {
+    background: rgba(127, 127, 127, .14);
+    cursor: pointer;
+}
+
+.ospl-root .tabulator-row.tabulator-group .tabulator-arrow {
+    border-left-color: currentColor;
+    opacity: .6;
+}
+
+.ospl-root .tabulator-row.tabulator-group.tabulator-group-visible .tabulator-arrow {
+    border-top-color: currentColor;
+    border-left-color: transparent;
+}
+
+/* Tabulator's default group header spans are red and indented */
+.ospl-root .tabulator-row.tabulator-group span {
+    margin-left: 0;
+    color: inherit;
+}
+
+.ospl-root .tabulator-row.tabulator-group span.ospl-group-head {
+    margin-left: 8px;
+}
+
+.ospl-group-label {
+    letter-spacing: .1px;
+}
+
+.ospl-root .tabulator-row.tabulator-group span.ospl-group-count {
+    margin-left: 8px;
+    font-weight: 400;
+    opacity: .65;
+}
+
+/* the pinned row's own group has no header */
+.ospl-root .tabulator-row.tabulator-group.ospl-group--hidden,
+.ospl-root .tabulator-row.tabulator-group:has(.ospl-group-hidden-marker) {
+    display: none !important;
+}
+
+/* ---------- row states ---------- */
+
+.ospl-root .tabulator-row.ospl-row--disabled .tabulator-cell {
+    color: rgba(127, 127, 127, .95);
+}
+
+.ospl-root .tabulator-row.ospl-row--disabled .ospl-chip,
+.ospl-root .tabulator-row.ospl-row--disabled .ospl-badge,
+.ospl-root .tabulator-row.ospl-row--disabled .ospl-counters {
+    opacity: .55;
+}
+
+.ospl-disabled-mark {
+    flex: 0 0 auto;
+    color: var(--osp-deny);
+    opacity: .85;
+}
+
+.ospl-root .tabulator-row.ospl-row--pinned,
+.ospl-root .tabulator-row.ospl-row--pinned:hover {
+    border-top: 2px solid var(--osp-border-strong);
+    background: repeating-linear-gradient(-45deg, rgba(127, 127, 127, .06) 0 6px, transparent 6px 12px);
+    font-style: italic;
+}
+
+.ospl-root .tabulator-row.ospl-row--pinned .tabulator-cell {
+    opacity: .7;
+}
+
+.ospl-root .tabulator-row .tabulator-cell.ospl-handle-cell {
+    padding-left: 4px;
+    padding-right: 4px;
+    cursor: grab;
+}
+
+.ospl-handle {
+    opacity: .4;
+}
+
+.ospl-root .tabulator-row:hover .ospl-handle {
+    opacity: .8;
+}
+
+.ospl-root .tabulator-row.tabulator-moving {
+    border: 1px solid var(--osp-accent);
+    background: var(--osp-surface);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
+}
+
+/* ---------- chips, badges, icons ---------- */
+
+.ospl-chips {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+}
+
+.ospl-chip {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 4px;
+    max-width: 100%;
+    padding: 0 7px;
+    border: 1px solid var(--osp-border);
+    border-radius: 10px;
+    background: var(--osp-soft);
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 18px;
+}
+
+.ospl-chip-icon {
+    flex: 0 0 auto;
+    margin-top: 3px;
+    font-size: 11px;
+    opacity: .6;
+}
+
+.ospl-chip-label {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.ospl-chip--any {
+    border-style: dashed;
+    background: transparent;
+}
+
+.ospl-chip--partial {
+    border-style: dashed;
+    border-color: var(--osp-warn);
+}
+
+.ospl-not {
+    display: inline-block;
+    padding: 0 5px;
+    border-radius: 3px;
+    background: var(--osp-deny);
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .4px;
+    line-height: 16px;
+}
+
+.ospl-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 0 7px;
+    border-radius: 3px;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 700;
+    letter-spacing: .3px;
+    line-height: 20px;
+    white-space: nowrap;
+}
+
+.ospl-badge > .fa {
+    width: auto;
+    font-size: 10px;
+}
+
+.ospl-badge--accept {
+    background: var(--osp-accept);
+}
+
+.ospl-badge--deny {
+    background: var(--osp-deny);
+}
+
+.ospl-bool.is-on {
+    color: var(--osp-accent);
+}
+
+.ospl-bool.is-off {
+    opacity: .35;
+}
+
+.ospl-counters {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* ---------- menus ---------- */
+
+/* "+N" of a collapsed multi value cell (OSPolicy.moreChip): opens a popover with every value */
+.ospl-more {
+    display: inline-block;
+    margin: 1px 0;
+    padding: 0 6px;
+    border: 1px solid var(--osp-border-strong);
+    border-radius: 9px;
+    background: var(--osp-soft);
+    color: inherit;
+    font-size: .88em;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.ospl-more:hover,
+.ospl-more:focus-visible,
+.ospl-more[aria-expanded="true"] {
+    border-color: var(--osp-accent);
+    outline: none;
+}
+
+.ospl-popup--more {
+    min-width: 14em;
+    max-width: min(48em, calc(100vw - 16px));
+    padding: 6px 10px;
+    cursor: auto;
+}
+
+.ospl-more-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ospl-more-list li {
+    padding: 2px 0;
+    word-break: break-all;
+}
+
+.ospl-popup {
+    position: absolute;
+    z-index: 1050;
+    min-width: 190px;
+    max-height: 70vh;
+    padding: 4px 0;
+    overflow-y: auto;
+    border: 1px solid var(--osp-border-strong);
+    border-radius: var(--osp-radius);
+    background: var(--osp-surface);
+    color: var(--osp-text);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .16);
+    font-size: 13px;
+}
+
+.ospl-popup-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+    padding: 4px 12px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-weight: 400;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ospl-popup-item:hover {
+    background: var(--osp-soft);
+}
+
+.ospl-popup-item input {
+    margin: 0;
+}
+
+.ospl-popup-link {
+    opacity: .8;
+}
+
+.ospl-popup-sep {
+    height: 1px;
+    margin: 4px 0;
+    background: var(--osp-border);
+}
+
+.tabulator-menu {
+    border-radius: var(--osp-radius);
+    font-size: 13px;
+}
+
+.tabulator-menu .tabulator-menu-item {
+    padding: 5px 14px 5px 10px;
+}
+
+.ospl-menu-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.ospl-menu-item > .fa {
+    opacity: .65;
+}
+
+.ospl-confirm-list {
+    margin: 0;
+    padding-left: 18px;
+}
+
+/* picker row tags (internet services: IP version, origin, state) */
+.osp-pick-badges {
+    display: inline-flex;
+    flex: 0 0 auto;
+    gap: 4px;
+    align-items: center;
+}
+
+.osp-pick-badge {
+    padding: 0 5px;
+    border: 1px solid var(--osp-border-strong);
+    border-radius: 2px;
+    font-size: 10px;
+    line-height: 1.6;
+    white-space: nowrap;
+    opacity: .8;
+}
+
+.osp-pick-badge--curated {
+    border-style: dashed;
+}
+
+.osp-pick-badge--warn {
+    border-color: #d9a400;
+    background: rgba(217, 164, 0, .12);
+    color: #8a6100;
+    opacity: 1;
+}
+
+/* policy editor: Service row while an internet service is the destination */
+.osp-isdb-defined {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.osp-isdb-defined-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+}
+
+.osp-isdb-defined-head .fa {
+    opacity: .65;
+}
+
+.osp-isdb-tuples {
+    width: auto;
+    max-width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.osp-isdb-tuples th,
+.osp-isdb-tuples td {
+    padding: 2px 12px 2px 0;
+    text-align: left;
+    vertical-align: top;
+    white-space: nowrap;
+}
+
+.osp-isdb-tuples th {
+    font-weight: 500;
+    opacity: .7;
+}
+
+.osp-isdb-tuples td.osp-isdb-ports {
+    font-family: var(--osp-mono, monospace);
+    white-space: normal;
+    word-break: break-word;
+}
+
+.osp-isdb-warn {
+    color: #8a6100;
+}
+
+/* ---------- multitext: free text rows in the chip field box (OSP.widgets.multitext) ---------- */
+
+.osp-multitext {
+    cursor: text;
+}
+
+.osp-multitext .osp-mt-rows {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 2px;
+    width: 100%;
+}
+
+.osp-multitext .osp-mt-row {
+    display: flex;
+    align-items: center;
+    max-width: none;
+    width: 100%;
+}
+
+.osp-multitext .osp-mt-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 1.8em;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+}
+
+.osp-multitext .osp-mt-row:focus-within {
+    background: var(--osp-soft);
+}
+
+.osp-multitext .osp-chip-remove:disabled {
+    visibility: hidden;
+}
+
+.osp-multitext .osp-chip-add[hidden] {
+    display: none;
+}

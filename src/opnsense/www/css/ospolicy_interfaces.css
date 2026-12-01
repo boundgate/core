@@ -1,0 +1,766 @@
+/*
+ * Network > Interfaces (list and editor). Local to these pages, loaded after ospolicy.css and
+ * ospolicy_list.css (list) / ospolicy_form.css (editor, html.osp-ui2): the list and the editor look
+ * like Firewall Policy (group bands, row height, type size, header, section bands), this file only
+ * adds what is specific to interfaces (port panel, tree, addresses, status, DHCP, checkboxes).
+ * Fluid by design: em / % / fr, flex and grid wrapping. No fixed widths.
+ * Colours come from the theme (--osp-accent etc.), only semantic colours are fixed.
+ */
+
+/* ---------- page ---------- */
+
+.pn-page {
+    --pn-ok: #2E8B57;
+    --pn-bad: #C9302C;
+    --pn-muted: rgba(127, 127, 127, .9);
+    --pn-gap: clamp(.5em, 1vw, .875em);
+    /* Bootstrap 3 sets html to 10px: same fluid 14-15px as the policy list (--ospl-fs) */
+    font-size: clamp(14px, 13px + .1vw, 15px);
+    /* the page column is a flex item: never let the table's minimum width widen the page */
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    contain: inline-size;
+}
+
+.pn-page [hidden] {
+    display: none !important;
+}
+
+/* ---------- port panel ---------- */
+
+.pn-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pn-gap) calc(var(--pn-gap) * 1.5);
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 0 var(--pn-gap);
+    padding: .6em 1em;
+    border: 1px solid var(--osp-border-strong, #C8CED3);
+    border-radius: .3em;
+    background: var(--osp-surface, #FFFFFF);
+}
+
+.pn-panel-title {
+    font-weight: 600;
+    opacity: .8;
+}
+
+.pn-panel-ports {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4em;
+    min-width: 0;
+}
+
+.pn-port {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 4.5em;
+    padding: .3em .4em;
+    border: 1px solid transparent;
+    border-radius: .2em;
+    background: transparent;
+    font-size: inherit;
+    line-height: 1.2;
+}
+
+.pn-port:hover,
+.pn-port:focus {
+    border-color: var(--osp-accent);
+    outline: none;
+}
+
+.pn-port-jack {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.3em;
+    aspect-ratio: 4 / 3;
+    border-radius: .2em;
+    background: #9AA3AA;
+    color: #FFFFFF;
+}
+
+.pn-port--up .pn-port-jack {
+    background: var(--pn-ok);
+}
+
+.pn-port--nocarrier .pn-port-jack {
+    background: var(--pn-bad);
+}
+
+.pn-port-name {
+    margin-top: .2em;
+    font-size: .875em;
+    font-weight: 600;
+}
+
+.pn-port-alias {
+    font-size: .75em;
+    opacity: .7;
+}
+
+/* ---------- list: ospolicy_list.css (.ospl-page) does the table, toolbar and group bands ---------- */
+
+.pn-page .ospl-root,
+.pn-page .ospl-root .tabulator {
+    max-width: 100%;
+    min-width: 0;
+}
+
+.pn-page .ospl-table {
+    min-width: 0;
+}
+
+/* last resort for very narrow screens: scroll inside the table, never the page */
+.pn-page .ospl-root .tabulator .tabulator-tableholder {
+    overflow-x: auto;
+}
+
+.pn-page .ospl-toolbar .btn-group {
+    display: inline-flex;
+    flex-wrap: nowrap;
+}
+
+/* plain search box (no filter builder on this list), same height as the toolbar buttons */
+.pn-page .ospl-toolbar > .ospl-search {
+    position: relative;
+    display: block;
+}
+
+.pn-page .ospl-search > .fa {
+    position: absolute;
+    top: 50%;
+    left: .75em;
+    z-index: 2;
+    margin: 0;
+    transform: translateY(-50%);
+    opacity: .55;
+    pointer-events: none;
+}
+
+.pn-page .ospl-search .ospl-search-input.form-control {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: var(--ospl-ctl);
+    padding: 0 .6em 0 2.2em;
+    font-size: inherit;
+}
+
+.pn-create .caret,
+.pn-view-toggle .caret {
+    margin-left: .4em;
+}
+
+.pn-create-menu,
+.pn-view-menu {
+    min-width: 12em;
+    font-size: .9375em;
+}
+
+.pn-create-menu > li > a,
+.pn-view-menu > li > a {
+    display: flex;
+    align-items: center;
+    gap: .55em;
+    padding: .5em 1em;
+}
+
+.pn-view-menu > li.active > a,
+.pn-view-menu > li.active > a:hover,
+.pn-view-menu > li.active > a:focus {
+    background: var(--osp-accent);
+    color: #FFFFFF;
+}
+
+/* narrow columns (e.g. Admin. Access) wrap their title at word boundaries instead of an ellipsis */
+.pn-page .ospl-root .tabulator .tabulator-header .tabulator-col .tabulator-col-title {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
+.pn-page .ospl-root .tabulator-row:not(.tabulator-group) {
+    cursor: default;
+}
+
+/* cells wrap at word boundaries and never clip (addresses, member lists) */
+.pn-page .ospl-root .tabulator-row .tabulator-cell {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+}
+
+/* ---------- cells ---------- */
+
+.pn-name {
+    display: flex;
+    align-items: flex-start;
+    gap: .5em;
+    min-width: 0;
+}
+
+.pn-tree {
+    flex: 0 0 auto;
+    width: .8em;
+    height: .8em;
+    margin: .15em -.25em 0 -1.05em;
+    border-bottom: 1px solid var(--pn-muted);
+    border-left: 1px solid var(--pn-muted);
+    opacity: .6;
+}
+
+.pn-twisty,
+.pn-twisty-space {
+    flex: 0 0 auto;
+    width: 1.3em;
+    margin-right: -.2em;
+}
+
+.pn-twisty {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    line-height: inherit;
+    opacity: .75;
+}
+
+.pn-twisty:hover,
+.pn-twisty:focus {
+    color: var(--osp-accent);
+    opacity: 1;
+}
+
+.pn-sub-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .15em;
+    margin: .15em 0;
+    padding: 0 .5em 0 .25em;
+    border: 1px solid var(--osp-accent);
+    border-radius: 1em;
+    background: transparent;
+    color: var(--osp-accent);
+    font-size: .8em;
+    line-height: 1.5;
+}
+
+.pn-kind-icon {
+    flex: 0 0 auto;
+    width: 1.2em;
+    color: var(--osp-accent);
+    text-align: center;
+}
+
+.pn-name-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 .6em;
+    min-width: 0;
+}
+
+/* whole words only: the shared cell style allows breaks anywhere */
+.pn-page .ospl-cell,
+.pn-name-text,
+.pn-name-text * {
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
+.pn-name-main,
+.pn-alias {
+    display: inline-block;
+}
+
+.pn-name-main {
+    font-weight: 600;
+}
+
+.pn-alias {
+    margin-left: .35em;
+}
+
+.pn-device {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: .4em;
+    font-size: .87em;
+    opacity: .6;
+}
+
+.pn-flag {
+    font-style: italic;
+}
+
+.pn-flag--off {
+    color: var(--pn-bad);
+    opacity: 1;
+}
+
+.pn-muted {
+    opacity: .55;
+}
+
+.pn-address {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .25em .4em;
+    min-width: 0;
+}
+
+/* addresses break only at the <wbr> after each ':' (see addressNode) */
+.pn-addr {
+    min-width: 0;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
+.pn-mode {
+    padding: 0 .35em;
+    border-radius: .2em;
+    background: rgba(127, 127, 127, .14);
+    font-size: .8em;
+}
+
+.pn-link {
+    white-space: nowrap;
+}
+
+.pn-link .fa {
+    margin-right: .25em;
+}
+
+.pn-link--up .fa,
+.pn-ok {
+    color: var(--pn-ok);
+}
+
+.pn-link--down .fa,
+.pn-link--absent .fa {
+    opacity: .5;
+}
+
+.pn-link--nocarrier .fa {
+    color: var(--pn-bad);
+}
+
+.pn-role {
+    display: inline-block;
+    padding: 0 .45em;
+    border: 1px solid currentColor;
+    border-radius: .2em;
+    font-size: .8em;
+    font-weight: 600;
+}
+
+.pn-role--wan {
+    color: var(--pn-bad);
+}
+
+.pn-role--lan {
+    color: var(--osp-accent);
+}
+
+.pn-role--dmz {
+    color: #B8860B;
+}
+
+.pn-refs {
+    font-weight: 600;
+}
+
+.pn-ref-list {
+    margin: 0;
+    padding-left: 1.2em;
+    line-height: 1.7;
+}
+
+/* ---------- editor: layout, section bands and rows from ospolicy_form.css (html.osp-ui2) ---------- */
+
+/* toggles wrap as whole buttons */
+.pn-editor .osp-toggle {
+    flex-wrap: wrap;
+    max-width: 100%;
+}
+
+.pn-checks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(8em, 100%), 1fr));
+    gap: .4em 1.2em;
+    max-width: 30em;
+    padding-top: .4em;
+}
+
+.pn-check {
+    display: inline-flex;
+    align-items: center;
+    gap: .45em;
+    margin: 0;
+    font-weight: 400;
+    cursor: pointer;
+}
+
+.pn-check input {
+    width: 1.05em;
+    height: 1.05em;
+    margin: 0;
+}
+
+.pn-info {
+    margin: 0;
+}
+
+.pn-info dt {
+    margin-top: .7em;
+    font-weight: 400;
+    opacity: .65;
+}
+
+.pn-info dt:first-child {
+    margin-top: 0;
+}
+
+.pn-info dd {
+    margin: .15em 0 0;
+    overflow-wrap: anywhere;
+}
+
+.pn-dhcp-summary {
+    display: flex;
+    flex-direction: column;
+    gap: .3em;
+    padding-top: .4em;
+}
+
+.pn-preview {
+    padding-top: .4em;
+    font-family: var(--bs-font-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+    overflow-wrap: anywhere;
+}
+
+/* ---------- DHCP / router advertisements ---------- */
+
+.pn-dhcp {
+    display: flex;
+    flex-direction: column;
+    gap: .1em;
+}
+
+.pn-dhcp .fa {
+    margin-right: .25em;
+}
+
+.pn-dhcp-detail {
+    font-size: .875em;
+    opacity: .8;
+}
+
+.pn-dhcp-configure {
+    font-size: .875em;
+}
+
+.pn-flags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4em .6em;
+    padding-top: .3em;
+}
+
+.pn-flag-chip {
+    padding: .05em .55em;
+    border: 1px solid var(--osp-border-strong, #C8CED3);
+    border-radius: 1em;
+    font-family: var(--bs-font-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+    font-size: .85em;
+    opacity: .6;
+}
+
+.pn-flag-chip.is-on {
+    border-color: var(--pn-ok);
+    color: var(--pn-ok);
+    opacity: 1;
+}
+
+.pn-note {
+    display: inline-flex;
+    align-items: center;
+    gap: .2em;
+    font-size: .85em;
+    opacity: .65;
+}
+
+.pn-unenforced {
+    opacity: .7;
+    text-decoration: underline dotted;
+    text-underline-offset: .2em;
+}
+
+.pn-family {
+    display: inline-block;
+    min-width: 1.8em;
+    margin-right: .3em;
+    font-size: .75em;
+    font-weight: 600;
+    opacity: .6;
+}
+
+/* ---------- DHCP server: IP address assignment rules ---------- */
+
+/* full width row below the label column (the list carries its own title) */
+.osp-row.pn-row-full {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.osp-row.pn-row-full > .osp-label {
+    display: none;
+}
+
+.pn-readonly {
+    display: inline-block;
+    padding-top: .35em;
+    font-family: var(--bs-font-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+}
+
+.pn-rules {
+    margin-top: .4em;
+}
+
+.pn-rules-title {
+    margin-bottom: .4em;
+    font-weight: 600;
+}
+
+.pn-rules-list {
+    border: 1px solid var(--osp-border);
+    border-radius: var(--osp-radius, 3px);
+    padding: .5em;
+}
+
+.pn-rules-note {
+    margin-top: .4em;
+    font-size: .85em;
+    opacity: .75;
+}
+
+.pn-rule-mac {
+    font-size: .95em;
+}
+
+.pn-rule-action {
+    white-space: nowrap;
+}
+
+.pn-rule-action--reserve .fa {
+    color: var(--osp-accent);
+}
+
+.pn-rule-action--block .fa {
+    color: var(--osp-deny);
+}
+
+.pn-clients-table {
+    width: 100%;
+}
+
+.pn-clients-table tbody tr {
+    cursor: pointer;
+}
+
+.pn-clients-table tr.is-selected {
+    background: var(--osp-soft);
+}
+
+.pn-clients-check {
+    width: 2.2em;
+}
+
+.pn-clients-empty {
+    padding: 1em 0;
+}
+
+.osp-ui2 .osp-row.pn-row-full {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.osp-row.pn-row-full > .osp-control,
+.pn-rules,
+.pn-rules-list,
+.pn-rules-list .ospl-root {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.pn-rules-list {
+    overflow: hidden;
+}
+
+.pn-rules-list .ospl-search {
+    flex: 1 1 8em;
+    min-width: 6em;
+}
+
+/* fixed interface name (reference firewall: not editable once created) */
+.pn-name-fixed {
+    display: inline-block;
+    padding-top: .35em;
+}
+
+.pn-role-note {
+    margin: .2em 0 0;
+    padding: .5em .75em;
+}
+
+/* secondary addresses: address + own administrative access per row */
+.pn-secondary-head {
+    display: grid;
+    grid-template-columns: minmax(10em, 16em) 1fr;
+    gap: .6em;
+    font-size: .85em;
+    opacity: .7;
+    margin-bottom: .2em;
+}
+
+.pn-secondary-row {
+    display: grid;
+    grid-template-columns: minmax(10em, 16em) 1fr auto;
+    gap: .6em;
+    align-items: center;
+    margin-bottom: .35em;
+}
+
+.pn-secondary-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .2em .9em;
+}
+
+.pn-secondary-check {
+    font-weight: normal;
+    margin: 0;
+    white-space: nowrap;
+}
+
+/* additional DHCP options */
+.pn-opt-toolbar {
+    margin-bottom: .4em;
+}
+
+.pn-dhcp-options {
+    margin: .4em 0 .8em;
+}
+
+.pn-opt-table {
+    width: 100%;
+    margin-bottom: 0;
+    border: 1px solid var(--osp-border);
+}
+
+.pn-opt-actions {
+    white-space: nowrap;
+    text-align: right;
+}
+
+/* DHCP monitor / Asset Identity Center status */
+.pn-status-dot {
+    display: inline-block;
+    width: .6em;
+    height: .6em;
+    border-radius: 50%;
+    background: var(--osp-border-strong);
+}
+
+.pn-status--leased .pn-status-dot,
+.pn-status--online .pn-status-dot {
+    background: var(--osp-accept);
+}
+
+.pn-status--reserved .pn-status-dot {
+    background: var(--osp-accent);
+}
+
+.pn-status--expired .pn-status-dot {
+    background: var(--osp-deny);
+}
+
+.pn-addr-list code {
+    font-size: .9em;
+}
+
+
+/* options lists: the table states "no entries" itself, no second empty notice */
+.pn-dhcp-options .ospl-empty {
+    display: none !important;
+}
+
+.osp-adv-rows .osp-row.pn-row-full,
+.osp-adv-rows .osp-row.pn-row-full > .osp-control,
+.pn-dhcp-options {
+    width: 100%;
+    max-width: 100%;
+}
+
+/* DHCP monitor / Asset Identity Center: the filter bar replaces the list's own search box */
+.pn-mon .ospl-search {
+    display: none !important;
+}
+
+.pn-mon .pn-filterbar {
+    margin: 8px 12px 0;
+}
+
+/* DHCP monitor: pool usage cards above the filter bar (rings: ospolicy_rings.css), a card filters the list */
+.pn-pools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 12px 12px 0;
+}
+
+.pn-pool {
+    flex: 0 1 230px;
+    min-width: 190px;
+    padding: 10px 12px 4px;
+    border: 1px solid rgba(43, 51, 57, .12);
+    border-radius: 3px;
+    background: #fff;
+    font-size: 13px;
+    color: #2B3339;
+    cursor: pointer;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.pn-pool:hover {
+    border-color: rgba(43, 51, 57, .3);
+}
+
+.pn-pool:focus-visible {
+    outline: 2px solid #C03E14;
+    outline-offset: 1px;
+}
+
+.pn-pool.is-selected {
+    border-color: #C03E14;
+    box-shadow: inset 0 0 0 1px #C03E14;
+}
+
+.pn-pool__title {
+    margin-bottom: 10px;
+    font-size: 1.07em;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

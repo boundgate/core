@@ -1,0 +1,422 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ *
+ * os-policy dropdown (js/ospolicy/ospolicy_dropdown.js): trigger, popup list, filter box.
+ * Colours come from the theme variables of ospolicy.css (--osp-surface / --osp-text / --osp-accent), so the
+ * light and dark themes both work.
+ */
+
+/* the native select stays in the page (value, events, tests), invisible and out of the tab order */
+select.osp-dd-native {
+    position: absolute !important;
+    width: 1px !important;
+    min-width: 0 !important;
+    height: 1px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+.osp-dd {
+    position: relative;
+    display: block;
+    min-width: 0;
+}
+
+/* ---------- trigger ---------- */
+
+.osp-dd-trigger {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding-right: 8px;
+    background-color: var(--osp-surface, #fff);
+    color: inherit;
+    font-weight: 400;
+    text-align: left;
+    cursor: pointer;
+    user-select: none;
+}
+
+/* a <button class="form-control">: the themes style .form-control fields by element, so the button would keep the
+   browser's button look (2px outset border, native appearance on macOS) */
+.osp-dd-trigger {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
+
+.osp-dd-trigger.form-control {
+    border-width: 1px;
+    border-style: solid;
+}
+
+.osp-dd-trigger::-moz-focus-inner {
+    padding: 0;
+    border: 0;
+}
+
+.osp-dd-trigger:not(.form-control) {
+    min-height: 30px;
+    padding: 3px 8px;
+    border: 1px solid var(--osp-border-strong, rgba(127, 127, 127, .42));
+    border-radius: var(--osp-radius, 3px);
+}
+
+.form-inline .osp-dd-trigger,
+.osp-dd-trigger.input-sm,
+.input-group .osp-dd-trigger {
+    display: inline-flex;
+    vertical-align: middle;
+}
+
+.form-inline .osp-dd-trigger {
+    width: auto;
+    min-width: 10em;
+}
+
+.osp-dd-trigger:hover:not([disabled]) {
+    border-color: var(--osp-border-strong, rgba(127, 127, 127, .6));
+}
+
+.osp-dd-trigger:focus {
+    outline: 0;
+}
+
+.osp-dd-trigger:focus-visible,
+.osp-dd-trigger.is-open {
+    border-color: var(--osp-accent, #2E8B57);
+    box-shadow: 0 0 0 1px var(--osp-accent, #2E8B57) inset;
+}
+
+.osp-dd-trigger.is-open:not(.is-flipped) {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.osp-dd-trigger.is-open.is-flipped {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+
+.osp-dd-trigger[disabled] {
+    cursor: not-allowed;
+    opacity: .7;
+}
+
+.has-error .osp-dd-trigger,
+.osp-row--error .osp-dd-trigger {
+    border-color: #a94442;
+}
+
+.osp-dd-value {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+}
+
+.osp-dd-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.osp-dd-placeholder {
+    opacity: .6;
+}
+
+.osp-dd-chevron {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    margin-left: auto;
+    background-color: currentColor;
+    opacity: .7;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M2.5 4.25 6 7.75l3.5-3.5'/%3E%3C/svg%3E") center / 12px 12px no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M2.5 4.25 6 7.75l3.5-3.5'/%3E%3C/svg%3E") center / 12px 12px no-repeat;
+    transition: transform .12s;
+}
+
+.osp-dd-trigger.is-open .osp-dd-chevron {
+    transform: rotate(180deg);
+}
+
+/* inside the shared forms: the size of the other fields */
+.osp-control .osp-dd-trigger {
+    width: 100%;
+}
+
+.osp-ui2 .osp-control .osp-dd-trigger {
+    height: var(--osp2-control-h);
+    padding: .2em .6em;
+    font-size: 1em;
+    line-height: 1.4;
+}
+
+/* ---------- popup ---------- */
+
+.osp-dd-pop {
+    position: fixed;
+    z-index: 3100;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    border: 1px solid var(--osp-accent, #2E8B57);
+    border-radius: 0 0 var(--osp-radius, 3px) var(--osp-radius, 3px);
+    background: var(--osp-surface, #fff);
+    color: var(--osp-text, #2B3339);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, .18);
+    font-size: var(--slate-fs, 14px);
+    line-height: 1.35;
+    text-align: left;
+}
+
+.osp-dd-pop.is-flipped {
+    border-radius: var(--osp-radius, 3px) var(--osp-radius, 3px) 0 0;
+    box-shadow: 0 -6px 16px rgba(0, 0, 0, .14);
+}
+
+.osp-dd-search {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    height: 30px;
+    margin: 5px 5px 3px;
+    padding: 0 6px;
+    border: 1px solid var(--osp-border-strong, rgba(127, 127, 127, .42));
+    border-radius: var(--osp-radius, 3px);
+    background: var(--osp-surface, #fff);
+}
+
+.osp-dd-search:focus-within {
+    border-color: var(--osp-accent, #2E8B57);
+}
+
+.osp-dd-search-icon {
+    opacity: .6;
+}
+
+input.osp-dd-filter {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    padding: 0 2px;
+    border: 0 !important;
+    outline: 0;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: inherit;
+    font: inherit;
+    appearance: none;
+}
+
+.osp-dd-clear {
+    flex: none;
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    opacity: .6;
+    cursor: pointer;
+}
+
+.osp-dd-clear:hover {
+    opacity: 1;
+}
+
+.osp-dd-list {
+    flex: 1 1 auto;
+    padding: 3px 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    outline: 0;
+}
+
+.osp-dd-group + .osp-dd-group,
+.osp-dd-option + .osp-dd-group {
+    margin-top: 2px;
+    border-top: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+}
+
+.osp-dd-group-head {
+    padding: 5px 10px 2px;
+    font-size: .86em;
+    font-weight: 600;
+    opacity: .65;
+    white-space: nowrap;
+}
+
+.osp-dd-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+    padding: 3px 10px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.osp-dd-group .osp-dd-option {
+    padding-left: 18px;
+}
+
+.osp-dd-option.is-active {
+    background: rgba(127, 127, 127, .16);
+}
+
+.osp-dd-option.is-selected {
+    background: color-mix(in srgb, var(--osp-accent, #2E8B57) 13%, transparent);
+}
+
+.osp-dd-option.is-selected.is-active {
+    background: color-mix(in srgb, var(--osp-accent, #2E8B57) 22%, transparent);
+}
+
+.osp-dd-option.is-disabled {
+    cursor: default;
+    opacity: .45;
+}
+
+.osp-dd-option .osp-dd-text {
+    flex: 0 1 auto;
+}
+
+.osp-dd-sub {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    font-size: .87em;
+    opacity: .62;
+    text-overflow: ellipsis;
+}
+
+.osp-dd-check {
+    flex: none;
+    margin-left: auto;
+    padding-left: 10px;
+    color: var(--osp-accent, #2E8B57);
+    visibility: hidden;
+}
+
+.osp-dd-option.is-selected .osp-dd-check {
+    visibility: visible;
+}
+
+.osp-dd-nodeco {
+    flex: none;
+    width: 14px;
+}
+
+.osp-dd-list:not(.has-deco) .osp-dd-nodeco {
+    display: none;
+}
+
+mark.osp-dd-hl {
+    padding: 0;
+    border-radius: 1px;
+    background: #FFE45C;
+    color: #222;
+}
+
+.osp-dd-empty {
+    padding: 6px 12px 8px;
+    font-style: italic;
+    opacity: .65;
+}
+
+/* ---------- decoration: status, colour dot, icon ---------- */
+
+.osp-dd-status,
+.osp-dd-dot {
+    flex: none;
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.osp-dd-status {
+    width: 14px;
+    height: 14px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+}
+
+.osp-dd-status--up {
+    background-color: var(--osp-accept, #2E8B57);
+}
+
+.osp-dd-status--down {
+    background-color: var(--osp-deny, #C0392B);
+}
+
+.osp-dd-status--off {
+    border: 2px solid rgba(127, 127, 127, .7);
+    background: transparent;
+    width: 10px;
+    height: 10px;
+    margin: 0 2px;
+}
+
+.osp-dd-dot {
+    margin: 0 2px;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .15) inset;
+}
+
+.osp-dd-icon {
+    flex: none;
+    width: 14px;
+    opacity: .8;
+}
+
+.osp-dd-pop .osp-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* hidden triggers (select.hidden is mirrored) and the compact dropdown of the toggle widget */
+.osp-dd-trigger[hidden],
+.osp-toggle-wrap:not(.is-compact) .osp-dd-trigger.osp-toggle-select {
+    display: none !important;
+}
+
+/* a select that was not full width keeps its width (toolbars, table cells, inline labels) */
+.osp-dd-trigger.osp-dd-inline {
+    display: inline-flex;
+    vertical-align: middle;
+}

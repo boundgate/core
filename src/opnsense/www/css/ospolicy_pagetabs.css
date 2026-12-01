@@ -1,0 +1,178 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/*
+ * Page tabs (ul.ospl-pagetabs, see js/ospolicy/ospolicy_pagetabs.js): the tab bar is the page header.
+ * The script moves the bar into header.page-content-head and sets body.ospl-pagetabs-on while it is shown;
+ * the page title stays in the DOM, visually hidden.
+ *
+ * Sizes follow the reference console at the same viewport: a 2.5rem strip (1px bottom rule included),
+ * plain 1.125rem tab labels with 1rem side padding, the first tab flush with the content edge, the active
+ * tab in the accent colour with a 2px underline drawn over the strip's rule. Colours are ours.
+ * Everything is scoped to .ospl-pagetabs / body.ospl-pagetabs-on: stock .nav-tabs are untouched.
+ */
+
+.ospl-pagetabs {
+    --ospl-pagetabs-accent: var(--slate-accent, #C03E14);
+    --ospl-pagetabs-rule: var(--slate-border, #DDE2E6);
+    --ospl-pagetabs-text: #5A636B;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: #fff;
+    box-shadow: inset 0 -1px 0 var(--ospl-pagetabs-rule);
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.ospl-pagetabs::-webkit-scrollbar {
+    display: none;
+}
+
+.ospl-pagetabs[hidden] {
+    display: none;
+}
+
+/* a bar the script has not moved (no layout header): keep the strip look on the page background */
+.page-content-main .ospl-pagetabs {
+    margin-bottom: 1rem;
+}
+
+.ospl-pagetabs > li {
+    flex: 0 0 auto;
+    float: none;
+    margin: 0;
+    padding: 0;
+}
+
+.ospl-pagetabs > li > a {
+    display: flex;
+    align-items: center;
+    height: 2.5rem;
+    /* labels sit slightly above the middle of the strip, like the reference */
+    padding: 0 1rem .3125rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ospl-pagetabs-text);
+    font-size: 1.125rem;
+    font-weight: 400;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    outline: 0;
+}
+
+.ospl-pagetabs > li > a:hover {
+    color: var(--ospl-pagetabs-accent);
+    background: transparent;
+    text-decoration: none;
+}
+
+.ospl-pagetabs > li > a:focus {
+    background: transparent;
+    text-decoration: none;
+}
+
+.ospl-pagetabs > li > a:focus-visible {
+    box-shadow: inset 0 0 0 2px rgba(192, 62, 20, .45);
+}
+
+.ospl-pagetabs > li.active > a,
+.ospl-pagetabs > li > a.active,
+.ospl-pagetabs > li > a[aria-selected="true"] {
+    color: var(--ospl-pagetabs-accent);
+    box-shadow: inset 0 -2px 0 var(--ospl-pagetabs-accent);
+}
+
+.ospl-pagetabs > li.active > a:focus-visible,
+.ospl-pagetabs > li > a[aria-selected="true"]:focus-visible {
+    box-shadow: inset 0 -2px 0 var(--ospl-pagetabs-accent), inset 0 0 0 2px rgba(192, 62, 20, .45);
+}
+
+.ospl-pagetabs > li.disabled > a {
+    color: #A3AAB0;
+    cursor: not-allowed;
+}
+
+/* more tabs beyond the edge (narrow widths) */
+.ospl-pagetabs--more-end {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+
+.ospl-pagetabs--more-start {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+}
+
+.ospl-pagetabs--more-start.ospl-pagetabs--more-end {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+}
+
+/* ---------- header mode: the bar replaces the page title bar ---------- */
+
+body.ospl-pagetabs-on header.page-content-head {
+    padding: 0;
+    min-height: 0;
+    border-bottom: 0;
+    background: #fff;
+}
+
+/* the title stays for screen readers, the document title and the theme scripts */
+body.ospl-pagetabs-on header.page-content-head > .container-fluid {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+body.ospl-pagetabs-on header.page-content-head > .ospl-pagetabs {
+    width: 100%;
+}
+
+/* not display: none, jQuery .show() on the bar would then force display: block */
+body:not(.ospl-pagetabs-on) header.page-content-head > .ospl-pagetabs {
+    position: absolute;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+}

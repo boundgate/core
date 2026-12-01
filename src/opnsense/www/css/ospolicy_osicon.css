@@ -1,0 +1,72 @@
+/*
+ * OS / device type icons of the passive device detection (www/js/ospolicy/ospolicy_osicon.js).
+ * Copyright (C) 2026 Boundgate contributors, BSD 2-clause (see ospolicy_osicon.js)
+ * Font Awesome glyphs only, in the systems' usual colours (Linux neutral); html.osp-os-dark switches the colours that need it.
+ */
+:root {
+    --osp-os-windows: #0078D4;
+    --osp-os-apple: #000000;
+    --osp-os-android: #3DDC84;
+    --osp-os-android-edge: #1E7A47;
+    --osp-os-linux: #333333;
+    --osp-os-chrome: #4285F4;
+    --osp-os-freebsd: #AB2B28;
+    --osp-os-neutral: #6B7780;
+}
+
+html.osp-os-dark {
+    --osp-os-windows: #3A9BEA;
+    --osp-os-apple: #A2AAAD;
+    --osp-os-linux: #D0D5D9;
+    --osp-os-android-edge: transparent;
+    --osp-os-chrome: #6EA1F7;
+    --osp-os-freebsd: #E0605C;
+    --osp-os-neutral: #A8B3BB;
+}
+
+.osp-os {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25em;
+    height: 1.25em;
+    vertical-align: -.2em;
+    line-height: 1;
+}
+
+.osp-os > i {
+    font-size: 1em;
+    line-height: 1;
+}
+
+.osp-os--windows { color: var(--osp-os-windows); }
+.osp-os--apple { color: var(--osp-os-apple); }
+.osp-os--chrome { color: var(--osp-os-chrome); }
+.osp-os--freebsd { color: var(--osp-os-freebsd); }
+/* network equipment: plain glyphs in the theme's text colour */
+.osp-os--firewall,
+.osp-os--switch,
+.osp-os--ap,
+.osp-os--router,
+.osp-os--wlc { color: inherit; }
+
+.osp-os--microchip,
+.osp-os--print,
+.osp-os--network,
+.osp-os--type { color: var(--osp-os-neutral); }
+
+/* Android green is light: a thin darker edge keeps the glyph visible on white */
+.osp-os--android { color: var(--osp-os-android); }
+.osp-os--android > i {
+    -webkit-text-stroke: .6px var(--osp-os-android-edge);
+}
+
+/* Linux: the plain penguin glyph in a neutral dark (light grey on dark pages) */
+.osp-os--linux { color: var(--osp-os-linux); }
+
+/* brick wall of firewalls (inline SVG, ospolicy_osicon.js): the size of a glyph, on its baseline */
+.osp-os > .osp-icon-firewall {
+    width: .95em;
+    height: .95em;
+    display: block;
+}

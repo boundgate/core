@@ -1,0 +1,11 @@
+<menu>
+    <!-- merges into the "Policy & Objects" menu of the Policy module -->
+    <PolicyObjects>
+        <Addresses>
+            <Edit url="/ui/policy/address#*" visibility="hidden"/>
+        </Addresses>
+        <IPPools order="45" VisibleName="IP Pools" url="/ui/policy/ip_pool" cssClass="fa fa-tint fa-fw">
+            <Edit url="/ui/policy/ip_pool#*" visibility="hidden"/>
+        </IPPools>
+    </PolicyObjects>
+</menu>

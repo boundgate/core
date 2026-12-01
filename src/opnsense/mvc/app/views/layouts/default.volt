@@ -13,8 +13,8 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
 
-    <title>{{headTitle|default("OPNsense") }} | {{system_hostname}}.{{system_domain}}</title>
-    {% set theme_name = ui_theme|default('opnsense') %}
+    <title>{{headTitle|default(product_name) }} | {{system_hostname}}.{{system_domain}}</title>
+    {% set theme_name = ui_theme|default('slate') %}
 
     <!-- Favicon -->
     <link href="{{ cache_safe('/ui/themes/%s/build/images/favicon.png' | format(theme_name)) }}" rel="shortcut icon">
@@ -42,6 +42,18 @@
 
     <!-- theme JS -->
     <script src="{{ cache_safe(theme_file_or_default('/js/theme.js', theme_name)) }}"></script>
+
+    <!-- os-policy: administrator profile of this page (read only pages hide their write actions) -->
+    <script>
+      window.OSPolicyAccess = {{ ospAccess|default('null') }};
+      (function (a, d) {
+        if (!a) { return; }
+        if (a.readOnly) { d.documentElement.classList.add('osp-ro'); }
+        (a.assets || []).forEach(function (u) {
+          d.write(/\.css(\?|$)/.test(u) ? '<link rel="stylesheet" href="' + u + '">' : '<script src="' + u + '"><\/script>');
+        });
+      })(window.OSPolicyAccess, document);
+    </script>
 
     <script>
             // setup default scripting after page loading.
@@ -229,7 +241,7 @@
             });
         </script>
   </head>
-  <body>
+  <body data-product="{{ product_name }}" data-upstream="{{ product_upstream_version|default('') }}">
   <header class="page-head">
     <nav class="navbar navbar-default">
       <div class="container-fluid">

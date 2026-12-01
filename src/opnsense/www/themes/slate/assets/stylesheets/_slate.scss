@@ -1,0 +1,1631 @@
+// Slate theme overrides, loaded last from main.scss.
+// Dark header and sidebar, flat light content area.
+//
+// Layout and sizing follow the console of the reference firewall (sidebar sections with chevrons, a slim
+// top bar, comfortable 14-15px text and ~37px table rows); colours stay our own palette.
+// Everything is fluid: widths come from clamp()/%/fr, nothing is tuned for one viewport.
+//
+// Shared sizing tokens (other os-policy CSS files can use them):
+//   --slate-fs        body / table text (14px .. 15px)
+//   --slate-fs-sm     secondary text (12.5px .. 13px)
+//   --slate-row-h     comfortable table row height (37px)
+//   --slate-ctl-h     form control / toolbar button height (30px)
+//   --slate-gap       panel spacing (10px .. 16px)
+//   --slate-side-w    sidebar width (208px .. 250px)
+//   --slate-head-h    top bar height (40px)
+//   --slate-foot-h    page footer height
+//   --slate-accent    accent colour
+// Note: html font-size is 100% here (1rem = 16px), Bootstrap 3 itself only uses px.
+
+:root {
+  --slate-fs: clamp(14px, 12.33px + .167vw, 15px);
+  --slate-fs-sm: clamp(12.5px, 11.5px + .1vw, 13px);
+  --slate-row-h: 37px;
+  --slate-ctl-h: 30px;
+  --slate-gap: clamp(10px, 4px + .6vw, 16px);
+  --slate-side-w: clamp(208px, 96px + 9.6vw, 250px);
+  --slate-head-h: 40px;
+  --slate-foot-h: 34px;
+  --slate-accent: #{$slate-accent};
+  --slate-border: #{$slate-border};
+}
+
+html {
+  font-size: 100%;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "SourceSansProRegular", "Helvetica Neue", Arial, sans-serif;
+  font-size: var(--slate-fs);
+  line-height: $line-height-base;
+  color: map-get($colors, text-color);
+}
+
+img, svg, canvas, video {
+  max-width: 100%;
+}
+
+td, th {
+  overflow-wrap: break-word;
+}
+
+/* =====================================================================
+   Top bar
+   Layout like the reference firewall, built by theme.js on top of the stock markup (body.slate-hdr):
+   [mark HOSTNAME v] [=] [search]                    [>_] [? v] [bell n v] [user v]
+   Without theme.js the stock header keeps working with the base rules below.
+   ===================================================================== */
+.page-head .navbar-default {
+  background: $slate-header;
+  border: 0;
+  border-radius: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+  min-height: var(--slate-head-h);
+  margin-bottom: 0;
+
+  > .container-fluid {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    min-height: var(--slate-head-h);
+    padding-left: 0;
+    padding-right: 0;
+
+    &::before, &::after { display: none; }
+  }
+
+  .navbar-header {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    float: none;
+    margin: 0;
+    height: var(--slate-head-h);
+  }
+
+  .navbar-brand {
+    margin: 0 !important;
+    display: flex;
+    align-items: center;
+    height: var(--slate-head-h);
+    padding: 0 12px;
+    float: none;
+
+    img.brand-logo, img.brand-icon {
+      height: 30px;
+      width: auto;
+    }
+  }
+
+  .navbar-text,
+  .navbar-nav > li > a {
+    color: map-get($colors, navbar-default-color);
+  }
+
+  .navbar-toggle {
+    border-color: $slate-side-active;
+    margin: 0 12px 0 auto;
+    .icon-bar { background: $slate-side-text; }
+    &:hover, &:focus { background: $slate-side-hover; }
+  }
+
+  .navbar-collapse {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-right: 0;
+  }
+
+  .navbar-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+    margin: 0 0 0 auto;
+    float: right;
+    height: var(--slate-head-h);
+
+    > li {
+      float: none;
+      display: flex;
+      align-items: center;
+      height: 100%;
+    }
+  }
+
+  .navbar-text {
+    margin: 0;
+    float: none;
+  }
+
+  // stock menu search (fallback layout: icon inside the input)
+  .navbar-form {
+    margin: 0 12px 0 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+
+    .input-group {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-group-addon {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      width: auto;
+      padding: 0 9px;
+      background: transparent !important;
+      border: 0 !important;
+      color: $slate-side-muted;
+      pointer-events: none;
+    }
+
+    .form-control {
+      width: clamp(150px, 16vw, 280px) !important;
+      height: var(--slate-ctl-h);
+      padding-left: 30px;
+      border-radius: 3px !important;
+      background: $slate-side-hover;
+      border-color: $slate-side-active;
+      color: #fff;
+      box-shadow: none;
+
+      &::placeholder { color: $slate-side-muted; }
+
+      &:focus {
+        background: #fff;
+        color: map-get($colors, text-color);
+        border-color: $slate-accent;
+      }
+    }
+
+    .typeahead.dropdown-menu {
+      max-width: min(440px, 90vw);
+    }
+  }
+}
+
+// hamburger that collapses the sidebar (stock button, restyled)
+button.toggle-sidebar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: var(--slate-head-h);
+  margin: 0;
+  padding: 0;
+  float: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: $slate-side-text;
+  font-size: 17px;
+
+  &:hover, &:focus-visible {
+    background: $slate-side-hover;
+    color: #fff;
+    outline: none;
+  }
+
+  > i.fa { --fa: "\f0c9"; } // bars, regardless of the stock chevron direction
+}
+
+// ---- top bar buttons (icon / icon + text), full bar height like the reference firewall ----
+.slate-tb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--slate-head-h);
+  min-width: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: $slate-side-text;
+  font-size: 16px;
+  line-height: 1;
+  white-space: nowrap;
+
+  &:hover, &:focus-visible {
+    background: $slate-side-hover;
+    color: #fff;
+    outline: none;
+  }
+
+  &:disabled { opacity: .6; cursor: progress; }
+
+  .slate-caret { font-size: 11px; color: $slate-side-muted; }
+  &:hover .slate-caret { color: #fff; }
+}
+
+.slate-dd.open > .slate-dd-toggle,
+.slate-dd.open > .slate-dd-toggle:hover {
+  background: #F1F3F5;
+  color: map-get($colors, text-color);
+
+  .slate-caret { color: #5B6770; }
+}
+
+// ">_" prompt glyph in the console button
+.slate-prompt {
+  font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  font-style: normal;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -1px;
+}
+
+// ---- dropdown menus (host, help, user) ----
+.slate-dd {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.slate-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 1035;
+  min-width: 200px;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid $slate-border;
+  border-radius: 0 0 3px 3px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+  color: map-get($colors, text-color);
+  font-size: var(--slate-fs);
+  text-align: left;
+  white-space: nowrap;
+
+  .slate-dd.open > & { display: block; }
+
+  > li { position: relative; }
+
+  > li > a {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 6px 14px 6px 12px;
+    color: map-get($colors, text-color);
+    text-decoration: none;
+    line-height: 20px;
+    cursor: pointer;
+
+    &:hover, &:focus {
+      background: #F1F3F5;
+      color: map-get($colors, text-color);
+      outline: none;
+    }
+
+    &:focus-visible { box-shadow: inset 2px 0 0 $slate-accent; }
+  }
+
+  .slate-mi-icon {
+    width: 16px;
+    text-align: center;
+    color: #5B6770;
+    font-size: 14px;
+  }
+
+  .slate-mi-label { flex: 1 1 auto; }
+
+  .slate-sub-arrow {
+    margin-left: 18px;
+    color: #5B6770;
+  }
+
+  > .slate-divider {
+    height: 1px;
+    margin: 4px 0;
+    background: $slate-border;
+  }
+
+  > .slate-menu-head {
+    padding: 5px 14px 3px 12px;
+    line-height: 20px;
+    color: map-get($colors, text-color);
+    cursor: default;
+
+    &.slate-strong { font-weight: 600; }
+    &.slate-muted, &.slate-version { color: #5B6770; }
+    &:empty { display: none; }
+  }
+
+  // flyout (System >, Configuration >): opens to the left of the menu, like the reference firewall
+  > li.slate-sub.open > a,
+  > li.slate-sub:hover > a {
+    background: #F1F3F5;
+  }
+
+  .slate-submenu {
+    top: -5px;
+    right: 100%;
+    margin-right: 1px;
+    border-radius: 3px;
+  }
+
+  > li.slate-sub.open > .slate-submenu { display: block; }
+}
+
+// ---- hostname above the sidebar ----
+.slate-host {
+  width: 100%;
+
+  > .slate-dd-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: var(--slate-head-h);
+    padding: 0 12px;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-size: var(--slate-fs);
+    font-weight: 600;
+    text-align: left;
+
+    &:hover, &:focus-visible {
+      background: $slate-side-hover;
+      outline: none;
+    }
+
+    .slate-caret {
+      margin-left: auto;
+      font-size: 11px;
+      color: $slate-side-muted;
+    }
+  }
+
+  .slate-host-mark {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+  }
+
+  .slate-host-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  > .slate-menu {
+    left: 0;
+    right: auto;
+    min-width: 220px;
+  }
+}
+
+// ---- search: icon that expands the input in place, page and object results below (theme.js) ----
+.slate-search {
+  display: flex;
+  align-items: center;
+  height: var(--slate-head-h);
+
+  .slate-search-btn { font-size: 15px; }
+
+  > .navbar-form {
+    position: relative;
+    margin: 0;
+    width: 0;
+    overflow: hidden;
+    visibility: hidden;
+    transition: width .15s ease-in-out, visibility 0s .15s;
+
+    .input-group-addon { display: none !important; }
+
+    // (beats the stock search box rule .page-head .navbar-default .navbar-form .form-control)
+    .form-control.slate-search-input {
+      width: 100% !important;
+      padding-left: 10px;
+    }
+  }
+
+  &.open {
+    > .slate-search-btn { background: $slate-side-active; color: #fff; }
+
+    > .navbar-form {
+      width: clamp(220px, 26vw, 420px);
+      margin: 0 0 0 4px;
+      overflow: visible;
+      visibility: visible;
+      transition: width .15s ease-in-out;
+    }
+  }
+
+  &.open.slate-has-results .slate-search-results { display: block; }
+}
+
+.slate-search-results {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 1040;
+  width: max(100%, min(620px, calc(100vw - 16px)));
+  max-height: min(420px, calc(100vh - var(--slate-head-h) - 16px));
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid $slate-border;
+  border-radius: 3px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+  color: map-get($colors, text-color);
+  font-size: var(--slate-fs);
+  text-align: left;
+
+  > li {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 6px 12px;
+    line-height: 20px;
+  }
+
+  .slate-sr-item {
+    cursor: pointer;
+
+    &.active {
+      background: #EAF2FA;
+      box-shadow: inset 3px 0 0 $slate-accent;
+    }
+  }
+
+  .slate-sr-path {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .slate-sr-section { color: #5B6770; }
+  .slate-sr-sep { color: #9AA4AC; }
+  .slate-sr-page { color: map-get($colors, text-color); }
+
+  b { font-weight: 700; color: map-get($colors, text-color); }
+
+  .slate-sr-hint {
+    flex: 0 0 auto;
+    padding: 0 6px;
+    border-radius: 3px;
+    background: #F1F3F5;
+    color: #5B6770;
+    font-size: var(--slate-fs-sm);
+    white-space: nowrap;
+  }
+
+  .slate-sr-empty {
+    color: #5B6770;
+    cursor: default;
+  }
+
+  // objects (interfaces, policies, addresses ...): type label in the accent colour, key field
+  // line under the path when only a key field matched
+  .slate-sr-type {
+    background: #E3EEF8;
+    color: #1F5F99;
+  }
+
+  .slate-sr-main {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+
+    > .slate-sr-path { flex: 0 0 auto; }
+  }
+
+  .slate-sr-detail {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #6B7780;
+    font-size: var(--slate-fs-sm);
+    line-height: 16px;
+  }
+
+  // narrow windows: full width under the top bar, whatever the input position
+  @media (max-width: 767px) {
+    position: fixed;
+    top: calc(var(--slate-head-h) + 2px);
+    left: 8px;
+    right: 8px;
+    width: auto;
+  }
+}
+
+// ---- notifications: the stock #system_status icon as a bell with a count badge ----
+// (stock JS hides #system_status while the search has focus: keep it)
+#system_status {
+  --fa: "\f0f3";
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 34px;
+  border-radius: 3px;
+  font-size: 16px;
+  color: $slate-side-text !important;
+
+  &:hover { background: $slate-side-hover; color: #fff !important; }
+}
+
+body.slate-hdr {
+  .slate-bell .slate-bell-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 100%;
+
+    .slate-caret {
+      position: absolute;
+      right: 9px;
+      top: 50%;
+      margin-top: -6px;
+      font-size: 11px;
+      color: $slate-side-muted;
+      pointer-events: none;
+    }
+  }
+
+  #system_status {
+    width: auto;
+    min-width: 40px;
+    height: var(--slate-head-h);
+    padding: 0 26px 0 12px;
+    justify-content: flex-start;
+    border-radius: 0;
+
+    &:hover, &:focus-visible { outline: none; }
+  }
+
+  // count right of the bell (like the reference firewall), caret after it; both let clicks through
+  .slate-bell-wrap.slate-has-count #system_status { padding-right: 46px; }
+
+  .slate-bell-wrap.slate-open #system_status,
+  .slate-bell-wrap.slate-open #system_status:hover {
+    background: #F1F3F5;
+    color: map-get($colors, text-color) !important;
+  }
+
+  .slate-bell-count {
+    position: absolute;
+    left: 31px;
+    top: 50%;
+    margin-top: -10px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: #8A99A3;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    pointer-events: none;
+
+    &.slate-empty { display: none; }
+  }
+
+  #system_status.text-danger ~ .slate-bell-count  { background: #E5484D; }
+  #system_status.text-warning ~ .slate-bell-count { background: #E8920C; }
+  #system_status.text-info ~ .slate-bell-count    { background: #3B8FD9; }
+
+  // ---- user ----
+  .slate-user > .slate-dd-toggle {
+    font-size: var(--slate-fs);
+    padding: 0 12px;
+
+    .fa-circle-user { font-size: 17px; }
+  }
+
+  .slate-user-name {
+    max-width: 14em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .slate-user > .slate-menu { min-width: 210px; }
+
+  // stock pieces replaced by the layout above
+  .page-head .navbar-brand,
+  #menu_messages {
+    display: none !important;
+  }
+
+  .page-head .navbar-default .navbar-header {
+    padding: 0;
+  }
+}
+
+// fallback (theme.js did not run): bell dot instead of the count
+body:not(.slate-hdr) #system_status {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    right: 10px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 2px solid $slate-header;
+    display: none;
+  }
+
+  &.text-danger::after  { display: block; background: #E5484D; }
+  &.text-warning::after { display: block; background: #F0A020; }
+  &.text-info::after    { display: block; background: #3B8FD9; }
+}
+
+// dialogs opened from the help menu
+.slate-keys {
+  margin: 0;
+
+  td:first-child { width: 40%; white-space: nowrap; }
+  kbd { background: #EEF1F3; color: map-get($colors, text-color); box-shadow: inset 0 -1px 0 #C8CFD4; }
+}
+
+.slate-about {
+  margin: 0;
+  dt { width: 100px; text-align: left; }
+  dd { margin-left: 110px; }
+}
+.slate-about-credits { margin: 14px 0 0; color: #5C6770; font-size: var(--slate-fs-sm); }
+.slate-about-links { margin: 8px 0 0; }
+
+/* =====================================================================
+   Frame: sidebar width, content offset, fixed header/footer heights
+   ===================================================================== */
+.page-content {
+  padding-top: var(--slate-head-h);
+  height: calc(100% - var(--slate-foot-h));
+}
+
+.page-side {
+  margin-top: var(--slate-head-h);
+  height: calc(100% - var(--slate-head-h)) !important;
+}
+
+@media (min-width: $screen-sm-min) {
+  // brand area as wide as the sidebar, sidebar-coloured, so the bar starts above the content
+  .page-head .navbar-default .navbar-header {
+    flex: 0 0 auto;
+    width: var(--slate-side-w);
+    background: $slate-side;
+    border-right: 1px solid darken($slate-side, 4%);
+  }
+
+  #navigation.page-side:not(.col-sidebar-left) {
+    width: var(--slate-side-w);
+  }
+
+  main.page-content.col-sm-9.col-sm-push-3 {
+    width: calc(100% - var(--slate-side-w));
+    left: var(--slate-side-w);
+  }
+
+  // collapsed (icon) sidebar: brand shrinks with it
+  body:has(#navigation.col-sidebar-left) .page-head .navbar-default .navbar-header {
+    width: 70px;
+    justify-content: center;
+  }
+
+  body:has(#navigation.col-sidebar-left) .slate-host > .slate-dd-toggle {
+    justify-content: center;
+
+    .slate-host-name, .slate-caret { display: none; }
+  }
+}
+
+/* =====================================================================
+   Sidebar
+   ===================================================================== */
+.page-side,
+#navigation,
+#navigation .page-side-nav,
+#mainmenu,
+#mainmenu .panel {
+  background: $slate-side !important;
+  border-color: darken($slate-side, 4%) !important;
+}
+
+.page-side {
+  scrollbar-width: thin;
+  scrollbar-color: $slate-side-active $slate-side;
+}
+
+#mainmenu {
+  margin-bottom: 0;
+  padding-bottom: 8px;
+
+  .list-group {
+    margin-bottom: 0;
+  }
+
+  .list-group-item {
+    position: relative;
+    display: block;
+    min-height: 32px;
+    padding: 6px 30px 6px 12px;
+    border: 0;
+    border-radius: 0 !important;
+    background: $slate-side;
+    color: $slate-side-text;
+    font-size: var(--slate-fs);
+    line-height: 20px;
+    white-space: nowrap;
+
+    &:hover,
+    &:focus {
+      background: $slate-side-hover;
+      color: #fff;
+      outline: none;
+    }
+
+    // stock left accent bar
+    &::before {
+      background: $slate-accent;
+      height: 100%;
+    }
+  }
+
+  // ---- level 1: icon, label, chevron ----
+  > div > a.list-group-item {
+    font-weight: 400;
+
+    > .__iconspacer {
+      width: 18px;
+      padding: 0;
+      margin-right: 9px;
+      font-size: 14px;
+      text-align: center;
+      color: $slate-side-muted;
+    }
+
+    &:hover > .__iconspacer { color: #fff; }
+  }
+
+  // chevron on every collapsible entry (level 1 sections and level 2 containers)
+  a.list-group-item[data-toggle="collapse"]::after {
+    content: "\f105";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    width: 12px;
+    margin-top: -10px;
+    line-height: 20px;
+    text-align: center;
+    font-size: 13px;
+    color: $slate-side-muted;
+    transition: transform .15s ease-in-out;
+  }
+
+  a.list-group-item[data-toggle="collapse"][aria-expanded="true"]::after,
+  a.list-group-item[data-toggle="collapse"]:not(.collapsed):has(+ .collapse.in)::after,
+  a.list-group-item[data-toggle="collapse"]:has(+ .collapsing)::after {
+    transform: rotate(90deg);
+  }
+
+  // open section header
+  > div > a.list-group-item.active-menu-title,
+  > div > a.list-group-item[aria-expanded="true"] {
+    background: $slate-side-active;
+    color: #fff;
+    font-weight: 600;
+
+    > .__iconspacer { color: #fff; }
+  }
+
+  // ---- level 2 and 3 ----
+  .collapse,
+  .collapsing {
+    background: darken($slate-side, 2.5%);
+  }
+
+  .collapse .list-group-item {
+    background: transparent;
+    color: $slate-side-text;
+    padding-left: 39px;
+
+    &:hover, &:focus {
+      background: $slate-side-hover;
+      color: #fff;
+    }
+  }
+
+  // the stock right-hand icons on level 2 become noise next to the chevrons: hide them
+  .collapse > a.list-group-item > div > div > div:last-child {
+    display: none !important;
+  }
+
+  .collapse > a.list-group-item > div {
+    table-layout: fixed;
+  }
+
+  .collapse > a.list-group-item > div > div > div:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  // level 2 container that holds level 3 items
+  .collapse > a.list-group-item[data-toggle="collapse"] {
+    color: $slate-side-text;
+  }
+
+  .collapse > a.list-group-item[data-toggle="collapse"][aria-expanded="true"],
+  .collapse > a.list-group-item.active-menu-title {
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .collapse .collapse {
+    background: darken($slate-side, 4.5%);
+  }
+
+  .collapse .collapse .list-group-item,
+  .menu-level-3-item {
+    padding-left: 51px !important;
+    font-size: var(--slate-fs) !important;
+  }
+
+  // active leaf: filled with the accent (reference firewall style selection)
+  .list-group-item.active,
+  .list-group-item.active:hover,
+  .list-group-item.active:focus,
+  .active-menu a.list-group-item.active {
+    background: $slate-accent;
+    color: #fff;
+    font-weight: 600;
+    border: 0;
+
+    &::before { width: 0; }
+  }
+
+  // stock "active-menu" accent bar on the open section
+  .active-menu a::before {
+    background: $slate-accent-light;
+  }
+
+  // group dividers (link classes osp-g0..2 from the PolicyUi menu collector): a line where two
+  // adjacent rendered entries belong to different groups; also between a level 2 container's
+  // subtree and the next entry. Pure CSS, the links themselves stay as they are.
+  @each $a in 0, 1, 2 {
+    @each $b in 0, 1, 2 {
+      @if $a != $b {
+        .collapse > a.osp-g#{$a} + a.osp-g#{$b},
+        .collapse > a.osp-g#{$a} + .collapse + a.osp-g#{$b},
+        .collapse > a.osp-g#{$a} + .collapsing + a.osp-g#{$b} {
+          margin-top: 3px;
+          border-top: 1px solid rgba(255, 255, 255, .2);
+          background-clip: padding-box;
+        }
+      }
+    }
+  }
+
+  // favourite star on the active item (inserted by theme.js)
+  .slate-fav {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    margin-top: -10px;
+    width: 18px;
+    line-height: 20px;
+    text-align: center;
+    font-size: 13px;
+    color: rgba(255, 255, 255, .85);
+    cursor: pointer;
+
+    &:hover { color: #fff; transform: scale(1.15); }
+  }
+}
+
+// collapsed (icon only) sidebar: compact 48px icon tiles, no labels/chevrons/stars;
+// the stock flyouts (opnsense_theme.js) still open on hover
+#navigation.col-sidebar-left {
+  #mainmenu a.list-group-item::after,
+  #mainmenu .slate-fav {
+    display: none !important;
+  }
+
+  > div > nav > #mainmenu > div > a.list-group-item {
+    height: 48px !important;
+    padding: 0 !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0 !important;
+    white-space: normal;
+
+    > span.__iconspacer {
+      width: auto !important;
+      height: auto !important;
+      margin: 0;
+      padding: 0 !important;
+      font-size: 18px !important;
+    }
+
+    > span:not(.__iconspacer) { display: none; }
+  }
+
+  > div > nav > #mainmenu > div > div.collapse.in {
+    margin-top: -48px !important;
+    background: $slate-side !important;
+  }
+
+  > div > nav > #mainmenu > div > div.collapse .list-group-item {
+    min-height: 30px;
+    line-height: 22px;
+    white-space: nowrap;
+  }
+}
+
+#navigation.col-sidebar-left > div.row > nav.page-side-nav {
+  border-right-color: darken($slate-side, 4%) !important;
+}
+
+#navigation.col-sidebar-left div.collapse.in,
+#navigation.col-sidebar-left div.collapse.in > div.collapse.in {
+  border-color: darken($slate-side, 6%) !important;
+  box-shadow: 2px 2px 6px rgba(0, 0, 0, .3) !important;
+}
+
+#navigation.col-sidebar-left > div > nav > #mainmenu > div > div.collapse.in,
+#navigation.col-sidebar-left > div > nav > #mainmenu > div > div.collapse.in > div.collapse.in {
+  border: 1px solid darken($slate-side, 6%) !important;
+  box-shadow: 3px 3px 10px rgba(0, 0, 0, .35) !important;
+}
+
+#navigation.col-sidebar-left > div > nav > #mainmenu > div > div.collapse.in > a.list-group-item,
+#navigation.col-sidebar-left > div > nav > #mainmenu > div > div.collapse.in > div.collapse.in > a.list-group-item {
+  background-color: $slate-side !important;
+  color: $slate-side-text;
+
+  &:hover, &:focus { background-color: $slate-side-hover !important; color: #fff; }
+  &.active { background-color: $slate-accent !important; color: #fff; }
+}
+
+/* =====================================================================
+   Page title area
+   ===================================================================== */
+.page-content-head {
+  background: #fff;
+  border-bottom: 1px solid $slate-border;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  min-height: 46px;
+
+  .list-inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin: 0;
+
+    > li { padding: 0; }
+    > li.btn-group-container { margin-left: auto; float: none; }
+  }
+
+  h1 {
+    font-size: clamp(16px, 14px + .25vw, 18px);
+    font-weight: 600;
+    line-height: 26px;
+  }
+}
+
+.page-content-main {
+  padding: var(--slate-gap) 0 calc(var(--slate-gap) + var(--slate-foot-h));
+}
+
+.page-foot {
+  border-top: 1px solid $slate-border;
+  color: $slate-side-muted;
+  padding: 0;
+  height: var(--slate-foot-h);
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+
+  > .container-fluid { width: 100%; }
+}
+
+/* =====================================================================
+   Content boxes and panels
+   ===================================================================== */
+.content-box,
+.panel {
+  border-color: $slate-border;
+  border-radius: 3px;
+  box-shadow: 0 1px 3px rgba(20, 30, 40, .06);
+}
+
+.content-box-head,
+.panel-heading {
+  background: #fff;
+  border-bottom: 1px solid $slate-border;
+}
+
+.content-box-head {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.panel-heading h3,
+.panel-title,
+.content-box-head h3 {
+  font-size: clamp(15px, 13.5px + .2vw, 17px);
+  font-weight: 600;
+}
+
+.content-box-main {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.page-content-main section.col-xs-12 {
+  min-width: 0;
+}
+
+/* =====================================================================
+   Tabs
+   ===================================================================== */
+.nav-tabs {
+  border-bottom: 1px solid $slate-border;
+  display: flex;
+  flex-wrap: wrap;
+
+  &::before, &::after { display: none; }
+
+  > li {
+    float: none;
+    border-radius: 0;
+  }
+
+  > li > a,
+  > li > a:hover,
+  > li > a:focus {
+    color: map-get($colors, text-color);
+    border-radius: 0;
+    padding: 9px 16px;
+    line-height: 20px;
+  }
+
+  > li.active > a,
+  > li.active > a:hover,
+  > li.active > a:focus {
+    border-top: 2px solid $slate-accent;
+    color: map-get($colors, text-color);
+    font-weight: 600;
+  }
+}
+
+/* =====================================================================
+   Tables (base density for stock and os-policy pages)
+   ===================================================================== */
+.table {
+  font-size: var(--slate-fs);
+}
+
+.table > thead > tr > th,
+.bootgrid-table > thead > tr > th {
+  background: $slate-table-head;
+  border-bottom: 1px solid $slate-border !important;
+  color: #3D4850;
+  font-size: var(--slate-fs);
+  font-weight: 600;
+  text-transform: none;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  line-height: 20px;
+  vertical-align: middle;
+}
+
+.table > tbody > tr > td {
+  border-top-color: lighten($slate-border, 3%);
+  vertical-align: middle;
+  line-height: 20px;
+}
+
+.table-condensed > tbody > tr > td,
+.table-condensed > thead > tr > th {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.table-hover > tbody > tr:hover,
+.bootgrid-table > tbody > tr:hover {
+  background: #FBEEE8;
+}
+
+.table-striped > tbody > tr:nth-of-type(odd) {
+  background: map-get($colors, table-bg-accent);
+}
+
+// tables never push the page sideways: they scroll inside their own box as a last resort
+.table-responsive {
+  overflow-x: auto;
+  border: 0;
+}
+
+// Tabulator based grids (UIBootgrid); tabulator.min.css loads after us, so go one level deeper.
+// Stock grids size their columns for 14px text and ~4px cell padding (fixed command column
+// widths, fitColumns layout), so they keep 14px and a slim horizontal padding; only the row
+// height grows (8px vertical padding -> ~37px rows). The os-policy lists (.ospl-root) bring
+// their own 15px scale and padding and simply inherit it.
+.page-content .tabulator {
+  font-size: 14px !important;
+}
+
+.page-content .ospl-root .tabulator {
+  font-size: inherit !important;
+}
+
+.page-content .tabulator .tabulator-header {
+  font-weight: 600;
+}
+
+.page-content .tabulator .tabulator-header .tabulator-col {
+  background: #F5F7F8;
+}
+
+// the theme's grid sheet already pads the header column by 5px: 5 + 3 + 20 + 3 + 5 = 36px
+.page-content .tabulator .tabulator-header .tabulator-col .tabulator-col-content {
+  padding: 3px 0;
+  line-height: 20px;
+}
+
+.page-content .tabulator .tabulator-row .tabulator-cell {
+  padding: 8px 5px;
+  line-height: 20px;
+}
+
+// os-policy lists: header as tall as a row (~37px), titles on one line (ellipsis when the column
+// is too narrow), no heavy fill. !important: the list sheets use six-class selectors.
+html body .ospl-root .tabulator .tabulator-header .tabulator-col {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+html body .ospl-root .tabulator .tabulator-header .tabulator-col .tabulator-col-content {
+  min-height: 0 !important;
+  padding-top: .55em !important;
+  padding-bottom: .55em !important;
+}
+
+html body .ospl-root .tabulator .tabulator-header .tabulator-col .tabulator-col-title,
+html body .ospl-root .tabulator .tabulator-header .tabulator-col .tabulator-col-title.tabulator-col-title-wrap {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  line-height: 1.45;
+}
+
+// stock grid toolbar (UIBootgrid action bar). The stock layout sheet stretches every control to
+// full width below 1024px; keep natural widths instead and let whole groups wrap.
+.page-content .bootgrid-header .actionBar {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  row-gap: 8px;
+}
+
+@media (max-width: 1024px) {
+  .page-content .bootgrid-header .actionBar {
+    justify-content: flex-end;
+  }
+
+  .page-content .bootgrid-header .actionBar > *,
+  .page-content .bootgrid-header .actionBar > .btn-group,
+  .page-content .bootgrid-header .actionBar > [id] {
+    flex: 0 0 auto !important;
+    width: auto;
+    max-width: 100%;
+  }
+
+  .page-content .bootgrid-header .actionBar .btn,
+  .page-content .bootgrid-header .actionBar .actions > *,
+  .page-content .bootgrid-header .actionBar .actions-group > * {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  // filters (category select etc.) grow a little, the search takes the rest of its line
+  .page-content .bootgrid-header .actionBar > [id$="filter_container"] {
+    flex: 1 1 12rem !important;
+    max-width: 24rem;
+    margin-right: auto;
+  }
+
+  .page-content .bootgrid-header .actionBar > [id$="filter_container"] .bootstrap-select,
+  .page-content .bootgrid-header .actionBar > [id$="filter_container"] .bootstrap-select > .dropdown-toggle {
+    width: 100% !important;
+  }
+
+  .page-content .bootgrid-header .actionBar > .search {
+    flex: 1 1 14rem !important;
+    min-width: min(14rem, 100%);
+    max-width: 28rem;
+    margin-left: 0;
+  }
+
+  .page-content .bootgrid-header .actionBar > .actions {
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+}
+
+/* =====================================================================
+   Buttons and forms
+   ===================================================================== */
+.btn {
+  border-radius: 2px;
+  box-shadow: none !important;
+  line-height: 20px;
+}
+
+.btn-xs {
+  line-height: 18px;
+}
+
+.btn-default {
+  background: #fff;
+  border-color: #C8CFD4;
+  color: map-get($colors, text-color);
+
+  &:hover, &:focus { background: #F3F5F6; }
+}
+
+.btn-primary {
+  background: $slate-accent;
+  border-color: darken($slate-accent, 5%);
+
+  &:hover, &:focus, &:active {
+    background: darken($slate-accent, 6%);
+    border-color: darken($slate-accent, 10%);
+  }
+}
+
+.form-control {
+  border-color: #C8CFD4;
+  border-radius: 2px;
+  box-shadow: none;
+  font-size: var(--slate-fs);
+
+  &:focus {
+    border-color: $slate-accent;
+    box-shadow: 0 0 0 2px rgba($slate-accent, .15);
+  }
+}
+
+// stock MVC/legacy forms: label left at comfortable widths, label above when narrow
+.opnsense_standard_table_form > tbody > tr > td {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+@media (max-width: 860px) {
+  table.opnsense_standard_table_form,
+  table.opnsense_standard_table_form > tbody,
+  table.opnsense_standard_table_form > tbody > tr,
+  table.opnsense_standard_table_form > tbody > tr > td {
+    display: block;
+    width: auto !important;
+  }
+
+  table.opnsense_standard_table_form > colgroup { display: none; }
+
+  table.opnsense_standard_table_form > tbody > tr > td:first-child {
+    padding-bottom: 0;
+    border-top: 0;
+    font-weight: 600;
+  }
+
+  table.opnsense_standard_table_form > tbody > tr > td + td {
+    border-top: 0;
+    padding-top: 4px;
+  }
+
+  table.opnsense_standard_table_form > tbody > tr > td:empty {
+    display: none;
+  }
+}
+
+/* =====================================================================
+   Modals
+   ===================================================================== */
+.modal-content {
+  border-radius: 3px;
+  border: 0;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .25);
+}
+
+.modal-dialog {
+  max-width: calc(100vw - 20px);
+}
+
+.modal-header {
+  background: $slate-header;
+  color: #fff;
+  border-radius: 3px 3px 0 0;
+
+  .modal-title { font-size: clamp(16px, 14px + .25vw, 18px); }
+  .close { color: #fff; opacity: .8; text-shadow: none; }
+}
+
+.dropdown-menu {
+  font-size: var(--slate-fs);
+
+  > li > a { padding-top: 5px; padding-bottom: 5px; }
+}
+
+/* =====================================================================
+   Login page
+   ===================================================================== */
+.page-login {
+  background: $slate-header;
+}
+
+.login-modal-container {
+  border: 0;
+  border-radius: 3px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .35);
+}
+
+/* Footer under the login box sits on the dark header colour: light text (9.6:1) and a lighter tint of
+   the accent for the links (5.2:1), both above WCAG AA 4.5:1; the plain accent would be 2.7:1. */
+.login-foot {
+  color: $slate-side-text;
+
+  a,
+  a:visited { color: $slate-accent-on-dark; }
+
+  a:hover,
+  a:focus { color: lighten($slate-accent-on-dark, 10%); text-decoration: underline; }
+}
+
+/* Our pages have no page title bar, like the reference: the content starts right under the header.
+   The title stays in the DOM (visually hidden) for screen readers and the document title; the
+   favourite star is in the sidebar. Stock pages keep it (their service buttons live there). */
+html.slate-notitle header.page-content-head {
+    padding: 0;
+    min-height: 0;
+    border-bottom: 0;
+}
+
+html.slate-notitle header.page-content-head > .container-fluid {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* =====================================================================
+   Dropdowns (closed state) and checkboxes
+   The stock theme styles form controls by element (select, input[type=...]), not by .form-control,
+   so a <button class="form-control"> kept the browser's button look (2px outset border, native
+   button appearance on macOS) and native selects drew the old caret image. Every closed dropdown now
+   looks like the text inputs: flat 1px border, 3px radius, thin chevron, accent focus ring. Same in
+   Firefox, Chrome/Edge and Safari (appearance: none). The opened option list is not restyled.
+   ===================================================================== */
+:root {
+  --slate-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%235B6770' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M2.5 4.25 6 7.75l3.5-3.5'/%3E%3C/svg%3E");
+  --slate-chevron-muted: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23A3ADB5' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M2.5 4.25 6 7.75l3.5-3.5'/%3E%3C/svg%3E");
+  --slate-chevron-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M2.5 4.25 6 7.75l3.5-3.5'/%3E%3C/svg%3E");
+  --slate-ctl-border: #C8CFD4;
+  --slate-ctl-border-hover: #9AA5AD;
+  --slate-ctl-disabled: #EEF1F3;
+  --slate-focus-ring: 0 0 0 2px rgba(192, 62, 20, 0.15);
+}
+
+/* one radius for every text field and dropdown */
+select,
+textarea,
+input[type=text],
+input[type=password],
+input[type=datetime],
+input[type=datetime-local],
+input[type=date],
+input[type=month],
+input[type=time],
+input[type=week],
+input[type=number],
+input[type=email],
+input[type=url],
+input[type=search],
+input[type=tel],
+.form-control {
+  border-radius: 3px;
+}
+
+/* native selects */
+select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  border-color: var(--slate-ctl-border);
+}
+
+select:where(:not([multiple]):not([size]), [size="1"]) {
+  padding-right: 28px !important;
+  background-image: var(--slate-chevron) !important;
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 12px 12px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+/* list boxes: no chevron, scrollable */
+select[multiple],
+select[size]:not([size="1"]) {
+  background-image: none !important;
+  overflow-y: auto;
+  cursor: default;
+}
+
+select:where(:not([multiple]):not([size]), [size="1"]):disabled,
+fieldset[disabled] select:where(:not([multiple]):not([size]), [size="1"]) {
+  background-image: var(--slate-chevron-muted) !important;
+}
+
+select:disabled,
+select[readonly],
+fieldset[disabled] select {
+  background-color: var(--slate-ctl-disabled);
+  cursor: not-allowed;
+}
+
+select:hover:not(:disabled):not(:focus) {
+  border-color: var(--slate-ctl-border-hover);
+}
+
+select:focus {
+  border-color: #C03E14;
+  outline: 0;
+  box-shadow: var(--slate-focus-ring);
+}
+
+/* no dotted focus ring inside Firefox controls */
+select:-moz-focusring {
+  outline: 0;
+}
+
+button.form-control::-moz-focus-inner,
+.bootstrap-select > .dropdown-toggle::-moz-focus-inner {
+  padding: 0;
+  border: 0;
+}
+
+/* buttons dressed as fields (os-policy dropdown trigger, other button.form-control) */
+button.form-control {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  border: 1px solid var(--slate-ctl-border);
+  background-color: #fff;
+}
+
+button.form-control:hover:not(:disabled):not(:focus):not(.is-open) {
+  border-color: var(--slate-ctl-border-hover);
+}
+
+button.form-control:disabled {
+  background-color: var(--slate-ctl-disabled);
+}
+
+/* bootstrap-select (stock pages): the button looks like the field, not like a toolbar button */
+.bootstrap-select > .dropdown-toggle.btn-default {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  border-color: var(--slate-ctl-border);
+  border-radius: 3px;
+  background-color: #fff;
+  background-image: none;
+  box-shadow: none;
+}
+
+.bootstrap-select > .dropdown-toggle.btn-default:hover {
+  border-color: var(--slate-ctl-border-hover);
+  background-color: #fff;
+}
+
+html .bootstrap-select > .dropdown-toggle.btn-default:focus,
+html .bootstrap-select > .dropdown-toggle.btn-default:active,
+html .bootstrap-select.open > .dropdown-toggle.btn-default,
+html .bootstrap-select > select.mobile-device:focus + .dropdown-toggle {
+  border-color: #C03E14;
+  background-color: #fff;
+  outline: 0 !important;
+  box-shadow: var(--slate-focus-ring);
+}
+
+.bootstrap-select > .dropdown-toggle.btn-default.disabled,
+.bootstrap-select > .dropdown-toggle.btn-default:disabled {
+  border-color: var(--slate-ctl-border);
+  background-color: var(--slate-ctl-disabled);
+  opacity: 1;
+}
+
+html .bootstrap-select .dropdown-toggle .caret {
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border: 0;
+  background-color: currentColor;
+  opacity: 0.7;
+  -webkit-mask: var(--slate-chevron-mask) center / 12px 12px no-repeat;
+  mask: var(--slate-chevron-mask) center / 12px 12px no-repeat;
+}
+
+html .bootstrap-select.fit-width .dropdown-toggle .caret {
+  margin-top: -1px;
+}
+
+.has-error select,
+.has-error button.form-control,
+.has-error .bootstrap-select > .dropdown-toggle.btn-default {
+  border-color: #a94442;
+}
+
+/* checkboxes and radios in the accent colour instead of the browser's blue */
+input[type=checkbox],
+input[type=radio] {
+  accent-color: #C03E14;
+}
+
+/* text fields focus like the dropdowns (accent border and ring, not the stock light blue glow) */
+textarea:focus,
+input[type=text]:focus,
+input[type=password]:focus,
+input[type=datetime]:focus,
+input[type=datetime-local]:focus,
+input[type=date]:focus,
+input[type=month]:focus,
+input[type=time]:focus,
+input[type=week]:focus,
+input[type=number]:focus,
+input[type=email]:focus,
+input[type=url]:focus,
+input[type=search]:focus,
+input[type=tel]:focus {
+  border-color: #C03E14;
+  outline: 0;
+  box-shadow: var(--slate-focus-ring);
+}
+
+/* small selects: the stock line-height (= the box height) plus padding cut the text off once the
+   select is drawn by the page (appearance: none) */
+select.input-sm,
+.input-group-sm > select.form-control,
+.form-horizontal .form-group-sm select.form-control {
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: normal;
+}

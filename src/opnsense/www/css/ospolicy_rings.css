@@ -1,0 +1,95 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/* Concentric usage rings with a legend (ospolicy_rings.js): Status dashboard Disk widget, DHCP Monitor pools.
+   Colours come from the caller (dashboard tokens, with fallbacks on pages without them). */
+
+.osr-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.osr-rings {
+    width: 104px;
+    height: 104px;
+    flex: 0 0 auto;
+}
+
+.osr-track {
+    opacity: 0.18;
+}
+
+.osr-arc {
+    transition: stroke-dasharray 0.6s ease;
+}
+
+.osr-legend {
+    width: 100%;
+    max-width: 240px;
+    min-width: 0;
+}
+
+.osr-legend__row {
+    display: grid;
+    grid-template-columns: 10px 1fr auto;
+    column-gap: 6px;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.osr-legend__dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+/* legend row without a ring (no pool): hollow dot */
+.osr-legend__dot--none {
+    border: 1.5px solid var(--pd-muted, #9aa5ad);
+}
+
+.osr-legend__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.osr-legend__value {
+    white-space: nowrap;
+}
+
+.osr-legend__detail {
+    grid-column: 2 / 4;
+    font-size: 0.9em;
+    color: var(--pd-ink-2, #66727b);
+}
+
+.osr-legend__detail[hidden] {
+    display: none;
+}

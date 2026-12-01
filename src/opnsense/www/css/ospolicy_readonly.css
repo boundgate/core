@@ -1,0 +1,65 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved. (BSD 2-clause, see the other ospolicy files)
+ *
+ * Read only pages (System > Admin Profiles: Read access on the area of the page). The layout sets html.osp-ro
+ * and loads this file only for administrators with a restricted profile. Write actions are hidden, the API
+ * refuses them anyway. Own pages mark extra write controls with [data-osp-write].
+ */
+
+/* our components */
+html.osp-ro [data-osp-write],
+html.osp-ro .osp-save,
+html.osp-ro .ospl-create,
+html.osp-ro .ospl-apply,
+html.osp-ro .ospl-banner,
+html.osp-ro .osp-chip-add,
+html.osp-ro .osp-chip-remove,
+html.osp-ro .osp-picker-create,
+html.osp-ro .ospa-autoapply,
+/* stock MVC pages: bootgrid commands, dialog save, apply / reconfigure */
+html.osp-ro .bootgrid-header [data-action="add"],
+html.osp-ro .bootgrid-header [data-action="deleteSelected"],
+html.osp-ro .bootgrid-table .command-delete,
+html.osp-ro .bootgrid-table .command-copy,
+html.osp-ro .bootgrid-table .command-toggle,
+html.osp-ro .bootgrid-footer .command-add,
+html.osp-ro .bootgrid-footer .command-delete-selected,
+html.osp-ro button[id^="btn_"][id$="_save"],
+html.osp-ro button[id^="btn_"][id$="_save_close"],
+html.osp-ro #reconfigureAct,
+html.osp-ro [id^="reconfigureAct"],
+html.osp-ro #saveAct,
+html.osp-ro [id$="_saveAct"],
+html.osp-ro .btn[data-endpoint*="reconfigure"],
+html.osp-ro .btn[data-endpoint*="/apply"],
+/* dashboard (Read): no edit mode, no Add widget / Restore defaults / Save */
+html.osp-ro #pd-add,
+html.osp-ro #edit-grid,
+html.osp-ro #add_widget,
+html.osp-ro #restore-defaults,
+html.osp-ro #save-grid,
+html.osp-ro .osp-shortcuts,
+/* legacy pages */
+html.osp-ro form input[type="submit"][name="Submit"],
+html.osp-ro form input[type="submit"][name="save"],
+html.osp-ro form button[type="submit"][name="save"],
+html.osp-ro form button[type="submit"][name="Submit"],
+html.osp-ro form [name="apply"] {
+    display: none !important;
+}
+
+/* the read only marker in the top bar of the page */
+html.osp-ro .osp-ro-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 10px;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: normal;
+    background: #e8eef6;
+    color: #31516f;
+    vertical-align: middle;
+}

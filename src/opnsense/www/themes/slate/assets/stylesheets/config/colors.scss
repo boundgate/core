@@ -1,0 +1,49 @@
+// Slate: clean enterprise theme (dark navigation, flat light content)
+$colors: (
+  brand-primary: #C03E14,
+  content-background: #F0F2F4,
+  body-background: #fff,
+  navbar-default-color: #E6EBEE,
+  page-content-head-background: #FFFFFF,
+  page-foot-background: #F0F2F4,
+  table-bg-accent: #F7F8F9,
+  login-modal-head-background: #1F2A33,
+  navbar-default-bg: #1F2A33,
+  list-group-link-color: #C9D3D9,
+  text-color: #2B3339,
+  border-default: #DDE2E6,
+  dashboard-widget-error: #721c24,
+  border-highlight: #9AA5AD,
+  chip-background: #C03E14,
+  chip-text: #FFF,
+);
+
+// palette used by _slate.scss
+$slate-header: #1F2A33;
+$slate-side: #26323B;
+$slate-side-hover: #2F3D47;
+$slate-side-active: #34444F;
+$slate-side-text: #C9D3D9;
+$slate-side-muted: #8A99A3;
+$slate-accent: #C03E14;
+$slate-accent-light: #E0662F;
+$slate-accent-on-dark: #EE7A45; // accent text on $slate-header (5.2:1, WCAG AA)
+$slate-table-head: #EEF1F3;
+$slate-border: #DDE2E6;
+
+// Bootstrap overrides (variables in bootstrap/_variables.scss are !default)
+// Comfortable density like the reference firewall: 14px text, 20px lines, 30px controls, ~37px table rows.
+// The body text itself is fluid (clamp 14-15px) in _slate.scss; these are the px bases
+// Bootstrap needs for its own arithmetic.
+$font-size-base: 14px;
+$line-height-base: 1.42857143; // 20px
+$padding-base-vertical: 4px;   // 20 + 2*4 + 2 = 30px controls / buttons
+$padding-base-horizontal: 10px;
+$padding-small-vertical: 3px;
+$padding-small-horizontal: 8px;
+$border-radius-base: 2px;
+$border-radius-large: 3px;
+$border-radius-small: 2px;
+$table-cell-padding: 8px 10px;           // 20 + 16 + 1 = 37px rows
+$table-condensed-cell-padding: 5px 8px;  // 31px rows
+$navbar-height: 48px;

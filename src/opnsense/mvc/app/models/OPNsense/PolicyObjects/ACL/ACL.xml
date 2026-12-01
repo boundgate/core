@@ -1,0 +1,30 @@
+<acl>
+    <!-- Policy & Objects object pages of the os-policy fork (list and full page editor share one URL) -->
+    <page-policy-addresses>
+        <name>Policy &amp; Objects: Addresses</name>
+        <patterns>
+            <pattern>ui/policy/address</pattern>
+            <pattern>ui/policy/address/*</pattern>
+            <pattern>api/firewall/alias/*</pattern>
+            <pattern>api/firewall/alias_util/*</pattern>
+            <!-- display names, colours and interface bindings (AddressMeta) and the name map -->
+            <pattern>api/policy/address/*</pattern>
+        </patterns>
+    </page-policy-addresses>
+    <page-policy-ip-pools>
+        <name>Policy &amp; Objects: IP Pools</name>
+        <patterns>
+            <pattern>ui/policy/ip_pool</pattern>
+            <pattern>ui/policy/ip_pool/*</pattern>
+            <pattern>api/policy/ip_pool/*</pattern>
+            <!-- interface virtual IPs offered as Central SNAT pool addresses -->
+            <pattern>api/interfaces/vip_settings/*</pattern>
+        </patterns>
+    </page-policy-ip-pools>
+    <page-policy-references>
+        <name>Policy &amp; Objects: Where used (references of objects, read only)</name>
+        <patterns>
+            <pattern>api/policy_objects/references/*</pattern>
+        </patterns>
+    </page-policy-references>
+</acl>

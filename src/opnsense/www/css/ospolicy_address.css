@@ -1,0 +1,341 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/* Addresses page: country picker, colour, family badges, Address / Address Group switch (ospolicy_country.js) */
+
+/* ---- country picker ---------------------------------------------------------------- */
+
+.osp-flag {
+    width: 1.33em;
+    height: 1em;
+    flex: 0 0 auto;
+    object-fit: cover;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.osp-country-trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+}
+
+.osp-country-value {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.osp-country-placeholder {
+    opacity: 0.6;
+}
+
+.osp-country-caret {
+    flex: 0 0 auto;
+    opacity: 0.7;
+}
+
+.osp-country.is-open .osp-country-trigger {
+    border-color: var(--osp-accent, #3a72d8);
+}
+
+.osp-country-chips:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35em;
+    margin-bottom: 0.25em;
+}
+
+.osp-country-chip .osp-flag {
+    width: 1.2em;
+    height: 0.9em;
+    margin-right: 0.15em;
+}
+
+.osp-country-add {
+    padding-left: 0;
+    margin-top: 0.15em;
+}
+
+.osp-country-pop {
+    position: fixed;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    min-width: 16em;
+    background: var(--osp-surface, #fff);
+    color: var(--osp-text, inherit);
+    border: 1px solid var(--osp-border-strong, #b5bcc4);
+    border-radius: var(--osp-radius, 4px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    overflow: hidden;
+}
+
+.osp-country-searchrow {
+    position: relative;
+    flex: 0 0 auto;
+    padding: 0.5em;
+    border-bottom: 1px solid var(--osp-border, #dde1e5);
+}
+
+.osp-country-searchrow > .fa {
+    position: absolute;
+    left: 1em;
+    top: 50%;
+    transform: translateY(-50%);
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.osp-country-search.form-control {
+    width: 100%;
+    padding-left: 2em;
+}
+
+.osp-country-list {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.25em 0;
+    max-height: 22em;
+}
+
+.osp-country-item,
+.osp-country-group {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    padding: 0.3em 0.75em;
+    cursor: pointer;
+    line-height: 1.45;
+}
+
+.osp-country-item {
+    padding-left: 1.25em;
+}
+
+.osp-country-group {
+    font-size: 0.85em;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    opacity: 0.85;
+    margin-top: 0.35em;
+}
+
+.osp-country-group-name {
+    flex: 1 1 auto;
+    font-weight: 600;
+}
+
+.osp-country-group-all {
+    flex: 0 1 auto;
+    text-transform: none;
+    letter-spacing: 0;
+    opacity: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.osp-country-group.is-active .osp-country-group-all {
+    opacity: 0.8;
+}
+
+.osp-country-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.osp-country-code {
+    flex: 0 0 auto;
+    font-size: 0.85em;
+    opacity: 0.55;
+    font-variant-numeric: tabular-nums;
+}
+
+.osp-country-check {
+    flex: 0 0 auto;
+    color: var(--osp-accent, #3a72d8);
+}
+
+.osp-country-item.is-active,
+.osp-country-group.is-active {
+    background: var(--osp-soft, #eef1f4);
+}
+
+.osp-country-item.is-selected .osp-country-name {
+    font-weight: 600;
+}
+
+.osp-country-empty {
+    padding: 0.75em;
+    opacity: 0.7;
+}
+
+/* ---- colour ------------------------------------------------------------------------- */
+
+.osp-color {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+}
+
+.osp-color-swatch {
+    display: inline-block;
+    width: 1.3em;
+    height: 1.3em;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.osp-color-swatch.is-none,
+.osp-color-option.is-none {
+    background:
+        linear-gradient(135deg, transparent 45%, var(--osp-deny, #c9302c) 45%, var(--osp-deny, #c9302c) 55%, transparent 55%),
+        var(--osp-surface, #fff) !important;
+}
+
+.osp-color-pop {
+    position: fixed;
+    z-index: 2000;
+    padding: 0.5em;
+    background: var(--osp-surface, #fff);
+    border: 1px solid var(--osp-border-strong, #b5bcc4);
+    border-radius: var(--osp-radius, 4px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+
+.osp-color-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1.9em);
+    gap: 0.35em;
+}
+
+.osp-color-option {
+    width: 1.9em;
+    height: 1.9em;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.18);
+    color: #fff;
+    cursor: pointer;
+}
+
+.osp-color-option.is-selected {
+    box-shadow: 0 0 0 2px var(--osp-surface, #fff), 0 0 0 4px var(--osp-accent, #3a72d8);
+}
+
+.osp-color-option.is-none.is-selected {
+    color: var(--osp-text, #333);
+}
+
+.osp-color-option:focus-visible {
+    outline: 2px solid var(--osp-accent, #3a72d8);
+    outline-offset: 2px;
+}
+
+/* ---- list: family badges, Address / Address Group switch --------------------------- */
+
+.ospa-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    margin: 0 0 0.75em;
+}
+
+.ospa-switch-btn {
+    padding: 0.2em 0.8em;
+    border: 1px solid var(--osp-border-strong, #b5bcc4);
+    border-radius: var(--osp-radius, 4px);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.ospa-switch-btn.is-active {
+    border-color: var(--osp-accent, #3a72d8);
+    color: var(--osp-accent, #3a72d8);
+    background: var(--osp-soft, #eef1f4);
+    font-weight: 600;
+}
+
+.ospa-switch-count {
+    margin-left: 0.4em;
+    opacity: 0.65;
+    font-weight: normal;
+}
+
+.ospa-family {
+    display: inline-block;
+    padding: 0 0.45em;
+    border: 1px solid var(--osp-border-strong, #b5bcc4);
+    border-radius: 0.8em;
+    font-size: 0.85em;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.ospa-family--inet6 {
+    border-color: #8e57cc;
+    color: #8e57cc;
+}
+
+.ospa-family--inet {
+    border-color: #2f7fbf;
+    color: #2f7fbf;
+}
+
+.ospa-family--both {
+    opacity: 0.8;
+}
+
+.ospa-internal {
+    opacity: 0.6;
+    font-size: 0.85em;
+    margin-left: 0.4em;
+}
+
+.ospa-members .ospo-line {
+    display: flex;
+    align-items: center;
+    gap: 0.35em;
+}
+
+.osp-flag--none {
+    display: inline-block;
+    background: var(--osp-soft, #eef1f4);
+}

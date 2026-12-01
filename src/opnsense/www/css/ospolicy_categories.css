@@ -1,0 +1,289 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/*
+ * Category filter table of the security profile editors (ospolicy_categories.js), shared by
+ * Web Filter and DNS Filter. Theme colours via --osp-*. Consumers with extra columns set
+ * grid-template-columns on ".<their class> .ospc-cat-head, .<their class> .ospc-cat-row".
+ */
+
+/* full width form row (no label column) */
+.osp-row.ospc-row-wide,
+.osp-ui2 .osp-row.ospc-row-wide {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.ospc-row-wide .osp-label {
+    display: none;
+}
+
+.ospc-row-wide .osp-control {
+    max-width: none;
+}
+
+.ospc-cat {
+    max-width: 640px;
+    border: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+    border-radius: var(--osp-radius, 3px);
+}
+
+.ospc-cat-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    padding: 6px;
+    border-bottom: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+}
+
+.ospc-cat-btn .fa {
+    margin-right: 4px;
+}
+
+.ospc-cat-search.form-control {
+    flex: 1 1 12em;
+    width: auto;
+    min-width: 8em;
+    max-width: 22em;
+    height: 30px;
+}
+
+.ospc-cat-count {
+    margin-left: auto;
+    color: rgba(127, 127, 127, 1);
+    font-size: 12px;
+}
+
+.ospc-cat-head,
+.ospc-cat-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 160px;
+    align-items: center;
+}
+
+.ospc-cat-head {
+    font-weight: 600;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+    text-align: center;
+}
+
+.ospc-cat-body {
+    max-height: 420px;
+    overflow-y: auto;
+}
+
+.ospc-cat-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    background: #4A5560;
+    color: #fff;
+    cursor: pointer;
+    user-select: none;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+.ospc-cat-group input {
+    margin: 0;
+}
+
+.ospc-cat-group-label {
+    font-weight: 600;
+}
+
+.ospc-badge {
+    display: inline-block;
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: #fff;
+    color: #4A5560;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 16px;
+}
+
+/* per group: number of categories with an action other than the fallback */
+.ospc-cat-sum {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding-left: 8px;
+    border-left: 1px solid rgba(255, 255, 255, .35);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.ospc-cat-group .ospc-badge + .ospc-cat-sum {
+    margin-left: 2px;
+}
+
+.ospc-cat-group .ospc-cat-sum .fa {
+    color: inherit;
+}
+
+.ospc-cat-row {
+    margin: 0;
+    font-weight: normal;
+    padding: 4px 10px;
+    border-bottom: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+    cursor: pointer;
+}
+
+.ospc-cat-row.is-selected {
+    background: var(--osp-soft, rgba(127, 127, 127, .07));
+}
+
+.ospc-cat-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.ospc-cat-name input {
+    margin: 0;
+    flex: none;
+}
+
+.ospc-cat-col {
+    min-width: 0;
+    padding-right: 10px;
+    overflow-wrap: anywhere;
+}
+
+.ospc-cat-action {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.ospc-cat-empty {
+    padding: 8px 10px;
+    color: rgba(127, 127, 127, 1);
+}
+
+.ospc-cat-foot {
+    padding: 6px 10px;
+    font-size: 12px;
+    color: rgba(127, 127, 127, 1);
+    border-top: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+}
+
+.ospc-cat-foot[hidden] {
+    display: none;
+}
+
+.ospc-act--allow .fa {
+    color: var(--osp-accept, #2E8B57);
+}
+
+.ospc-act--monitor .fa {
+    color: #3E7CA8;
+}
+
+.ospc-act--block .fa {
+    color: var(--osp-deny, #C0392B);
+}
+
+/* Warning (amber, like Monitored in the logs) and Authenticate (indigo), web filter only */
+.ospc-act--warning .fa {
+    color: #B86E00;
+}
+
+.ospc-act--auth .fa {
+    color: #5B6CB0;
+}
+
+/* group header: menu that sets one action for all categories of the group */
+.ospc-gmenu-btn {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 6px;
+    border: 1px solid rgba(255, 255, 255, .45);
+    border-radius: 3px;
+    background: transparent;
+    color: #fff;
+    font-size: 12px;
+    line-height: 18px;
+    cursor: pointer;
+}
+
+.ospc-gmenu-btn:hover,
+.ospc-gmenu-btn:focus-visible {
+    background: rgba(255, 255, 255, .15);
+}
+
+.ospc-gmenu-btn[disabled] {
+    opacity: .5;
+    cursor: default;
+}
+
+.ospc-gmenu {
+    position: absolute;
+    z-index: 5;
+    min-width: 170px;
+    padding: 4px 0;
+    background: var(--osp-surface, #fff);
+    border: 1px solid var(--osp-border, rgba(127, 127, 127, .35));
+    border-radius: var(--osp-radius, 3px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
+}
+
+.ospc-gmenu-title {
+    padding: 3px 12px 5px;
+    font-size: 11px;
+    color: rgba(127, 127, 127, 1);
+    text-transform: uppercase;
+    letter-spacing: .03em;
+}
+
+.ospc-gmenu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 5px 12px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ospc-gmenu-item:hover,
+.ospc-gmenu-item:focus-visible {
+    background: var(--osp-soft, rgba(127, 127, 127, .1));
+    outline: none;
+}

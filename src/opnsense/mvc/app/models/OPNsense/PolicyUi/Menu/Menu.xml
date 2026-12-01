@@ -1,0 +1,38 @@
+<menu>
+    <!-- reference firewall naming: Lobby > Dashboard becomes Dashboard > Status. Password and
+         Logout (and the Power menu below) live in the user menu of the top bar (slate theme.js) -->
+    <Lobby VisibleName="Dashboard" cssClass="fa fa-dashboard" order="10">
+        <Dashboard VisibleName="Status"/>
+        <Password visibility="delete"/>
+        <Logout visibility="delete"/>
+    </Lobby>
+    <!-- reference firewall top level order: Dashboard, Network, Policy & Objects, Security
+         Profiles, VPN, User & Authentication, System, Log & Report, then To Sort. The stock
+         sections keep an order so their groups in To Sort follow the old menu order. -->
+    <Network order="20"/>
+    <PolicyObjects order="30"/>
+    <SecurityProfiles order="40"/>
+    <VPN order="50"/>
+    <!-- pages: PolicyUser/Menu/Menu.xml (User Definition, User Groups, Guest Management, LDAP / RADIUS Servers,
+         Authentication Settings, Firewall User Monitor) -->
+    <UserAuth order="60" VisibleName="User &amp; Authentication" cssClass="fa fa-user"/>
+    <System order="70">
+        <!-- stock System > Access (Users, Groups, Privileges, Servers, Tester) stays in To Sort, the first four marked
+             "(replaced)" (Menu.php); while PolicyAdmin\Access::RETIRE_STOCK_ACCESS is on Menu.php removes Users /
+             Groups / Privileges from the menu -->
+        <!-- reference grouping: Firmware & Updates, Settings | High Availability | Certificates. The stock Trust
+             section (Authorities, Certificates, Revocation, Settings) is merged into System > Certificates
+             (PolicyCert): removed from the menu, its pages redirect there -->
+        <HighAvailability order="30"/>
+        <Trust visibility="delete"/>
+    </System>
+    <LogReport order="80"/>
+    <Interfaces order="100"/>
+    <Firewall order="110"/>
+    <Services order="120"/>
+    <Reporting order="130"/>
+    <Power visibility="delete"/>
+    <Help visibility="delete"/>
+    <!-- filled at request time by PolicyUi/Menu/Menu.php with every page that is not ours -->
+    <ToSort order="900" VisibleName="To Sort" cssClass="fa fa-inbox"/>
+</menu>

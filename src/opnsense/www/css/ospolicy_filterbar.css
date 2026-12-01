@@ -1,0 +1,192 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/* filter bar (OSPolicy.FilterBar), the look of the Log & Report filter */
+.ospf-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    min-height: 34px;
+    padding: 3px 6px;
+    border: 1px solid var(--osp-border-strong, #ccc);
+    border-radius: var(--osp-radius, 3px);
+    background: var(--osp-surface, #fff);
+}
+
+.ospf-bar:focus-within {
+    border-color: var(--osp-accent);
+}
+
+.ospf-add,
+.ospf-clear {
+    border: 0;
+    background: none;
+    padding: 2px 4px;
+    color: var(--osp-accent);
+    cursor: pointer;
+}
+
+.ospf-clear {
+    color: inherit;
+    opacity: .6;
+    margin-left: auto;
+}
+
+.ospf-icon {
+    opacity: .5;
+}
+
+.ospf-chips {
+    display: contents;
+}
+
+.ospf-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 4px 1px 8px;
+    border: 1px solid var(--osp-accent);
+    border-radius: 12px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.ospf-chip.is-neg {
+    border-color: var(--osp-deny);
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+}
+
+.ospf-chip-text {
+    cursor: pointer;
+}
+
+.ospf-chip-remove {
+    border: 0;
+    background: none;
+    padding: 0 3px;
+    opacity: .6;
+    cursor: pointer;
+}
+
+.ospf-bar .ospf-input,
+.ospf-bar input.ospf-input[type="text"] {
+    flex: 1 1 14em;
+    width: auto;
+    max-width: none;
+    min-width: 10em;
+    height: auto;
+    box-shadow: none;
+    border: 0;
+    outline: none;
+    background: transparent;
+    padding: 3px 2px;
+}
+
+.ospf-error {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--osp-deny);
+}
+
+.ospf-pop {
+    position: absolute;
+    z-index: 1080;
+    min-width: 220px;
+    max-width: 340px;
+    max-height: 60vh;
+    overflow: auto;
+    padding: 6px;
+    border: 1px solid var(--osp-border-strong, #ccc);
+    border-radius: var(--osp-radius, 3px);
+    background: var(--osp-surface, #fff);
+    color: var(--osp-text, inherit);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+}
+
+.ospf-pop-title,
+.ospf-sugg-title {
+    font-weight: 600;
+    font-size: 12px;
+    margin: 2px 2px 6px;
+}
+
+.ospf-sugg-title {
+    margin-top: 8px;
+    opacity: .7;
+}
+
+.ospf-pop-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 1em;
+    width: 100%;
+    border: 0;
+    background: none;
+    padding: 4px 6px;
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
+}
+
+.ospf-pop-item:hover,
+.ospf-pop-item.is-on {
+    background: var(--osp-soft);
+}
+
+.ospf-pop-item.is-on {
+    font-weight: 600;
+}
+
+.ospf-count {
+    opacity: .6;
+}
+
+.ospf-oprow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+
+.ospf-not {
+    font-weight: normal;
+    margin: 0;
+}
+
+.ospf-values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 4px;
+}
+
+.ospf-foot {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+}
