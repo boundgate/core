@@ -173,6 +173,16 @@ jobs:
           done < "$RUNNER_TEMP/changed.txt"
           exit $fail
 
+      - name: configd action scripts executable
+        run: |
+          set -eu
+          fail=0
+          for f in $(grep -rhoE '/usr/local/opnsense/scripts/[A-Za-z0-9_./-]+' src/opnsense/service/conf/actions.d | sort -u | sed 's#^/usr/local/opnsense/#src/opnsense/#'); do
+            [ -f "$f" ] || continue
+            [ "$(git ls-files -s "$f" | cut -d' ' -f1)" = 100755 ] || { echo "::error file=$f::configd runs this script, but it is not executable (git mode 100755)"; fail=1; }
+          done
+          exit $fail
+
       - name: Shell scripts (boundgate/)
         run: find boundgate -name '*.sh' -print0 | xargs -0 shellcheck -S warning
 

@@ -233,7 +233,8 @@ class _Form(html.parser.HTMLParser):
 
 def menu_urls(nodes, out):
     for node in nodes or []:
-        url = node.get("Url") or node.get("url") or ""
+        # menu patterns ("/ui/cron/*", "/index.php*") stand for the page itself
+        url = (node.get("Url") or node.get("url") or "").split("*")[0]
         if url and not url.startswith("http") and "logout" not in url and url not in out:
             out.append(url)
         menu_urls(node.get("Children") or node.get("children"), out)
