@@ -75,7 +75,13 @@ PYTHON=/usr/local/bin/python${CORE_PYTHON%??}.${CORE_PYTHON#?}
 echo "PHP ${CORE_PHP}, Python ${CORE_PYTHON} (${PYTHON})"
 
 step "Build tools"
+# pkg itself first: a different pkg version in the repository ends the first run after its own upgrade
+env ASSUME_ALWAYS_YES=yes pkg install -r OPNsense pkg || true
 env ASSUME_ALWAYS_YES=yes pkg install -r OPNsense "python${CORE_PYTHON}" krb5 ca_root_nss
+for T in "python${CORE_PYTHON}" krb5 ca_root_nss; do
+	pkg info -e "${T}" || { echo "build tool ${T} is not installed" >&2; exit 1; }
+done
+export SSL_CERT_FILE=/usr/local/share/certs/ca-root-nss.crt
 "${PYTHON}" -V
 
 step "Extra packages (boundgate/ports)"

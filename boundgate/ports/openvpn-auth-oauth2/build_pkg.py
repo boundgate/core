@@ -51,7 +51,7 @@ def main(spec_file, out):
                 mtime = max(mtime or 0, int(os.stat(full).st_mtime))
         manifest = {
             'name': spec['name'], 'origin': spec['origin'], 'version': spec['version'], 'comment': spec['comment_short'],
-            'desc': spec['comment'], 'www': spec['www'], 'maintainer': 'project@boundgate.org', 'prefix': '/usr/local',
+            'desc': spec['comment'], 'www': spec['www'], 'maintainer': '363544201+boundgate@users.noreply.github.com', 'prefix': '/usr/local',
             'abi': spec['abi'], 'arch': spec['abi'].lower().replace('freebsd', 'freebsd').replace(':amd64', ':x86:64'),
             'licenselogic': 'single', 'licenses': [spec['license']],
             'deps': {name: {'origin': 'security/' + name, 'version': ver} for name, ver in spec.get('depends', {}).items()},

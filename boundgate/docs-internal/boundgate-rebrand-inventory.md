@@ -75,8 +75,7 @@ Decisions D1-D13 are final (section 15). The config root `<opnsense>`, the PHP n
 * **Final artwork** (logo, mark, favicon) to replace the placeholders in `themes/slate/build/images/`.
 * Apply for an **IANA Private Enterprise Number** (D8, free) for DUID-EN; until then the upstream number stays.
 * Apply for an NTP Pool **vendor zone** `boundgate.pool.ntp.org` (D5 follow-up).
-* Confirm the project e-mail `project@boundgate.org` (`CORE_MAINTAINER`) exists, and the response targets in
-  `.github/SECURITY.md` (3 / 10 / 30 days).
+* Confirm the response targets in `.github/SECURITY.md` (3 / 10 / 30 days).
 * Publish `https://boundgate.org/announcements.xml` (RSS 2.0) for the dashboard announcements.
 * Optional: enable Discussions on `boundgate/core` (then add a "Question" link to `config.yml`); create the labels
   `bug`, `feature`, `triage` used by the issue forms.

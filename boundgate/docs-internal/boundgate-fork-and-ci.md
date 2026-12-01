@@ -826,7 +826,7 @@ which the GUI uses for the title, footer and firmware page:
 | `CORE_NAME` | `opnsense` | `boundgate` |
 | `CORE_PRODUCT` | `OPNsense` | `Boundgate` |
 | `CORE_WWW` | `https://opnsense.org/` | `https://boundgate.org/` |
-| `CORE_MAINTAINER` | project address | a project address at boundgate.org |
+| `CORE_MAINTAINER` | project address | the GitHub no-reply address of the Boundgate account (the project has no e-mail addresses) |
 | `CORE_ORIGIN` | `opnsense/${CORE_NAME}` | `boundgate/boundgate` |
 | `CORE_NICKNAME`, `CORE_MESSAGE` | release nickname, message | our own or empty |
 | `CORE_COPYRIGHT_HOLDER` / `_WWW` / `_YEARS` | Deciso B.V. | footer: Boundgate contributors; the licence page keeps Deciso's and every other notice |

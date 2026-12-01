@@ -11,7 +11,7 @@
 CORE_NAME?=		boundgate
 CORE_PRODUCT?=		Boundgate
 CORE_WWW?=		https://boundgate.org/
-CORE_MAINTAINER?=	project@boundgate.org
+CORE_MAINTAINER?=	363544201+boundgate@users.noreply.github.com
 CORE_ORIGIN?=		boundgate/boundgate
 CORE_COMMENT?=		Boundgate release
 CORE_NICKNAME?=		# empty

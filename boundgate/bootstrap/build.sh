@@ -32,7 +32,7 @@ version: "${VERSION}"
 origin: boundgate/boundgate-repo
 comment: "Boundgate package repository configuration and keys"
 desc: "Repository configuration and signing key fingerprints of the Boundgate package repository (pkg.boundgate.org)."
-maintainer: "project@boundgate.org"
+maintainer: "363544201+boundgate@users.noreply.github.com"
 www: "https://boundgate.org/"
 prefix: /usr/local
 abi: "${ABI}"
