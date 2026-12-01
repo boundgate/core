@@ -45,7 +45,12 @@ echo "ordering as expected"
 
 step "Package repositories: upstream ${SERIES} only"
 mkdir -p /usr/local/etc/pkg/repos /usr/local/etc/pkg/fingerprints
-echo 'FreeBSD: { enabled: no }' > /usr/local/etc/pkg/repos/FreeBSD.conf
+# every FreeBSD repository off (FreeBSD 15 names them FreeBSD-ports, FreeBSD-ports-kmods, FreeBSD-base)
+for R in $(pkg -vv | sed -n 's/^  \([A-Za-z0-9_-]*\): {$/\1/p') FreeBSD FreeBSD-ports FreeBSD-ports-kmods FreeBSD-base; do
+	case "${R}" in OPNsense|BoundgateBuild) continue ;; esac
+	echo "${R}: { enabled: no }"
+done | sort -u > /usr/local/etc/pkg/repos/zz-no-freebsd.conf
+cat /usr/local/etc/pkg/repos/zz-no-freebsd.conf
 rm -rf /usr/local/etc/pkg/fingerprints/OPNsense
 cp -R "${TOP}/src/etc/pkg/fingerprints/OPNsense" /usr/local/etc/pkg/fingerprints/
 cat > /usr/local/etc/pkg/repos/OPNsense.conf <<CONF
@@ -58,6 +63,7 @@ OPNsense: {
 }
 CONF
 pkg update -f
+pkg -vv | sed -n '/^Repositories:/,$p'
 UPSTREAM_CORE=$(pkg rquery -U -r OPNsense '%v' opnsense)
 echo "upstream core package in the repository: opnsense-${UPSTREAM_CORE}"
 
@@ -69,7 +75,7 @@ PYTHON=/usr/local/bin/python${CORE_PYTHON%??}.${CORE_PYTHON#?}
 echo "PHP ${CORE_PHP}, Python ${CORE_PYTHON} (${PYTHON})"
 
 step "Build tools"
-env ASSUME_ALWAYS_YES=yes pkg install -r OPNsense "python${CORE_PYTHON}" krb5
+env ASSUME_ALWAYS_YES=yes pkg install -r OPNsense "python${CORE_PYTHON}" krb5 ca_root_nss
 "${PYTHON}" -V
 
 step "Extra packages (boundgate/ports)"
