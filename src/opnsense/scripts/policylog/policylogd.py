@@ -881,11 +881,14 @@ class Collector:
         """ a filter log line read again after an unclean stop: its connection is stored already (one row per
             connection attempt, like a first read); remember it so later packets coalesce, :return: True to skip """
         window = DENY_COALESCE if action == 'deny' else 5
+        # a session logged after the outbound translation keeps the client as source once its translation is
+        # known: the logged (translated) source is then its nat_src_ip / nat_src_port
         row = self.db.execute(
-            'SELECT id, start_time FROM sessions WHERE src_bin = ? AND src_port IS ? AND dst_bin = ? AND dst_port IS ? '
-            'AND proto = ? AND action = ? AND start_time BETWEEN ? AND ? ORDER BY start_time DESC LIMIT 1',
-            [common.ip_bin(src), sport or None, common.ip_bin(dst), dport or None, common.proto_name(proto),
-             'deny' if action == 'deny' else 'accept', stamp - window - 1, stamp + 1]
+            'SELECT id, start_time FROM sessions WHERE ((src_bin = ? AND src_port IS ?) OR '
+            '(nat_src_ip = ? AND nat_src_port IS ?)) AND dst_bin = ? AND dst_port IS ? '
+            'AND proto = ? AND start_time BETWEEN ? AND ? ORDER BY start_time DESC LIMIT 1',
+            [common.ip_bin(src), sport or None, src, sport or None, common.ip_bin(dst), dport or None,
+             common.proto_name(proto), stamp - window - 1, stamp + 1]
         ).fetchone()
         if row is None:
             return False

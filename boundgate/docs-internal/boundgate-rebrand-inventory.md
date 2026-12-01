@@ -68,7 +68,7 @@ Decisions D1-D13 are final (section 15). The config root `<opnsense>`, the PHP n
   with the packaged core.
 * CI: the second rule of step 12 (user-visible `OPNsense` outside attribution places) is not implemented; the
   endpoint rule is (`brand-check.sh`).
-* Installer images (D13), stock page removal (section 19), docs pages for DNS, addresses and the API.
+* Stock page removal (section 19), docs pages for DNS, addresses and the API.
 
 ### 0.4 User tasks
 
@@ -173,8 +173,8 @@ literals, links and artwork.
 | C6 | `src/etc/rc.subr.d/livemode:85` | "Welcome! OPNsense is running in live mode" | RENAME | automatic via V2 (`product->name()`) | 2 |
 | C7 | `src/sbin/opnsense-shell`, `opnsense-version`, `opnsense-importer`, `opnsense-installer`, `opnsense-log`, `opnsense-crypt`, `opnsense-beep` | command names | KEEP | used by scripts, upstream packages and documentation; not presented as the product | - |
 | C8 | `src/man/man8/opnsense-*.8` (7 pages) | `.Nd OPNsense ... utility`, "first appeared in OPNsense x" | KEEP | historical and factual; optional wording change later | low |
-| C9 | package `opnsense-installer` (`/usr/libexec/bsdinstall/opnsense*`, separate upstream repository) | `bsddialog --backtitle "OPNsense Installer"` (about 15 places) | KEEP now / RENAME with own images | fresh installs use "install upstream, then switch" (fork design 2.6); own installer images need an `opnsense/installer` fork with a `PRODUCT` variable plus `opnsense/tools` image targets (D13) | n/a |
-| C10 | image names (`OPNsense-26.7-dvd-amd64.iso` etc., from `opnsense/tools`) | upstream images | KEEP now / RENAME later | `Boundgate-2026.12.011530-dvd-amd64.iso` once own images exist | n/a |
+| C9 | package `opnsense-installer` (`/usr/libexec/bsdinstall/opnsense*`, separate upstream repository) | `bsddialog --backtitle "OPNsense Installer"` (about 15 places) | RENAME at image build | `boundgate/ci/image/remaster.sh` replaces exactly the string `"OPNsense Installer"` with `"Boundgate Installer"` in the installer scripts of our images (no installer fork; product name and version on the screens come from `opnsense-version`); the installed package keeps upstream's text, only the live media show the installer (fork design 2.6) | 0 |
+| C10 | image names and volume labels (`OPNsense-26.7-dvd-amd64.iso`, `OPNsense_Install`, `OPNsense_Nano`) | upstream images | RENAME | own images `Boundgate-<version>-{dvd,vga,serial,nano}-amd64.{iso,img}.bz2` and `-vm-amd64.qcow2`, labels `Boundgate_Install` / `BOUNDGATE_INSTALL` / `Boundgate_Nano` (fork design 2.6) | 0 |
 | C11 | kernel ident (`uname -v`: `stable/26.7-n284337-...`), also LLDP and SNMP sysDescr default | upstream kernel build string | KEEP | base and kernel stay upstream sets | n/a |
 
 ---
@@ -421,7 +421,7 @@ Ways to keep the count low:
 
 ## 15. Decisions (final 2026-12-01: D1 yes, D2 "Boundgate contributors", D3 `boundgate`, D4 ~6 000 characters with the
 kernel panic summary included and editable, D5 generic pool for now, D6 keep with attribution (0.2), D7 remove, D8 user
-applies for a PEN, D9 remove links where no docs page exists, D10 empty, D11 remove, D12 CN and O only, D13 later)
+applies for a PEN, D9 remove links where no docs page exists, D10 empty, D11 remove, D12 CN and O only, D13 now: own images, see fork design 2.6)
 
 | # | Decision | Options | Recommendation |
 |---|---|---|---|
@@ -437,7 +437,7 @@ applies for a PEN, D9 remove links where no docs page exists, D10 empty, D11 rem
 | D10 | HTTP `Server:` header of GUI and portal | `Boundgate` / empty | empty (less fingerprinting) |
 | D11 | Help menu "Commercial Support" | remove / point to boundgate.org/support | remove until support exists |
 | D12 | Self-signed certificate subject | drop C/ST/L / let the user set them | drop them; O= product name |
-| D13 | Own installer images and installer branding | now / later (install upstream, then switch) | later (fork design phase plan) |
+| D13 | Own installer images and installer branding | now / later (install upstream, then switch) | now: own images with every release, installer title replaced at image build, no switch from OPNsense (fork design 2.6) |
 
 ---
 
@@ -465,7 +465,7 @@ applies for a PEN, D9 remove links where no docs page exists, D10 empty, D11 rem
 13. GUI sweep with screenshots (slate, login, error page, portal, console, boot menu, motd) showing no upstream
     branding except attribution.
 14. Stock pages removed group by group as replacements land (section 19).
-15. Later: own installer and images (C9, C10), own PEN (N10), NTP vendor zone switch (N6), upstream pull requests
+15. Own installer images (C9, C10): done with the image build (fork design 2.6). Later: own PEN (N10), NTP vendor zone switch (N6), upstream pull requests
     for the generalised product-name changes.
 
 ---

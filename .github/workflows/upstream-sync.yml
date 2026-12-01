@@ -2,8 +2,9 @@ name: Upstream sync
 
 # Keeps the upstream branches and release tags of this repository identical to
 # the upstream project, every few hours, so new releases and security fixes are
-# picked up without delay. When a new upstream release tag exists that is not yet
-# merged into the boundgate branch, an issue is opened (one per tag) and the
+# picked up without delay. When the upstream package repository ships a core
+# version (release or hotfix, e.g. 26.7.10p1) that the boundgate branch is not
+# based on yet (boundgate/UPSTREAM), an issue is opened (one per version) and the
 # release pipeline (release.yml) is started: it merges, builds, tests and
 # publishes without waiting for anyone.
 
@@ -50,28 +51,28 @@ jobs:
           done
           git push origin "refs/tags/${TAG_PATTERN}"
 
-      - name: Report upstream releases not merged into the product branch
+      - name: Report the upstream release the product branch is not based on yet
+        # what upstream ships counts (releases and hotfixes, e.g. 26.7.10p1), read from the upstream package
+        # repository; boundgate/UPSTREAM on the product branch records what the product is based on
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # release tags only (e.g. 26.7.11), not development tags (26.7.a/b/r)
-          for tag in $(git tag -l "${TAG_PATTERN}" | grep -E '^[0-9]+\.[0-9]+(\.[0-9]+)?$' | sort -V); do
-            if git merge-base --is-ancestor "$tag" "origin/${PRODUCT_BRANCH}"; then
-              continue
-            fi
-            # only releases of the series the product branch is on
-            series=$(git describe --tags --abbrev=0 --match "${TAG_PATTERN}" "origin/${PRODUCT_BRANCH}" | cut -d. -f1,2)
-            case "$tag" in "$series".*) ;; *) continue ;; esac
-            title="Upstream release ${tag} available"
-            if gh issue list --state all --search "in:title \"${title}\"" --json number --jq 'length' | grep -qx 0; then
-              gh label create upstream-release --color 0E8A16 --description "New upstream release to merge" 2>/dev/null || true
-              gh issue create --title "$title" --label upstream-release \
-                --body "Upstream published ${tag}. The release pipeline merges it into \`${PRODUCT_BRANCH}\`, builds and tests the release candidate and publishes it when the tests pass; this issue is closed by the release that includes it."
-              # issues opened with the workflow token start no workflows: start the release pipeline directly
-              gh workflow run release.yml --ref "${PRODUCT_BRANCH}" || echo "::warning::could not start the release workflow"
-            fi
-          done
+          series=$(git show "origin/${PRODUCT_BRANCH}:boundgate/UPSTREAM" | sed -n 's/^version=//p' | sed -E 's/^([0-9]+\.[0-9]+).*/\1/')
+          shipped=$(sh boundgate/ci/release/upstream-version.sh "$series")
+          based=$(git show "origin/${PRODUCT_BRANCH}:boundgate/UPSTREAM" | sed -n 's/^version=//p')
+          echo "upstream ships $shipped for $series, ${PRODUCT_BRANCH} is based on $based"
+          [ "$shipped" != "$based" ] || exit 0
+          [ "$(printf '%s\n%s\n' "$based" "$shipped" | sort -V | tail -n 1)" = "$shipped" ] || exit 0
+          title="Upstream release ${shipped} available"
+          if gh issue list --state all --search "in:title \"${title}\"" --json title --jq "[.[] | select(.title == \"${title}\")] | length" | grep -qx 0; then
+            gh label create upstream-release --color 0E8A16 --description "New upstream release to merge" 2>/dev/null || true
+            gh issue create --title "$title" --label upstream-release \
+              --body "Upstream ships OPNsense ${shipped} (series ${series}). The release pipeline merges it into \`${PRODUCT_BRANCH}\`, builds and tests the release candidate and publishes it when the tests pass; this issue is closed by the release that includes it."
+            # issues opened with the workflow token start no workflows: start the release pipeline directly
+            # (later attempts, e.g. after failed tests, come with the daily release run)
+            gh workflow run release.yml --ref "${PRODUCT_BRANCH}" || echo "::warning::could not start the release workflow"
+          fi
 
       - name: Keep the schedule active
         env:

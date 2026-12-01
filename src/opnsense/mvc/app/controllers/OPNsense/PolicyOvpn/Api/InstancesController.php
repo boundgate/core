@@ -44,8 +44,7 @@ use OPNsense\Trust\Store;
  *                                 pool4, pool6, ifkey, interface, device_name, description}
  *   get_instance[/<uuid>] / add_instance / set_instance/<uuid> / del_instance/<uuid> / toggle_instance/<uuid>
  *                                 (delete refused while the instance's interface is referenced)
- *   options                GET   interfaces, certificates, cas, groups, users, objects (address objects), servers,
- *                                 server_addresses (default server address per listen interface)
+ *   options                GET   interfaces, certificates, cas, groups, users, objects (address objects), servers
  *   import                 POST  {name, profile, interface}: VPN provider profile (.ovpn) -> client instance (disabled)
  *   download/<uuid>        GET   {filename, content (base64)}: client configuration of a remote access server
  */
@@ -211,14 +210,12 @@ class InstancesController extends ApiMutableModelControllerBase
             'auth_server' => PolicyOvpn::authServerName(),
             'ports' => $this->getModel()->suggestedPorts(),
             'sso_installed' => \OPNsense\PolicyOvpn\Sso::installed(),
-            /* default server address per listen interface (dynamic DNS name or address) */
-            'server_addresses' => (object)PolicyOvpn::interfaceAddresses(),
         ];
     }
 
     /**
      * client configuration of a remote access server instance (exporter "File Only": user name / password,
-     * server CA inline, no secrets); the address clients connect to is PolicyOvpn::serverAddress()
+     * server CA inline, no secrets)
      */
     public function downloadAction($uuid = null)
     {
@@ -243,9 +240,19 @@ class InstancesController extends ApiMutableModelControllerBase
                 }
             }
         }
-        $hostname = PolicyOvpn::serverAddress($n);
+        $hostname = trim((string)$n->remote);
         if ($hostname === '') {
-            return ['result' => 'failed', 'message' => gettext('The listen interfaces have no address yet: enter the address clients connect to (Server address).')];
+            $cfg = Config::getInstance()->object();
+            foreach (array_filter(explode(',', (string)$n->interfaces)) as $ifkey) {
+                $addr = (string)($cfg->interfaces->$ifkey->ipaddr ?? '');
+                if (filter_var($addr, FILTER_VALIDATE_IP)) {
+                    $hostname = $addr;
+                    break;
+                }
+            }
+        }
+        if ($hostname === '') {
+            return ['result' => 'failed', 'message' => gettext('Enter the address clients connect to (Server address).')];
         }
         $config['hostname'] = $hostname;
         $config['validate_server_cn'] = '1';

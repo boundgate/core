@@ -108,7 +108,7 @@ and a firewall that cannot reach it gets no more updates. Rules:
 * The path layout is fixed from day one (section 2.2) and mirrors upstream's: the series directory in the
   URL is filled in by the package of that series (as upstream does with `%%CORE_ABI%%`), so a series upgrade
   changes the path through the package, never the hostname.
-* The configuration file is written by our own package (section 2.6), so a forced change could still be
+* The configuration file is written by our own package (`boundgate-repo`, part of every image, section 2.6), so a forced change could still be
   rolled out with one release, but only to firewalls that can still update: treat it as never.
 
 ### 1.3 Source repositories: one or two?
@@ -307,7 +307,6 @@ Path layout on `pkg.boundgate.org`, mirroring upstream's (`<site>/${ABI}/<series
 ```
 /FreeBSD:15:amd64/26.7/latest/       meta.conf, packagesite.pkg, data.pkg, All/*.pkg (pkg repo output)
 /FreeBSD:15:amd64/27.1/latest/       next series, later
-/bootstrap/boundgate-repo-<v>.pkg    plus SHA256SUMS, for switching a stock firewall (section 2.6)
 /keys/                               public keys and fingerprints, for reference
 /index.html                          short explanation and link to the docs
 ```
@@ -374,9 +373,8 @@ Ordering (pkg's comparison function, libpkg `pkg_version_cmp()`) [2]; the packag
   calendar build.
 
 Why the name difference makes cross-name comparison irrelevant: pkg only compares versions of packages
-with the **same name**. `boundgate-2026.12.011530` replaces `opnsense-26.7.10p1` through the switch of 2.6:
-the two packages own the same files, pkg resolves the file conflicts by removing the installed core (once
-its `vital` flag is cleared), exactly as upstream's own community/development switch works [4]. Neither
+with the **same name**. `boundgate-2026.12.011530` replaces `opnsense-26.7.10p1` when the images are built (section 2.6):
+the two packages own the same files; the image build removes the upstream core before installing ours. Neither
 version is compared with the other. Upstream plugins do not depend on the core package by name or by
 series (their manifests list only their own `PLUGIN_DEPENDS`; ABI-independent plugins carry
 `FreeBSD:*:*`) [23], so they install and upgrade unchanged next to `boundgate`.
@@ -445,35 +443,75 @@ section maps every build to its upstream base.
   package (below) is the only one installed without the catalogue, so its sha256 is published on the website,
   the docs and the GitHub release.
 
-### 2.6 Switching a firewall from OPNsense to Boundgate
+### 2.6 Installing Boundgate: own installer and disk images
 
-Upstream switches between its own release types (community, development) by installing the other core
-package, which replaces the installed one. `opnsense-update -t <package>` does this carefully (fetch both,
-clear the pkg `vital` flag of the old core, install the new one, set `vital` on it), but it always installs
-from the repository named `OPNsense` [4], so it cannot fetch `boundgate`. Boundgate uses the same sequence
-with `-r Boundgate` (in the `boundgate-switch` script and in the fork's firmware scripts):
+Boundgate is installed from its own images; there is no switch from an installed OPNsense. Every release
+(release.yml) publishes, next to the package archive:
 
-1. On a stock OPNsense 26.7.x (fully updated), as root:
-   ```sh
-   fetch https://pkg.boundgate.org/bootstrap/boundgate-repo-1.0.pkg
-   sha256 -c <published sha256> boundgate-repo-1.0.pkg
-   pkg add boundgate-repo-1.0.pkg          # repo config + fingerprints + firmware hooks
-   pkg update -f
-   pkg fetch -y -r Boundgate boundgate     # everything downloaded before anything changes
-   pkg set -y -v 0 opnsense                # the core is "vital": clear it, as opnsense-update -t does
-   pkg install -y -r Boundgate boundgate   # replaces the opnsense core package (file conflicts)
-   pkg set -y -v 1 boundgate
-   ```
-   A wrapper `boundgate-switch` (shipped in `boundgate-repo`) does steps 2 and 3, takes a configuration
-   backup first, and prints how to switch back.
-2. `boundgate`'s install script runs the migrations and the policy takeover (today's `os-policy` post-install
-   with its management access check and rollback), then restarts the web GUI.
-3. Switching back: the same sequence in reverse (`pkg install -r OPNsense opnsense`) replaces `boundgate`;
-   its pre-deinstall restores the stock filter rules (today's `os-policy` pre-deinstall); then
-   `pkg delete boundgate-repo` and, if the upstream repository was pinned (2.8), `opnsense-update -sd`.
+| File | For |
+|---|---|
+| `Boundgate-<version>-dvd-amd64.iso.bz2` | installer and live system, ISO (UEFI and BIOS boot), VGA console |
+| `Boundgate-<version>-vga-amd64.img.bz2` | installer and live system for a USB stick, VGA console |
+| `Boundgate-<version>-serial-amd64.img.bz2` | installer and live system for a USB stick, serial console 115200 |
+| `Boundgate-<version>-nano-amd64.img.bz2` | preinstalled 3 GB system, grows to the medium on first boot, serial + VGA |
+| `Boundgate-<version>-vm-amd64.qcow2` | preinstalled 20 GB VM disk (GPT, UEFI and BIOS, 1 GB swap) |
+| `Boundgate-<version>-packages-amd64.tar` | the release's packages and their SHA256SUMS (boundgate/pkg unpacks it) |
+| `SHA256SUMS`, `SHA256SUMS.sig` | checksums of all files; SSH signature (namespace `file`) by the release key |
 
-Fresh installs: the first public releases use "install OPNsense, then switch". Own installer images are a
-later item (they need `opnsense/tools` image targets and the FreeBSD base sets; out of scope here).
+**How they are made** (`boundgate/ci/image/`): FreeBSD base, kernel and ports are not built. The official
+upstream images of the series (`OPNsense-26.7-{serial,vga,nano}-amd64.img.bz2`) are downloaded and checked
+(`upstream.sh`: the release key `OPNsense-26.7.pub` must match a pinned sha256, the checksum file its
+signature, every image its checksum) and remastered in a FreeBSD 15.1 VM (`build-images.sh` starts it from the
+official cloud image on any Linux host with KVM; `remaster.sh` runs in it). For each image type the upstream
+root file system is copied and, in a chroot:
+
+1. every upstream package is brought to the newest version of the series from the signed upstream
+   repository, and the base and kernel sets with `opnsense-update -bk` (signed sets), so a fresh install is
+   as current as an updated firewall;
+2. the upstream core package is removed without its scripts and the release's packages (`boundgate`,
+   `boundgate-repo`, the extra packages) are installed from a local repository named `Boundgate`; pkg records
+   that name, so later updates come from pkg.boundgate.org through the configuration `boundgate-repo`
+   installs (upstream + Boundgate `latest`, both signed catalogues); `ttyd` only if the upstream repository
+   has it;
+3. the factory configuration is the `boundgate` package's `config.xml` (host name `boundgate`, policy-based
+   NAT), with the console settings upstream's image build adds per type (opnsense/tools
+   `config/26.7/extras.conf`); `/boot/loader.conf` is generated again (`loader_brand` / `loader_logo`
+   `boundgate` from `rc.loader.d/20-brand`);
+4. installer title: the upstream `opnsense-installer` package titles every dialog "OPNsense Installer"; the
+   image build replaces exactly that string with "Boundgate Installer" in `/usr/libexec/bsdinstall/opnsense*`
+   (the only change to the installer; product name and version on its screens come from `opnsense-version`);
+5. volume labels `Boundgate_Install` (USB), `BOUNDGATE_INSTALL` (ISO), `Boundgate_Nano`; new entropy files;
+   a new `/etc/installed_filesystem.mtree` (the installer verifies the copied system against it).
+
+The images are then assembled the way upstream's image build does it (`makefs`, `mkimg`, EFI FAT image with
+`loader.efi`); the ISO is built from the vga tree (upstream's dvd and vga trees differ only in fstab and file
+list). `.img` and `.iso` files are bzip2-compressed, the VM disk is a compressed qcow2 (all below GitHub's
+2 GiB asset limit).
+
+**Tests** (`test-images.sh`, artifact `image-test-<scenario>` with console transcripts, installer screens and
+VGA screenshots): nano (boot with the factory configuration, the CI test configuration, the integration
+checks and the image checks); serial (the installer run unattended over the serial console onto a virtio
+disk, then the same checks on the installed system); dvd (BIOS boot, loader menu screenshot, switched to the
+serial console at the loader prompt, unattended install, the installed system's VGA console and the factory
+web login on 192.0.2.1; UEFI boot of the ISO); vga (USB boot to the live login); vm (UEFI boot, factory web
+login). Image checks: `opnsense-version` = `Boundgate <version>`, core package from repository `Boundgate`,
+repositories = upstream + Boundgate `latest` and `pkg update` verifies both, loader brand, base and kernel
+of the newest upstream release, no "OPNsense" on the console or the installer screens except the licence
+credit (VGA text by OCR).
+
+**Verifying a download** (release notes and the website's download page):
+
+```sh
+ssh-keygen -Y verify -f allowed_signers -I boundgate-release -n file -s SHA256SUMS.sig < SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
+```
+
+`allowed_signers` is `boundgate/ci/release/allowed_signers` (principal `boundgate-release`, the release
+signing key registered on the Boundgate account); `assets.sh` signs with `RELEASE_SIGNING_KEY`.
+
+**Images for an existing release:** release.yml with the input `images_for: vYYYY.MM.DDHHMM` builds and
+tests the images from that release's packages and replaces its files with this layout (notes rewritten,
+change list kept).
 
 ### 2.7 Firmware page integration
 
@@ -493,8 +531,8 @@ The fork's firmware code assumes the core package is `opnsense*` from repository
   otherwise the GUI shows upstream's changelog for our version numbers; this needs a `changelog.txz` set
   published on `pkg.boundgate.org` (phase 2).
 
-* the type switch in `update.sh` (`opnsense-update -pt "opnsense${SUFFIX}"`) is replaced by the `-r Boundgate`
-  sequence of 2.6, since `opnsense-update -t` only installs from the `OPNsense` repository [4].
+* the type switch in `update.sh` (`opnsense-update -pt "opnsense${SUFFIX}"`) is not offered for the product
+  core, since `opnsense-update -t` only installs from the `OPNsense` repository [4].
 
 `opnsense-update` itself (a separate upstream package from `opnsense/update`) is not forked. It reads the
 core name from `opnsense-version -n` (not hardcoded), only manages `OPNsense.conf`, `OPNsense-aux.conf` and
@@ -763,7 +801,7 @@ upstream-watch ──▶ sync PR ──(CI green: auto-merge)──▶ release.y
   6 publish      sign the catalogue (key from the environment), upload packages as release assets in
                  boundgate/pkg, rebuild the Pages site, deploy; tag v2026.12.150900; publish the GitHub release;
                  docs rebuild for the series
-  7 verify       fresh stock VM: switch to Boundgate from the public pkg.boundgate.org, smoke test
+  7 verify       fresh install from the release's images (images.yml), updates from the public pkg.boundgate.org, smoke test
   8 notify       board item / issue comment (optional)
 ```
 
@@ -932,7 +970,7 @@ Each line is meant as one item on the board, with the acceptance criterion after
 
 **Phase 2: package repository and release**
 
-15. `boundgate-repo` package and `boundgate-switch` script: a stock 26.7 VM switches to Boundgate and back.
+15. `boundgate-repo` package (repository configuration and fingerprints), part of every image (section 2.6).
 16. `boundgate/pkg` Pages workflow from release assets, signed catalogue: `pkg update` on a firewall
     accepts `pkg.boundgate.org`.
 17. `release.yml` with report, approval gate, publish, post-publish verification.
@@ -946,7 +984,7 @@ Each line is meant as one item on the board, with the acceptance criterion after
     show no OPNsense branding except attribution.
 22. Documentation site with the first user guides (Firewall Policy, Central SNAT, VPN, Users and
     authentication, Installation/switching), docs version `2026.12` (platform 26.7): docs.boundgate.org live, content check green.
-23. Website (boundgate.org) with download/switch instructions and the bootstrap sha256.
+23. Website (boundgate.org) with the download page (images, checksums, verification), kept current by its own workflow.
 24. First public release (`2026.MM.DDHHMM`) through the full pipeline, manual checks done in the lab.
 
 **Phase 4: operations**
@@ -954,7 +992,7 @@ Each line is meant as one item on the board, with the acceptance criterion after
 25. Series 27.1: CI against upstream beta, rebuild extra packages, new series directory, new docs version for platform 27.1.
 26. Decide on automatic publishing after a number of clean releases.
 27. Upstream pull requests for generic stock fixes; track remaining stock changes.
-28. Own installer images (optional, later).
+28. Own installer and disk images (section 2.6): built and tested with every release.
 
 ---
 

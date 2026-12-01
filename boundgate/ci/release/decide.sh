@@ -11,7 +11,7 @@ set -eu
 
 OUTPUT=${GITHUB_OUTPUT:-/dev/stdout}
 SHA=$(git rev-parse HEAD)
-UPSTREAM_VERSION=$(git describe --tags --abbrev=0 --match "${SERIES}*" HEAD)
+UPSTREAM_VERSION=$(sh "$(dirname "$0")/upstream-record.sh" version)
 # the last full release (pre-releases for the testing channel do not count)
 PREVIOUS=$(gh release list -R "${GITHUB_REPOSITORY}" --exclude-drafts --exclude-pre-releases --limit 50 \
     --json tagName --jq '[.[].tagName | select(test("^v[0-9]{4}[.][0-9]{2}[.][0-9]{6}$"))] | sort | last // empty')

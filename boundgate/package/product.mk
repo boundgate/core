@@ -25,7 +25,8 @@ CORE_COPYRIGHT_YEARS?=	2026
 CORE_REPOSITORY?=	Boundgate
 
 # the platform series stays the upstream series (26.7), not the first two parts of the
-# calendar version; CORE_UPSTREAM_VERSION defaults to the upstream tag (git describe)
+# calendar version; CORE_UPSTREAM_VERSION is the upstream release the tree is based on (boundgate/UPSTREAM, set by
+# the build; without it the upstream tag from git describe)
 CORE_SERIES?=		${CORE_ABI}
 CORE_REVISION?=		# empty
 

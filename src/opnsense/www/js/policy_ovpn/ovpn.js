@@ -296,20 +296,6 @@
             const sso = (v) => ra(v) && v.auth_method === 'sso' && v.device === 'tun';
             const s2s = (v) => (v.role === 'client' && v.client_type !== 'provider') || (v.role === 'server' && v.type === 'site_to_site');
             const rows = (list, type) => (list || []).map((r) => Object.assign({type: type}, r));
-            /* default server address: dynamic DNS name or address of the first listen interface that has one */
-            const defaultAddress = function (v) {
-                const ifs = Array.isArray(v.interfaces) ? v.interfaces : String(v.interfaces || '').split(',');
-                const addrs = opt.server_addresses || {};
-                const key = ifs.concat(['wan']).find((k) => k && addrs[k]);
-                return key ? addrs[key] : '';
-            };
-            const addressHint = function (f) {
-                const w = f.fieldset.widgets.server_address;
-                if (w && w.node) {
-                    const d = defaultAddress(f.fieldset.values);
-                    w.node.placeholder = d ? d + ' (default)' : 'vpn.example.com';
-                }
-            };
             const form = new OSP.Form('#ovpn_editor', {
                 modelKey: 'instance',
                 getUrl: API + 'instances/get_instance/',
@@ -320,9 +306,6 @@
                 returnUrl: PAGE + '#instances',
                 title: (f) => (f.isNew ? 'New OpenVPN Instance' : 'Edit OpenVPN Instance'),
                 onChange: function (id, value, f) {
-                    if (id === 'interfaces') {
-                        addressHint(f);
-                    }
                     /* new instance: UDP 443 for remote access, else 1194 or the next free port */
                     if (f.isNew && ['role', 'type'].indexOf(id) !== -1 && opt.ports) {
                         const v = f.fieldset.values;
@@ -351,7 +334,6 @@
                     if (f.record && f.record.password_set === '1' && f.fieldset.widgets.password && f.fieldset.widgets.password.node) {
                         f.fieldset.widgets.password.node.placeholder = 'Stored, leave empty to keep';
                     }
-                    addressHint(f);
                     f.fieldset.updateVisibility();
                     f.initial = f.fieldset.snapshot();
                     f._paintDirty();
@@ -382,8 +364,6 @@
                         {id: 'protocol', type: 'toggle', label: 'Protocol', options: [{value: 'udp', label: 'UDP'}, {value: 'tcp', label: 'TCP'}],
                             help: 'UDP is faster. TCP passes networks that allow only web traffic (e.g. TCP 443 on a WAN).'},
                         {id: 'port', type: 'number', label: 'Port', help: 'Server: port to listen on. Client: port of the server when the entries below have none.'},
-                        {id: 'server_address', type: 'text', label: 'Server address', hint: 'vpn.example.com', visibleWhen: server, maxlength: 253,
-                            help: 'Host name or IP address the clients connect to: written into the client configuration and the single sign-on redirect URI. Optional; empty: the dynamic DNS name or the address of the first listen interface (else of the WAN).'},
                         {id: 'remote', type: 'multitext', label: 'Remote server', hint: 'vpn.example.com:1194', visibleWhen: (v) => !server(v),
                             help: 'Server to connect to, host or host:port; more rows are tried in order.'},
 
@@ -487,10 +467,7 @@
                             warn.hidden = !row || row.policies !== 0;
                         });
                         if (v.auth_method === 'sso') {
-                            let host = String(v.server_address || '').trim() || defaultAddress(v) || '<server address>';
-                            if (host.indexOf(':') !== -1) {
-                                host = '[' + host + ']';
-                            }
+                            const host = (v.remote && v.remote[0]) || '<server address>';
                             node.insertBefore(el('div', {class: 'osp-aside-block'}, [
                                 el('h4', {class: 'osp-aside-title', text: 'Single sign-on'}),
                                 el('p', {text: 'Redirect URI to register at the identity provider:'}),

@@ -13,6 +13,7 @@ build and test pipeline, release tooling. Upstream merges never touch this direc
 | `tests/` | unit tests: Python and JavaScript run on any machine, PHP on the firewall (`php <test>.php`) |
 | `docs-internal/` | design notes of the modules (developer documentation, not the user guide) |
 | `STOCK_CHANGES.md` | every upstream file the product changes, with the reason |
+| `UPSTREAM` | the upstream release the tree is based on: version as the upstream repository ships it (release or hotfix, e.g. 26.7.10p1), commit and source (tag, or stable/<series> at a commit); written by the release pipeline |
 
 ## Versions
 
@@ -29,10 +30,13 @@ All of it runs on GitHub-hosted runners without manual steps:
   integration tests on the official upstream nano image under QEMU/KVM (fresh install from a stock
   configuration, and upgrade from the previous release).
 * `.github/workflows/upstream-sync.yml` (every 4 hours): mirrors the upstream branches and release tags and
-  starts the release pipeline when a new upstream release appears.
-* `.github/workflows/release.yml` (daily and on new upstream releases): merges the upstream release, runs the
-  CI pipeline on the candidate, tags and publishes the release and hands the packages to the package
-  repository (boundgate/pkg). A merge conflict or a failed test opens an issue and nothing is published.
+  starts the release pipeline when the upstream package repository ships a core version (release or hotfix)
+  the product is not based on yet.
+* `.github/workflows/release.yml` (daily and on new upstream releases): merges what upstream ships (a release
+  tag, or stable/<series> for a hotfix) on a `sync/<version>` branch, runs the CI pipeline on the candidate and
+  only then moves `boundgate`, tags and publishes the release; boundgate/pkg picks it up. A merge conflict or a
+  failed test opens an issue ("Merge conflict with upstream X", "Upstream X failed tests") and nothing is
+  published.
 
 ## Local use
 

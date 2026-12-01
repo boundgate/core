@@ -2,8 +2,9 @@ name: Release
 
 # Unattended release pipeline. The automated tests are the gate; nothing waits for a person.
 #
-# 1. prepare  merge the newest upstream release of the series into boundgate (a conflict opens an issue
-#             "Merge conflict with upstream X" and stops), decide whether there is anything to release
+# 1. prepare  merge the release the upstream package repository ships for the series (tag, or stable/<series>
+#             for a hotfix such as 26.7.10p1) onto sync/<version>, record it in boundgate/UPSTREAM (a conflict
+#             opens "Merge conflict with upstream X" and stops), decide whether there is anything to release
 #             (commits since the last release tag outside .github/ and boundgate/docs-internal/), compute the
 #             version YYYY.MM.DDHHMM (UTC date and time of this step; one release run at a time; when a tag for
 #             that minute exists, the next minute is used, at most 3 tries)
@@ -29,6 +30,10 @@ on:
         description: "Publish as a pre-release (testing channel) instead of a release (latest)"
         type: boolean
         default: false
+      upstream:
+        description: "Upstream version to merge instead of the one the upstream repository ships (empty: shipped)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -60,6 +65,7 @@ jobs:
       sha: ${{ steps.decide.outputs.sha }}
       upstream: ${{ steps.decide.outputs.upstream }}
       previous: ${{ steps.decide.outputs.previous }}
+      merged: ${{ steps.merge.outputs.merged }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -71,10 +77,13 @@ jobs:
           RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
         run: sh boundgate/ci/release/git-identity.sh
 
-      - name: Merge the newest upstream release
+      - name: Merge the release upstream ships
+        # a release (tag) or a hotfix (stable/<series> now); onto sync/<version>, the product branch moves only
+        # after the tests passed (Publish job)
         id: merge
         env:
           GH_TOKEN: ${{ github.token }}
+          UPSTREAM_TARGET: ${{ inputs.upstream }}
         run: sh boundgate/ci/release/merge-upstream.sh
 
       - name: Decide
@@ -137,6 +146,17 @@ jobs:
       - name: Release notes
         run: sh boundgate/ci/release/notes.sh > "$RUNNER_TEMP/notes.md" && cat "$RUNNER_TEMP/notes.md"
 
+      - name: Product branch
+        # an upstream merge waited on sync/<version>; now that the tests passed it becomes the product branch
+        # (fast-forward only: a branch that moved in the meantime stops the release)
+        if: needs.prepare.outputs.merged != ''
+        env:
+          MERGED: ${{ needs.prepare.outputs.merged }}
+        run: |
+          set -eu
+          git push origin "${SHA}:refs/heads/${BRANCH}"
+          git push origin --delete "sync/${MERGED}" || true
+
       - name: Tag and GitHub Release
         run: |
           set -eu
@@ -189,8 +209,31 @@ jobs:
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       VERSION: ${{ needs.prepare.outputs.version }}
       RESULTS: "prepare=${{ needs.prepare.result }} ci=${{ needs.ci.result }} release=${{ needs.release.result }}"
+      MERGED: ${{ needs.prepare.outputs.merged }}
+      CI_RESULT: ${{ needs.ci.result }}
     steps:
+      - name: Upstream update failed the tests
+        # no release; the merge stays on sync/<version> for investigation, nothing is skipped
+        if: needs.prepare.outputs.merged != '' && needs.ci.result == 'failure'
+        run: |
+          set -eu
+          title="Upstream ${MERGED} failed tests"
+          failed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
+                   --jq '.jobs[] | select(.conclusion == "failure") | "- \(.name): " + ([.steps[]? | select(.conclusion == "failure") | .name] | join(", "))')
+          body=$(printf 'Upstream OPNsense %s merges cleanly but the release candidate failed the tests, so no release was made. The merge is on the branch `sync/%s`.\n\nFailed checks:\n%s\n\nRun: %s\n\nThe daily release run tries again; fix the cause in the source first.' \
+                 "$MERGED" "$MERGED" "$failed" "$RUN_URL")
+          gh label create upstream-test-failure -R "$GITHUB_REPOSITORY" --color B60205 \
+            --description "An upstream update failed the automated tests" 2>/dev/null || true
+          num=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --label upstream-test-failure \
+                --search "in:title \"$title\"" --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          if [ -n "$num" ]; then
+            gh issue comment "$num" -R "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --label upstream-test-failure --body "$body"
+          fi
+
       - name: Open or update the issue
+        if: needs.prepare.outputs.merged == '' || needs.ci.result != 'failure'
         run: |
           set -eu
           title="Release pipeline failed"

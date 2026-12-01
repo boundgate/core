@@ -95,10 +95,20 @@ class Sso
         return json_encode((string)$value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 
-    /** callback base URL of an instance (its server address, PolicyOvpn::serverAddress()) */
+    /** callback base URL of an instance (server address or first listen interface address) */
     public static function baseUrl($n): string
     {
-        $host = \OPNsense\PolicyOvpn\PolicyOvpn::serverAddress($n);
+        $host = trim(explode(',', (string)$n->remote)[0]);
+        if ($host === '') {
+            $cfg = Config::getInstance()->object();
+            foreach (array_filter(explode(',', (string)$n->interfaces)) as $ifkey) {
+                $addr = (string)($cfg->interfaces->$ifkey->ipaddr ?? '');
+                if (filter_var($addr, FILTER_VALIDATE_IP)) {
+                    $host = $addr;
+                    break;
+                }
+            }
+        }
         if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
             $host = '[' . $host . ']';
         }

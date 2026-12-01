@@ -61,9 +61,10 @@
 
     /* ---------------------------------------------------------------------------------- helpers */
 
+    /* "%s" placeholders; a missing template or value (failed check: fields absent) gives '' instead of "undefined" */
     function fmt(template, ...values) {
-        let out = String(template);
-        values.forEach((v) => { out = out.replace('%s', String(v)); });
+        let out = template === undefined || template === null ? '' : String(template);
+        values.forEach((v) => { out = out.replace('%s', v === undefined || v === null ? '' : String(v)); });
         return out;
     }
 
@@ -75,7 +76,7 @@
                 dataType: 'json',
                 contentType: 'application/json',
                 cache: false,
-                success: (res) => resolve(res || {}),
+                success: (res) => resolve(res && typeof res === 'object' ? res : {}),
                 error: (xhr) => reject(new Error((xhr && xhr.status ? xhr.status + ' ' : '') + (xhr && xhr.statusText ? xhr.statusText : 'request failed')))
             };
             if (method === 'POST') {
@@ -852,7 +853,8 @@
                     s.resyncPlugins, () => runJob('resyncPlugins', s.resyncPlugins)), {disabled: busy})
             ]));
         }
-        if (!all.length) {
+        if (!all.length || (pluginFilter !== 'installed' && !all.some((r) => r.installed !== '1') && status && status.status === 'error')) {
+            /* no catalogue (never checked, or the last check failed): only the installed plugins are known */
             nodes.push(el('div', {class: 'opu-alert opu-alert--info'}, [icon('fa-info-circle'), el('span', {text: s.pluginsCheckFirst})]));
         }
         nodes.push(el('div', {class: 'opu-subtable-wrap'}, el('table', {class: 'opu-subtable ofw-table ofw-table--plugins'}, [

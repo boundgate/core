@@ -20,7 +20,8 @@
 #   vtnet3 DMZ   192.0.2.128/27 (isolated)
 #
 # Environment: BG_VM_DIR (work directory, default $RUNNER_TEMP/bgvm), BG_CACHE (image cache directory),
-# BG_SERIES (default 26.7), BG_MEM (MB, default 6144), BG_CPUS (default 4).
+# BG_SERIES (default 26.7), BG_MEM (MB, default 6144), BG_CPUS (default 4), BG_IMAGE (a Boundgate image to
+# boot instead of the upstream nano image: nano .img[.bz2] or an installed disk .qcow2).
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -55,6 +56,18 @@ running()
 
 image()
 {
+	if [ -n "${BG_IMAGE:-}" ]; then
+		# a Boundgate image (nano .img[.bz2] or an installed disk .qcow2) instead of the upstream one
+		rm -f "${D}/base.img" "${D}/base.qcow2"
+		case "${BG_IMAGE}" in
+		*.bz2) lbzip2 -dc "${BG_IMAGE}" > "${D}/base.img"; BASE=${D}/base.img; FMT=raw ;;
+		*.qcow2) cp "${BG_IMAGE}" "${D}/base.qcow2"; BASE=${D}/base.qcow2; FMT=qcow2 ;;
+		*) cp "${BG_IMAGE}" "${D}/base.img"; BASE=${D}/base.img; FMT=raw ;;
+		esac
+		qemu-img create -q -f qcow2 -F "${FMT}" -b "${BASE}" "${D}/disk.qcow2" 20G
+		echo "disk ${D}/disk.qcow2 (20 GB overlay of ${BG_IMAGE})"
+		return
+	fi
 	IMG=OPNsense-${SERIES}-nano-amd64.img
 	case "${SERIES}" in
 	26.7) PIN=${PUBKEY_SHA256_26_7} ;;
@@ -182,9 +195,12 @@ provision()
 	start --import
 	# the nano image boots with the stock configuration (LAN vtnet0, WAN vtnet1 over DHCP) to the login
 	# prompt; log in with the factory password, open a shell, copy our configuration and reboot
+	# BG_FACTORY_STATE=1: record the factory system's state first (policy takeover, filter rules, NAT mode)
+	FACTORY="sleep=0"
+	[ -n "${BG_FACTORY_STATE:-}" ] && FACTORY="send=sh -c '/usr/local/opnsense/scripts/policy/takeover.php --status | head -c 1500; echo; echo RULES \`pfctl -s rules | wc -l\`; pfctl -s rules | head -n 40; echo FACTORY-\"\"STATE'\r"
 	timeout 1200 python3 "${HERE}/console.py" "${D}/console.sock" \
 	    "expect=login:@1100" "send=root\r" "expect=Password:@60" "send=opnsense\r" \
-	    "expect=Enter an option:@120" "send=8\r" "expect=# @60" \
+	    "expect=Enter an option:@120" "send=8\r" "expect=# @60" "${FACTORY}" "sleep=5" \
 	    "send=mkdir -p /tmp/imp; mount_msdosfs -o ro /dev/vtbd1 /tmp/imp && cp /tmp/imp/conf/config.xml /conf/config.xml && umount /tmp/imp && echo COPIED-\"\"OK\r" \
 	    "expect=COPIED-OK@60" "send=shutdown -p now\r" "sleep=5" > "${D}/provision.log" 2>&1 || {
 		tail -n 80 "${D}/provision.log" >&2

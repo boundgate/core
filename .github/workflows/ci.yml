@@ -86,7 +86,7 @@ jobs:
           echo "${GITLEAKS_SHA256}  gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | sha256sum -c -
           tar xzf "gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" gitleaks
           cd "$GITHUB_WORKSPACE"
-          base=$(git describe --tags --abbrev=0 --match "${SERIES}*" HEAD)
+          base=$(sh boundgate/ci/release/upstream-record.sh commit)
           "$RUNNER_TEMP/gitleaks" dir --no-banner --redact -c boundgate/ci/gitleaks.toml .
           # our commits since the upstream release (upstream history is not ours to rewrite)
           "$RUNNER_TEMP/gitleaks" git --no-banner --redact -c boundgate/ci/gitleaks.toml \
@@ -96,7 +96,7 @@ jobs:
         # everything that differs from the upstream release the branch is based on
         run: |
           set -eu
-          base=$(git describe --tags --abbrev=0 --match "${SERIES}*" HEAD)
+          base=$(sh boundgate/ci/release/upstream-record.sh commit)
           echo "upstream base: $base"
           git diff --name-only --diff-filter=AMR "$base" HEAD > "$RUNNER_TEMP/changed.txt"
           wc -l < "$RUNNER_TEMP/changed.txt"
@@ -221,7 +221,7 @@ jobs:
           {
             echo "CORE_HASH=$(git rev-parse --short=9 HEAD)"
             echo "CORE_TREE=$(git rev-parse 'HEAD^{tree}')"
-            echo "CORE_UPSTREAM_VERSION=$(git describe --tags --abbrev=0 --match "${SERIES}*" HEAD)"
+            echo "CORE_UPSTREAM_VERSION=$(sh boundgate/ci/release/upstream-record.sh version)"
           } | tee -a "$GITHUB_ENV"
 
       - name: Build in a FreeBSD VM
