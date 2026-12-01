@@ -1,0 +1,2 @@
+dnsfilter.json:/usr/local/etc/unbound/ospolicy_dnsfilter.json
+ospolicy_dns.cron:/usr/local/etc/cron.d/ospolicy_dns

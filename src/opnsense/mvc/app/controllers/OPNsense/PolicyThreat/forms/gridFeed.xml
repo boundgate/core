@@ -1,0 +1,66 @@
+<!-- grid columns only, the edit dialog uses dialogFeed.xml -->
+<form>
+    <field>
+        <id>feed.enabled</id>
+        <label>Enabled</label>
+        <grid_view>
+            <width>100</width>
+            <type>boolean</type>
+            <formatter>rowtoggle</formatter>
+        </grid_view>
+    </field>
+    <field>
+        <id>feed.description</id>
+        <label>Feed</label>
+        <grid_view>
+            <formatter>feed</formatter>
+        </grid_view>
+    </field>
+    <field>
+        <id>feed.commercial</id>
+        <label>Licence</label>
+        <grid_view>
+            <formatter>licence</formatter>
+            <sortable>false</sortable>
+        </grid_view>
+    </field>
+    <field>
+        <id>feed.updatefreq</id>
+        <label>Interval</label>
+        <grid_view>
+            <formatter>interval</formatter>
+        </grid_view>
+    </field>
+    <field>
+        <id>feed.alias</id>
+        <label>Address object</label>
+        <grid_view>
+            <sortable>false</sortable>
+        </grid_view>
+    </field>
+    <field>
+        <id>feed.loaded</id>
+        <label>Entries loaded</label>
+        <grid_view>
+            <formatter>entries</formatter>
+            <sortable>false</sortable>
+        </grid_view>
+    </field>
+    <field>
+        <id>feed.updated</id>
+        <label>Last update</label>
+        <grid_view>
+            <formatter>updated</formatter>
+            <sortable>false</sortable>
+        </grid_view>
+    </field>
+    <field>
+        <id>feed.ref</id>
+        <label>Ref.</label>
+        <grid_view>
+            <width>70</width>
+            <formatter>refs</formatter>
+            <sortable>false</sortable>
+        </grid_view>
+    </field>
+</form>

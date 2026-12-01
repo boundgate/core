@@ -1,0 +1,8 @@
+<menu>
+    <!-- "Security Profiles" section (reference firewall naming), merged by node name with the other security profile modules -->
+    <SecurityProfiles order="26" VisibleName="Security Profiles" cssClass="fa fa-lock">
+        <DnsFilter order="40" VisibleName="DNS Filter" url="/ui/policy_dns/profile" cssClass="fa fa-filter fa-fw">
+            <Edit url="/ui/policy_dns/profile#*" visibility="hidden"/>
+        </DnsFilter>
+    </SecurityProfiles>
+</menu>

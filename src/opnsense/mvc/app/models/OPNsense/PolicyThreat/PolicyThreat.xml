@@ -1,0 +1,83 @@
+<model>
+    <mount>//OPNsense/PolicyThreat</mount>
+    <version>1.0.0</version>
+    <description>IP reputation feeds and geography objects, backed by managed firewall aliases</description>
+    <items>
+        <feeds>
+            <feed type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <!-- catalogue id (FeedCatalog), empty for custom feeds. Set by the migration, never by the user -->
+                <builtin type="TextField">
+                    <Mask>/^[a-z0-9_]{0,23}$/</Mask>
+                </builtin>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[a-z0-9][a-z0-9_]{0,22}$/</Mask>
+                    <ValidationMessage>A name may contain up to 23 lowercase letters, digits and underscores and must start with a letter or digit.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A feed with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <url type="TextField">
+                    <Mask>/^https?:\/\/[^\s,]{1,1024}(,https?:\/\/[^\s,]{1,1024}){0,7}$/</Mask>
+                    <ValidationMessage>Enter valid http(s) URLs, one per row.</ValidationMessage>
+                </url>
+                <format type="OptionField">
+                    <Required>Y</Required>
+                    <Default>text</Default>
+                    <OptionValues>
+                        <text>Plain text (one address or network per line)</text>
+                        <json>JSON (path expression)</json>
+                    </OptionValues>
+                </format>
+                <path_expression type="TextField">
+                    <Mask>/^[^\r\n]{0,256}$/</Mask>
+                    <ValidationMessage>The path expression may contain up to 256 characters.</ValidationMessage>
+                </path_expression>
+                <updatefreq type="NumericField">
+                    <Required>Y</Required>
+                    <Default>1</Default>
+                    <MinimumValue>0.04</MinimumValue>
+                    <MaximumValue>30</MaximumValue>
+                    <ValidationMessage>The update interval must be between 0.04 (1 hour) and 30 days.</ValidationMessage>
+                </updatefreq>
+                <licence_ack type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </licence_ack>
+                <description type="DescriptionField"/>
+            </feed>
+        </feeds>
+        <geo>
+            <set type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9_]{0,22}$/</Mask>
+                    <ValidationMessage>A name may contain up to 23 letters, digits and underscores and must start with a letter or digit.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A geography object with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <countries type="CountryField">
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                    <ValidationMessage>Select at least one country.</ValidationMessage>
+                </countries>
+                <description type="DescriptionField"/>
+            </set>
+        </geo>
+    </items>
+</model>

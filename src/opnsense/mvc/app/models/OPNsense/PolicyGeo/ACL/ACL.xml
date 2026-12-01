@@ -1,0 +1,9 @@
+<acl>
+    <page-policy-geo-filter>
+        <name>Security Profiles: Geo Blocking</name>
+        <patterns>
+            <pattern>ui/policy_geo/profile/*</pattern>
+            <pattern>api/policy_geo/profiles/*</pattern>
+        </patterns>
+    </page-policy-geo-filter>
+</acl>

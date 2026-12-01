@@ -1,0 +1,66 @@
+<form>
+    <field>
+        <id>profile.name</id>
+        <label>Name</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>profile.description</id>
+        <label>Comments</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>profile.bad_cert</id>
+        <label>Malicious certificates</label>
+        <type>dropdown</type>
+        <help>Server certificates listed by the abuse.ch SSL Certificate Blacklist (botnet and malware servers).</help>
+    </field>
+    <field>
+        <id>profile.expired</id>
+        <label>Expired certificates</label>
+        <type>dropdown</type>
+        <help>Servers presenting a certificate past its validity date. Only visible for TLS 1.2 and older: TLS 1.3 encrypts the certificate.</help>
+    </field>
+    <field>
+        <id>profile.legacy_tls</id>
+        <label>Outdated SSL/TLS versions</label>
+        <type>dropdown</type>
+        <help>SSL 2.0, SSL 3.0, TLS 1.0 and TLS 1.1 connections.</help>
+    </field>
+    <field>
+        <id>profile.no_sni</id>
+        <label>Connections without server name</label>
+        <type>dropdown</type>
+        <help>TLS connections that do not announce a server name (SNI), e.g. connections to bare IP addresses or tools hiding the destination.</help>
+    </field>
+    <field>
+        <id>profile.quic</id>
+        <label>QUIC (HTTP/3)</label>
+        <type>dropdown</type>
+        <help>Inspect: server names of QUIC connections are checked as well. Block: QUIC is dropped and browsers fall back to TLS over TCP.</help>
+    </field>
+    <field>
+        <id>profile.sni_block</id>
+        <label>Block</label>
+        <type>textarea</type>
+        <help>One host name per line. example.com covers the domain and all its subdomains, *.example.com only the subdomains, ads*.example.com matches a pattern inside one label.</help>
+    </field>
+    <field>
+        <id>profile.sni_monitor</id>
+        <label>Monitor</label>
+        <type>textarea</type>
+        <help>Connections to these host names are allowed and recorded as events.</help>
+    </field>
+    <field>
+        <id>profile.sni_exempt</id>
+        <label>Exempt from inspection</label>
+        <type>textarea</type>
+        <help>Connections to these host names are neither blocked by this list nor inspected by the IPS profile of the same policy (e.g. banking, video conferencing).</help>
+    </field>
+    <field>
+        <id>profile.fail_mode</id>
+        <label>When the inspection is unavailable</label>
+        <type>dropdown</type>
+        <help>Fail open lets the traffic pass uninspected while the inspection instance is stopped, starting or overloaded. Fail closed drops it.</help>
+    </field>
+</form>

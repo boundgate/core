@@ -1,0 +1,36 @@
+<form>
+    <field>
+        <id>profile.name</id>
+        <label>Name</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>profile.description</id>
+        <label>Comments</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>profile.filters</id>
+        <label>Signature filters</label>
+        <type>text</type>
+        <help>Signatures are selected by category and severity. The first matching filter decides the action of a signature; signatures that match no filter are not inspected. Default keeps the action the signature publisher recommends (usually Monitor).</help>
+    </field>
+    <field>
+        <id>profile.overrides</id>
+        <label>Individual signatures</label>
+        <type>text</type>
+        <help>Actions for single signatures, evaluated before the filters. They also enable signatures that are disabled by default.</help>
+    </field>
+    <field>
+        <id>profile.botnet</id>
+        <label>Scan outgoing connections to botnet sites</label>
+        <type>dropdown</type>
+        <help>Known botnet command and control servers (Emerging Threats botnet lists, abuse.ch Feodo Tracker), independent of the filters.</help>
+    </field>
+    <field>
+        <id>profile.fail_mode</id>
+        <label>When the inspection is unavailable</label>
+        <type>dropdown</type>
+        <help>Fail open lets the traffic of policies using this profile pass uninspected while the inspection instance is stopped, starting or overloaded. Fail closed drops it.</help>
+    </field>
+</form>

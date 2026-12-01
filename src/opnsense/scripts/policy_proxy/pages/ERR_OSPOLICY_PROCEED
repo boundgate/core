@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proceeding</title>
+<meta http-equiv="refresh" content="0;url=%o">
+<meta name="referrer" content="no-referrer">
+<style type="text/css">
+html, body { margin: 0; padding: 0; background: #eef1f4; color: #2d3742; font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 15px; }
+.bar { background: #2f3b47; color: #fff; padding: 14px 28px; font-size: 14px; letter-spacing: .02em; }
+.bar b { color: #fff; font-weight: 600; }
+.card { max-width: 720px; margin: 48px auto; background: #fff; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,.12); overflow: hidden; }
+.head { border-left: 6px solid #6b7785; padding: 22px 28px 14px; }
+.head h1 { margin: 0 0 6px; font-size: 22px; font-weight: 600; color: #6b7785; }
+.head p { margin: 0; color: #4b5866; line-height: 1.5; }
+.rows { margin: 8px 0 0; }
+.row { display: flex; border-top: 1px solid #e3e7eb; font-size: 14px; }
+.k { flex: 0 0 150px; padding: 9px 0 9px 28px; color: #6b7785; }
+.v { flex: 1 1 auto; padding: 9px 28px 9px 0; word-break: break-all; }
+.foot { padding: 14px 28px 20px; color: #6b7785; font-size: 13px; border-top: 1px solid #e3e7eb; }
+.btns { display: flex; gap: 10px; padding: 16px 28px 20px; border-top: 1px solid #e3e7eb; flex-wrap: wrap; }
+.btn { appearance: none; border: 1px solid #b9c2cc; background: #fff; color: #2d3742; border-radius: 4px; padding: 8px 18px; font-size: 14px; font-family: inherit; cursor: pointer; }
+.btn:hover { background: #f3f5f7; }
+.btn.primary { background: #2f3b47; border-color: #2f3b47; color: #fff; }
+.btn.primary:hover { background: #3d4b59; }
+form { margin: 0; }
+.fields { padding: 14px 28px 4px; border-top: 1px solid #e3e7eb; }
+.fields label { display: block; font-size: 13px; color: #6b7785; margin: 0 0 4px; }
+.fields input { box-sizing: border-box; width: 100%; max-width: 360px; padding: 7px 9px; margin: 0 0 12px; font-size: 14px; border: 1px solid #b9c2cc; border-radius: 4px; font-family: inherit; }
+</style>
+</head><body>
+<div class="bar"><b>%h</b> &middot; Web filter</div>
+<div class="card">
+<div class="head" style="border-left-color:#B86E00">
+<h1 style="color:#B86E00">Proceeding</h1>
+<p>Opening <a href="%o">%o</a></p>
+</div>
+</div>
+</body></html>

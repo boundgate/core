@@ -1,0 +1,10 @@
+<menu>
+    <!--
+        Same node names and attributes as PolicySecurity/Menu/Menu.xml (ApplicationControl) so the merge order
+        does not matter; Application Signatures sits with the other signature lists below the profiles.
+    -->
+    <SecurityProfiles order="26" VisibleName="Security Profiles" cssClass="fa fa-lock">
+        <ApplicationControl order="45" VisibleName="Application Control" url="/ui/policy_appcontrol/profiles" cssClass="fa fa-th-large fa-fw"/>
+        <ApplicationSignatures order="96" VisibleName="Application Signatures" url="/ui/policy_appcontrol/signatures" cssClass="fa fa-list-alt fa-fw"/>
+    </SecurityProfiles>
+</menu>

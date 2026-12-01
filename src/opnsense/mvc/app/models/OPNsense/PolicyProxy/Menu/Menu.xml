@@ -1,0 +1,17 @@
+<menu>
+    <!-- "Security Profiles" top level menu, other security profile modules merge into the same node by name -->
+    <SecurityProfiles order="27" VisibleName="Security Profiles" cssClass="fa fa-lock">
+        <AntiVirus order="10" VisibleName="AntiVirus" url="/ui/policy_proxy/antivirus" cssClass="fa fa-bug fa-fw">
+            <Edit url="/ui/policy_proxy/antivirus#*" visibility="hidden"/>
+        </AntiVirus>
+        <WebFilter order="20" VisibleName="Web Filter" url="/ui/policy_proxy/webfilter" cssClass="fa fa-filter fa-fw">
+            <Edit url="/ui/policy_proxy/webfilter#*" visibility="hidden"/>
+        </WebFilter>
+        <FileFilter order="60" VisibleName="File Filter" url="/ui/policy_proxy/filefilter" cssClass="fa fa-file-o fa-fw">
+            <Edit url="/ui/policy_proxy/filefilter#*" visibility="hidden"/>
+        </FileFilter>
+        <SslInspection order="90" VisibleName="SSL/SSH Inspection" url="/ui/policy_proxy/ssl" cssClass="fa fa-unlock-alt fa-fw">
+            <Edit url="/ui/policy_proxy/ssl#*" visibility="hidden"/>
+        </SslInspection>
+    </SecurityProfiles>
+</menu>

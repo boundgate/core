@@ -1,0 +1,8 @@
+#!/bin/sh
+
+# Firewall policy integration (os-policy): an IPS inspection instance changed its divert state
+# (started / stopped / failed). The policy anchor emits divert-to, a plain pass (fail open) or a logged
+# block (fail closed) per instance, see \OPNsense\Policy\Inspection::resolver(): reload it in the background.
+
+/usr/local/sbin/configctl -d filter reload > /dev/null 2>&1
+exit 0

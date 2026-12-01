@@ -1,0 +1,7 @@
+{#
+    rebuild the DNS filter list when client networks of assigned profiles changed
+    (interface addresses, alias tables), see /usr/local/opnsense/scripts/policy_dns/netcheck.py
+#}
+{% if helpers.exists('OPNsense.PolicyDns.assignments.assignment') %}
+*/5	*	*	*	*	root	/usr/local/sbin/configctl -dq policy_dns netcheck
+{% endif %}

@@ -1,0 +1,8 @@
+<menu>
+    <!-- below the profile pages like the reference firewall (after Application Signatures, before Diagnostics) -->
+    <SecurityProfiles order="27" VisibleName="Security Profiles" cssClass="fa fa-lock">
+        <WebRatingOverrides order="97" VisibleName="Web Rating Overrides" url="/ui/policy_rating/overrides" cssClass="fa fa-tags fa-fw">
+            <Edit url="/ui/policy_rating/overrides#*" visibility="hidden"/>
+        </WebRatingOverrides>
+    </SecurityProfiles>
+</menu>

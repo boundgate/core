@@ -1,0 +1,26 @@
+<form>
+    <field>
+        <id>custom.name</id>
+        <label>Name</label>
+        <type>text</type>
+        <help>Unique name in the form Vendor-Product, e.g. Example-Portal. Letters, digits, dots, dashes and underscores.</help>
+    </field>
+    <field>
+        <id>custom.direction</id>
+        <label>Direction</label>
+        <type>dropdown</type>
+        <help>Destination: used as destination of policies, its ports are the only ports allowed. Source: identifies the peer of incoming connections, the Service of the policy applies. Both: usable in either position.</help>
+    </field>
+    <field>
+        <id>custom.entries</id>
+        <label>Entries</label>
+        <type>textbox</type>
+        <help>One entry per row: protocol, destination ports and addresses. An internet service never allows any port: TCP and UDP entries need their ports. Source services may leave protocol and ports to the policy.</help>
+    </field>
+    <field>
+        <id>custom.description</id>
+        <label>Comments</label>
+        <type>text</type>
+        <help>You may enter a description here for your reference.</help>
+    </field>
+</form>

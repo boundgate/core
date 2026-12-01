@@ -1,0 +1,51 @@
+<form>
+    <field>
+        <id>feed.enabled</id>
+        <label>Enabled</label>
+        <type>checkbox</type>
+        <help>Download this feed and publish it as address object. Disabling removes the alias, or empties it while policies still use it.</help>
+    </field>
+    <field>
+        <id>feed.name</id>
+        <label>Name</label>
+        <type>text</type>
+        <help>Short unique name, up to 23 lowercase letters, digits and underscores. The address object is called pol_rep_ followed by this name.</help>
+    </field>
+    <field>
+        <id>feed.description</id>
+        <label>Description</label>
+        <type>text</type>
+        <help>Friendly name shown in the policy address selection.</help>
+    </field>
+    <field>
+        <id>feed.url</id>
+        <label>URL</label>
+        <type>text</type>
+        <help>One or more http(s) URLs, one per row, e.g. an IPv4 and an IPv6 list of the same provider. Catalogue feeds use the provider URLs.</help>
+    </field>
+    <field>
+        <id>feed.format</id>
+        <label>Format</label>
+        <type>dropdown</type>
+        <help>Plain text: the first word on each line is used, lines starting with # or // are ignored. JSON: addresses are selected with a jq path expression.</help>
+    </field>
+    <field>
+        <id>feed.path_expression</id>
+        <label>Path expression</label>
+        <type>text</type>
+        <hint>.cidr</hint>
+        <help>jq expression selecting the addresses of a JSON feed, e.g. .cidr for one object per line or .[].ip for an array.</help>
+    </field>
+    <field>
+        <id>feed.updatefreq</id>
+        <label>Update interval (days)</label>
+        <type>text</type>
+        <help>Download interval in days, 0.25 is every 6 hours. Respect the download limits of the provider.</help>
+    </field>
+    <field>
+        <id>feed.licence_ack</id>
+        <label>Licence acknowledged</label>
+        <type>checkbox</type>
+        <help>Confirm that your use of this feed complies with the licence terms shown above. Required to enable feeds which are not free for commercial use.</help>
+    </field>
+</form>

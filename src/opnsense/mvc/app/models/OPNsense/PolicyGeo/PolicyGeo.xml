@@ -1,0 +1,62 @@
+<model>
+    <mount>//OPNsense/PolicyGeo</mount>
+    <version>1.0.1</version>
+    <description>Geo Blocking profiles (security profiles): countries blocked or allowed by firewall policies, Local-In policies and the Local-In Geo Blocking setting</description>
+    <items>
+        <profiles>
+            <profile type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,34}$/</Mask>
+                    <ValidationMessage>A name may contain up to 35 letters, digits, spaces, dots, dashes and underscores.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A Geo Blocking profile with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <description type="DescriptionField"/>
+                <!-- block: the listed countries are blocked; allow: only the listed countries pass -->
+                <mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>block</Default>
+                    <OptionValues>
+                        <block>Block-list</block>
+                        <allow>Allow-list</allow>
+                    </OptionValues>
+                </mode>
+                <countries type="CountryField">
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                    <ValidationMessage>Select at least one country.</ValidationMessage>
+                </countries>
+                <!-- which address of a policy's traffic is checked (traffic of the firewall itself: always the remote side) -->
+                <direction type="OptionField">
+                    <Required>Y</Required>
+                    <Default>source</Default>
+                    <OptionValues>
+                        <source>Source</source>
+                        <destination>Destination</destination>
+                        <both>Source and destination</both>
+                    </OptionValues>
+                </direction>
+                <!-- never blocked by this profile: address object names and literal addresses / networks, comma separated -->
+                <exceptions type="OPNsense\Policy\FieldTypes\PolicyIpField">
+                    <IpKind>network</IpKind>
+                    <IpSeparator>,</IpSeparator>
+                    <Mask>/^[A-Za-z0-9_.:\/,-]{0,4096}$/</Mask>
+                    <ValidationMessage>Only address objects and addresses can be entered.</ValidationMessage>
+                </exceptions>
+                <log type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </log>
+            </profile>
+        </profiles>
+    </items>
+</model>

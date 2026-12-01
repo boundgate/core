@@ -1,0 +1,107 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+
+/* Security Profiles > Geo-IP Filter, on top of the shared os-policy styles (theme colours via --osp-*) */
+
+.pgeo-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+/* profile type tag, like the other security profiles */
+.pgeo-tag {
+    flex: none;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 16px;
+    padding: 0 6px;
+    border-radius: var(--osp-radius, 3px);
+    color: #fff;
+    background: var(--osp-accent, #C03E14);
+}
+
+.pgeo-countries {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+}
+
+.pgeo-country {
+    white-space: nowrap;
+}
+
+.pgeo-country .osp-flag {
+    width: 16px;
+    height: 12px;
+    vertical-align: -1px;
+}
+
+.pgeo-mode--block .fa {
+    color: var(--osp-deny, #C0392B);
+}
+
+.pgeo-mode--allow .fa {
+    color: var(--osp-accept, #2E8B57);
+}
+
+.pgeo-notice {
+    margin: 8px 0;
+    padding: 8px 12px;
+    color: var(--osp-warn, #D39E00);
+    border-left: 3px solid var(--osp-warn, #D39E00);
+}
+
+.pgeo-lockout {
+    font-weight: 600;
+}
+
+.pgeo-blocked {
+    padding: 8px 0;
+}
+
+.pgeo-blocked-tools {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.pgeo-days {
+    width: auto;
+}
+
+.pgeo-summary {
+    margin-bottom: 6px;
+}
+
+.pgeo-num {
+    text-align: right;
+}
+
+.pgeo-aside-text {
+    font-size: 12px;
+    line-height: 1.5;
+}

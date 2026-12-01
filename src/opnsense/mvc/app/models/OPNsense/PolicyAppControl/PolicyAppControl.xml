@@ -1,0 +1,67 @@
+<model>
+    <mount>//OPNsense/PolicyAppControl</mount>
+    <version>1.0.0</version>
+    <description>Application Control profiles: application identification and per category / application actions, run by the flow based inspection instances (PolicyIps)</description>
+    <items>
+        <general>
+            <!-- optional https URL of a newer application catalogue (System > Updates), empty: shipped catalogue -->
+            <catalogue_url type="UrlField">
+                <ValidationMessage>Enter an https URL.</ValidationMessage>
+            </catalogue_url>
+        </general>
+        <profiles>
+            <profile type="ArrayField">
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9_.-]{0,34}$/</Mask>
+                    <ValidationMessage>A name may contain up to 35 letters, digits, dots, dashes and underscores.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>An application control profile with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <description type="DescriptionField"/>
+                <!-- category actions "category:action,...", categories not listed: allow -->
+                <categories type="TextField">
+                    <Mask>/^([a-z0-9_]{1,48}:(allow|monitor|block|reset))?(,[a-z0-9_]{1,48}:(allow|monitor|block|reset))*$/</Mask>
+                    <ValidationMessage>Select an action per category.</ValidationMessage>
+                </categories>
+                <!-- application overrides "app:action,...", win over the filters and the categories -->
+                <overrides type="TextField">
+                    <Mask>/^([a-z0-9][a-z0-9_.-]{0,47}:(allow|monitor|block|reset))?(,[a-z0-9][a-z0-9_.-]{0,47}:(allow|monitor|block|reset))*$/</Mask>
+                    <ValidationMessage>Select an action per application.</ValidationMessage>
+                </overrides>
+                <!--
+                    filter overrides, first match wins (after the application overrides, before the categories):
+                    [{"risk": [4, 5], "popularity": [], "technology": ["p2p"], "behavior": ["evasive"],
+                      "vendor": [], "action": "block"}]
+                -->
+                <filters type="TextField">
+                    <Default>[]</Default>
+                </filters>
+                <allow_dns type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </allow_dns>
+                <quic type="OptionField">
+                    <Required>Y</Required>
+                    <Default>allow</Default>
+                    <OptionValues>
+                        <allow>Inspect</allow>
+                        <block>Block</block>
+                    </OptionValues>
+                </quic>
+                <default_ports type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </default_ports>
+                <log_allowed type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </log_allowed>
+            </profile>
+        </profiles>
+    </items>
+</model>

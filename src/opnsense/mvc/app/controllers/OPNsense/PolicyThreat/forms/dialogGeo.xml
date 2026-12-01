@@ -1,0 +1,27 @@
+<form>
+    <field>
+        <id>set.enabled</id>
+        <label>Enabled</label>
+        <type>checkbox</type>
+        <help>Publish this country set as address object. Disabling removes the alias, or empties it while policies still use it.</help>
+    </field>
+    <field>
+        <id>set.name</id>
+        <label>Name</label>
+        <type>text</type>
+        <help>Unique name, up to 23 letters, digits and underscores, e.g. EU or Sanctioned. The address object is called pol_geo_ followed by this name.</help>
+    </field>
+    <field>
+        <id>set.countries</id>
+        <label>Countries</label>
+        <type>select_multiple</type>
+        <style>selectpicker</style>
+        <help>Countries in this set. Both their IPv4 and IPv6 networks are matched.</help>
+    </field>
+    <field>
+        <id>set.description</id>
+        <label>Description</label>
+        <type>text</type>
+        <help>Friendly description shown in the policy address selection.</help>
+    </field>
+</form>

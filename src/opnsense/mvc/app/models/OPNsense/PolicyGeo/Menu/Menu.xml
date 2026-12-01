@@ -1,0 +1,8 @@
+<menu>
+    <!-- "Security Profiles" section, merged by node name with the other security profile modules -->
+    <SecurityProfiles order="26" VisibleName="Security Profiles" cssClass="fa fa-lock">
+        <GeoIpFilter order="47" VisibleName="Geo Blocking" url="/ui/policy_geo/profile" cssClass="fa fa-globe fa-fw">
+            <Edit url="/ui/policy_geo/profile#*" visibility="hidden"/>
+        </GeoIpFilter>
+    </SecurityProfiles>
+</menu>

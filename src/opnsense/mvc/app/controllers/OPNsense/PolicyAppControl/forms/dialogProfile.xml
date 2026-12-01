@@ -1,0 +1,54 @@
+<form>
+    <field>
+        <id>profile.name</id>
+        <label>Name</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>profile.description</id>
+        <label>Comments</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>profile.categories</id>
+        <label>Categories</label>
+        <type>text</type>
+        <help>Action per application category. Allow passes the traffic, Monitor passes and logs it, Block drops it, Reset drops it and resets TCP connections (the client fails at once instead of waiting).</help>
+    </field>
+    <field>
+        <id>profile.overrides</id>
+        <label>Application overrides</label>
+        <type>text</type>
+        <help>Single applications with their own action. They win over the filter overrides and the category of the application.</help>
+    </field>
+    <field>
+        <id>profile.filters</id>
+        <label>Filter overrides</label>
+        <type>text</type>
+        <help>Actions for every application with the selected risk, popularity, technology, behavior or vendor (first matching filter wins, after the application overrides and before the categories).</help>
+    </field>
+    <field>
+        <id>profile.allow_dns</id>
+        <label>Allow and log DNS traffic</label>
+        <type>checkbox</type>
+        <help>DNS queries are never blocked by this profile. Off: the DNS lookups of blocked applications are dropped as well (clients then fail faster, but a shared domain can break other services).</help>
+    </field>
+    <field>
+        <id>profile.quic</id>
+        <label>QUIC</label>
+        <type>dropdown</type>
+        <help>Block: QUIC (HTTP/3 over UDP) is dropped and browsers fall back to TLS over TCP, where applications are identified reliably. Inspect: QUIC passes and is identified by its server name (like TLS), applications that use their own encryption over QUIC are not identified.</help>
+    </field>
+    <field>
+        <id>profile.default_ports</id>
+        <label>Block applications detected on non-default ports</label>
+        <type>checkbox</type>
+        <help>An allowed or monitored application that uses a port other than its usual ones (e.g. SSH on port 443) is blocked.</help>
+    </field>
+    <field>
+        <id>profile.log_allowed</id>
+        <label>Log allowed applications</label>
+        <type>checkbox</type>
+        <help>Name the application of allowed traffic in the traffic log (Application Name column). Off: only monitored and blocked applications are recorded.</help>
+    </field>
+</form>

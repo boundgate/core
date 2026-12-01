@@ -1,0 +1,376 @@
+{
+    "version": 1,
+    "comment": "File types of the File Filter profiles (flow: magic text of the inspection engine, proxy: filetypes.py sniff); magic entries are substrings of the libmagic description, magic_not excludes, ext: names used when the content says nothing (plain text); sig: content at the start of the file (engine rule syntax) for formats libmagic only names from more data than the first bytes (small ZIP files are \"data\"), sig_magic_not: magic of other types sharing the signature",
+    "groups": [
+        {
+            "id": "executable",
+            "label": "Executables"
+        },
+        {
+            "id": "installer",
+            "label": "Installers and disk images"
+        },
+        {
+            "id": "script",
+            "label": "Scripts"
+        },
+        {
+            "id": "document",
+            "label": "Documents"
+        },
+        {
+            "id": "archive",
+            "label": "Archives"
+        },
+        {
+            "id": "mobile",
+            "label": "Mobile applications"
+        }
+    ],
+    "types": [
+        {
+            "id": "exe",
+            "label": "Windows executable (EXE)",
+            "group": "executable",
+            "magic": [
+                "PE32 executable",
+                "PE32+ executable",
+                "MS-DOS executable"
+            ],
+            "magic_not": [
+                "(DLL)"
+            ],
+            "ext": [
+                "exe",
+                "scr",
+                "pif"
+            ],
+            "mime": [
+                "application/x-msdownload",
+                "application/x-dosexec",
+                "application/vnd.microsoft.portable-executable",
+                "application/x-msdos-program"
+            ]
+        },
+        {
+            "id": "dll",
+            "label": "Windows library (DLL)",
+            "group": "executable",
+            "magic": [
+                "executable (DLL)"
+            ],
+            "ext": [
+                "dll",
+                "ocx",
+                "cpl"
+            ],
+            "mime": []
+        },
+        {
+            "id": "elf",
+            "label": "Linux / Unix executable (ELF)",
+            "group": "executable",
+            "magic": [
+                "ELF 32-bit",
+                "ELF 64-bit"
+            ],
+            "ext": [],
+            "mime": [
+                "application/x-executable",
+                "application/x-elf"
+            ],
+            "sig": "|7f|ELF",
+            "sig_magic_not": []
+        },
+        {
+            "id": "macho",
+            "label": "macOS executable (Mach-O)",
+            "group": "executable",
+            "magic": [
+                "Mach-O"
+            ],
+            "ext": [],
+            "mime": [
+                "application/x-mach-binary"
+            ]
+        },
+        {
+            "id": "msi",
+            "label": "Windows installer (MSI)",
+            "group": "installer",
+            "magic": [
+                "MSI Installer"
+            ],
+            "ext": [
+                "msi",
+                "msp"
+            ],
+            "mime": [
+                "application/x-msi",
+                "application/x-ms-installer"
+            ]
+        },
+        {
+            "id": "iso",
+            "label": "Disk image (ISO / UDF)",
+            "group": "installer",
+            "magic": [
+                "ISO 9660",
+                "UDF filesystem"
+            ],
+            "ext": [
+                "iso",
+                "img"
+            ],
+            "mime": [
+                "application/x-iso9660-image"
+            ]
+        },
+        {
+            "id": "script",
+            "label": "Script (shell, batch, PowerShell, VBScript, Python, ...)",
+            "group": "script",
+            "magic": [
+                "shell script",
+                "Python script",
+                "Perl script",
+                "Ruby script",
+                "PHP script",
+                "DOS batch file",
+                "Node.js script"
+            ],
+            "ext": [
+                "ps1",
+                "psm1",
+                "vbs",
+                "vbe",
+                "bat",
+                "cmd",
+                "hta",
+                "wsf",
+                "jse",
+                "sh"
+            ],
+            "mime": [
+                "application/x-sh",
+                "application/x-bat",
+                "text/x-shellscript"
+            ]
+        },
+        {
+            "id": "pdf",
+            "label": "PDF document",
+            "group": "document",
+            "password": true,
+            "magic": [
+                "PDF document"
+            ],
+            "ext": [
+                "pdf"
+            ],
+            "mime": [
+                "application/pdf"
+            ],
+            "sig": "%PDF-",
+            "sig_magic_not": []
+        },
+        {
+            "id": "msoffice",
+            "label": "Office document (legacy: doc, xls, ppt)",
+            "group": "document",
+            "password": true,
+            "magic": [
+                "Composite Document File V2 Document",
+                "CDFV2"
+            ],
+            "magic_not": [
+                "MSI Installer"
+            ],
+            "ext": [
+                "doc",
+                "xls",
+                "ppt",
+                "dot",
+                "xlt"
+            ],
+            "mime": [
+                "application/msword",
+                "application/vnd.ms-excel",
+                "application/vnd.ms-powerpoint"
+            ],
+            "sig": "|d0 cf 11 e0 a1 b1 1a e1|",
+            "sig_magic_not": [
+                "MSI Installer"
+            ]
+        },
+        {
+            "id": "msofficex",
+            "label": "Office document (docx, xlsx, pptx)",
+            "group": "document",
+            "password": true,
+            "magic": [
+                "Microsoft Word 2007+",
+                "Microsoft Excel 2007+",
+                "Microsoft PowerPoint 2007+",
+                "Microsoft OOXML"
+            ],
+            "ext": [
+                "docx",
+                "xlsx",
+                "pptx",
+                "docm",
+                "xlsm",
+                "pptm"
+            ],
+            "mime": [
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+            ]
+        },
+        {
+            "id": "zip",
+            "label": "ZIP archive",
+            "group": "archive",
+            "password": true,
+            "magic": [
+                "Zip archive data"
+            ],
+            "ext": [
+                "zip"
+            ],
+            "mime": [
+                "application/zip",
+                "application/x-zip-compressed"
+            ],
+            "sig": "PK|03 04|",
+            "sig_magic_not": [
+                "Microsoft",
+                "Java archive",
+                "Android",
+                "OOXML",
+                "OpenDocument"
+            ]
+        },
+        {
+            "id": "rar",
+            "label": "RAR archive",
+            "group": "archive",
+            "magic": [
+                "RAR archive data"
+            ],
+            "ext": [
+                "rar"
+            ],
+            "mime": [
+                "application/vnd.rar",
+                "application/x-rar-compressed"
+            ],
+            "sig": "Rar!|1a 07|",
+            "sig_magic_not": []
+        },
+        {
+            "id": "7z",
+            "label": "7-Zip archive",
+            "group": "archive",
+            "magic": [
+                "7-zip archive data"
+            ],
+            "ext": [
+                "7z"
+            ],
+            "mime": [
+                "application/x-7z-compressed"
+            ],
+            "sig": "7z|bc af 27 1c|",
+            "sig_magic_not": []
+        },
+        {
+            "id": "gzip",
+            "label": "gzip / bzip2 / xz compressed file",
+            "group": "archive",
+            "magic": [
+                "gzip compressed data",
+                "bzip2 compressed data",
+                "XZ compressed data"
+            ],
+            "ext": [
+                "gz",
+                "tgz",
+                "bz2",
+                "xz"
+            ],
+            "mime": [
+                "application/gzip",
+                "application/x-gzip",
+                "application/x-bzip2",
+                "application/x-xz"
+            ],
+            "sig": "|1f 8b 08|",
+            "sig_magic_not": []
+        },
+        {
+            "id": "tar",
+            "label": "tar archive",
+            "group": "archive",
+            "magic": [
+                "tar archive"
+            ],
+            "ext": [
+                "tar"
+            ],
+            "mime": [
+                "application/x-tar"
+            ]
+        },
+        {
+            "id": "cab",
+            "label": "Windows cabinet (CAB)",
+            "group": "archive",
+            "magic": [
+                "Microsoft Cabinet archive"
+            ],
+            "ext": [
+                "cab"
+            ],
+            "mime": [
+                "application/vnd.ms-cab-compressed"
+            ],
+            "sig": "MSCF|00 00 00 00|",
+            "sig_magic_not": []
+        },
+        {
+            "id": "apk",
+            "label": "Android application (APK / DEX)",
+            "group": "mobile",
+            "magic": [
+                "Android package",
+                "Dalvik dex"
+            ],
+            "ext": [
+                "apk",
+                "dex"
+            ],
+            "mime": [
+                "application/vnd.android.package-archive"
+            ]
+        },
+        {
+            "id": "jar",
+            "label": "Java archive / class (JAR)",
+            "group": "mobile",
+            "magic": [
+                "Java archive data",
+                "compiled Java class"
+            ],
+            "ext": [
+                "jar",
+                "class"
+            ],
+            "mime": [
+                "application/java-archive",
+                "application/x-java-archive"
+            ]
+        }
+    ]
+}

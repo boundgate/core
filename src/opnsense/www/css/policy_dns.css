@@ -1,0 +1,190 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/* Security Profiles > DNS Filter, on top of the shared os-policy styles (theme colours via --osp-*) */
+
+.pdns-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+/* profile type tag, like the reference firewall */
+.pdns-tag {
+    flex: none;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 16px;
+    padding: 0 6px;
+    border-radius: var(--osp-radius, 3px);
+    color: #fff;
+    background: var(--osp-accent, #C03E14);
+}
+
+.pdns-on {
+    font-weight: 600;
+}
+
+.pdns-warn,
+.pdns-notice {
+    color: var(--osp-warn, #D39E00);
+}
+
+.pdns-notice {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border-left: 3px solid var(--osp-warn, #D39E00);
+    background: var(--osp-soft, rgba(127, 127, 127, .07));
+    color: inherit;
+}
+
+.pdns-notice .fa {
+    color: var(--osp-warn, #D39E00);
+}
+
+/* profiles combined on the same clients (e.g. DNS service of an interface + firewall policy): information */
+.pdns-notice .pdns-notice-info .fa {
+    color: var(--osp-muted, #777);
+}
+
+.pdns-notice[hidden] {
+    display: none;
+}
+
+/* category table: shared component (ospolicy_categories.css) with source, licence and size columns */
+
+.pdns-cat.ospc-cat {
+    max-width: 62em;
+}
+
+.pdns-cat .ospc-cat-head,
+.pdns-cat .ospc-cat-row {
+    grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, .8fr) minmax(7.5em, 1.1fr);
+}
+
+.pdns-cat .ospc-cat-head .ospc-cat-col {
+    text-align: left;
+}
+
+.pdns-cat .ospc-cat-head .pdns-col-num,
+.pdns-cat .pdns-col-num {
+    text-align: right;
+    padding-right: 18px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.pdns-cat .ospc-cat-body {
+    max-height: 520px;
+}
+
+.pdns-cat .pdns-col-source {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* narrow pages: drop the source column first */
+@media (max-width: 1200px) {
+    .pdns-cat .ospc-cat-head,
+    .pdns-cat .ospc-cat-row {
+        grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, .8fr) minmax(7.5em, 1.1fr);
+    }
+
+    .pdns-cat .pdns-col-source {
+        display: none;
+    }
+}
+
+.pdns-licence {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    font-size: 12px;
+}
+
+.pdns-licence a {
+    color: inherit;
+    text-decoration: underline dotted;
+}
+
+.pdns-licence--nc {
+    color: var(--osp-warn, #D39E00);
+}
+
+.pdns-licence--nc .fa {
+    margin-right: 2px;
+}
+
+/* blocked queries ------------------------------------------------------------------------- */
+
+.pdns-blocked-tools {
+    display: flex;
+    justify-content: flex-end;
+    padding: 8px 0;
+}
+
+.pdns-blocked-table td {
+    word-break: break-all;
+}
+
+/* test slide-out -------------------------------------------------------------------------- */
+
+.pdns-test {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pdns-test .btn {
+    align-self: flex-start;
+    margin-top: 6px;
+}
+
+.pdns-test-result {
+    margin-top: 10px;
+}
+
+.pdns-test-block {
+    color: var(--osp-deny, #C0392B);
+    font-weight: 600;
+}
+
+.pdns-test-pass {
+    color: var(--osp-accept, #2E8B57);
+    font-weight: 600;
+}
+
+.pdns-aside-text {
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.ospo-page .osp-aside li,
+.ospo-page .osp-aside .ospo-line {
+    overflow-wrap: anywhere;
+}

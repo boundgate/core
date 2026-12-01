@@ -1,0 +1,47 @@
+{#
+    DNS filter profiles and assignments for the Unbound blocklist handler
+    (/usr/local/opnsense/scripts/unbound/blocklists/ospolicy_bl.py), applied by "configctl unbound dnsbl".
+#}
+{
+  "version": 1,
+  "interfaces": {
+{% for intf_key, intf in interfaces.items() %}
+    {{ intf_key|tojson }}: {{ intf.if|default('')|tojson }}{% if not loop.last %},{% endif %}
+
+{% endfor %}
+  },
+  "update_interval": {{ (helpers.getNodeByTag('OPNsense.PolicyDns.general.update_interval') or '24')|int|tojson }},
+  "profiles": [
+{% for profile in helpers.toList('OPNsense.PolicyDns.profiles.profile') %}
+    {
+      "uuid": {{ profile['@uuid']|tojson }},
+      "enabled": {{ (profile.enabled|default('0') == '1')|tojson }},
+      "name": {{ profile.name|default('')|tojson }},
+      "categories": {{ (profile.categories|default('')).split(',')|select|list|tojson }},
+      "monitor_categories": {{ (profile.monitor_categories|default('')).split(',')|select|list|tojson }},
+      "licence_ack": {{ (profile.licence_ack|default('0') == '1')|tojson }},
+      "domain_block": {{ (profile.domain_block|default('')).split(',')|select|list|tojson }},
+      "domain_allow": {{ (profile.domain_allow|default('')).split(',')|select|list|tojson }},
+      "safesearch": {{ (profile.safesearch|default('0') == '1')|tojson }},
+      "youtube": {{ profile.youtube|default('moderate')|tojson }},
+      "action": {{ profile.action|default('nxdomain')|tojson }},
+      "redirect_address": {{ profile.redirect_address|default('')|tojson }},
+      "log_blocked": {{ (profile.log_blocked|default('0') == '1')|tojson }}
+    }{% if not loop.last %},{% endif %}
+
+{% endfor %}
+  ],
+  "assignments": [
+{% for item in helpers.toList('OPNsense.PolicyDns.assignments.assignment') %}
+    {
+      "uuid": {{ item['@uuid']|tojson }},
+      "enabled": {{ (item.enabled|default('0') == '1')|tojson }},
+      "key": {{ item.key|default('')|tojson }},
+      "profile": {{ item.profile|default('')|tojson }},
+      "sources": {{ (item.sources|default('')).split(',')|select|list|tojson }},
+      "description": {{ item.description|default('')|tojson }}
+    }{% if not loop.last %},{% endif %}
+
+{% endfor %}
+  ]
+}

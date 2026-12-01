@@ -1,0 +1,47 @@
+<form>
+    <field>
+        <id>profile.name</id>
+        <label>Name</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>profile.description</id>
+        <label>Comments</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>profile.enabled</id>
+        <label>Status</label>
+        <type>checkbox</type>
+    </field>
+    <field>
+        <id>profile.mode</id>
+        <label>Mode</label>
+        <type>dropdown</type>
+        <help>Block-list: traffic from / to the listed countries is blocked, everything else passes (also addresses without a country). Allow-list: only the listed countries pass, every other public address is blocked (also addresses without a country). Private and special ranges are never blocked.</help>
+    </field>
+    <field>
+        <id>profile.countries</id>
+        <label>Countries/Regions</label>
+        <type>select_multiple</type>
+        <help>The country of an address comes from the GeoIP database (System > Settings > GeoIP Database). Continent headings select all their countries.</help>
+    </field>
+    <field>
+        <id>profile.direction</id>
+        <label>Check</label>
+        <type>dropdown</type>
+        <help>Which address of a policy's traffic is checked. Inbound policies (from the internet) usually check the source, outbound policies the destination. Traffic to this firewall (Local-In) is always checked by the remote address.</help>
+    </field>
+    <field>
+        <id>profile.exceptions</id>
+        <label>Exceptions</label>
+        <type>text</type>
+        <help>Addresses and address objects that this profile never blocks, e.g. the public addresses of administrators, partners or monitoring. One per row.</help>
+    </field>
+    <field>
+        <id>profile.log</id>
+        <label>Log blocked traffic</label>
+        <type>checkbox</type>
+        <help>Blocked connections are logged: Log &amp; Report (security events, forward and local traffic) and the Security dashboard show them with this profile and the country.</help>
+    </field>
+</form>

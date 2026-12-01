@@ -1,0 +1,614 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ *
+ * Security Profiles > Application Control and Application Signatures (www/js/policy_appcontrol.js).
+ * Colours come from the theme variables, green / red only for allow / block semantics.
+ */
+
+.papp-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.papp-tag {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    max-width: 100%;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 16px;
+    padding: 0 6px;
+    border-radius: var(--osp-radius, 3px);
+    color: #fff;
+    background: #8064A2;
+}
+
+.papp-tag > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.papp-tag--flt {
+    font-weight: 500;
+    font-size: 11px;
+    color: inherit;
+    background: var(--osp-soft, rgba(127, 127, 127, .12));
+    border: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+}
+
+.papp-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.papp-sub {
+    font-size: 11px;
+    opacity: .65;
+}
+
+/* actions */
+.papp-act {
+    white-space: nowrap;
+}
+
+.papp-act--block {
+    color: var(--osp-deny, #C0392B);
+}
+
+.papp-act--allow {
+    color: var(--osp-accept, #2E8B57);
+}
+
+.papp-act--monitor {
+    color: var(--osp-accent, #C03E14);
+}
+
+.papp-state {
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.papp-state--ok {
+    color: var(--osp-accept, #2E8B57);
+}
+
+.papp-state--err {
+    color: var(--osp-deny, #C0392B);
+}
+
+.papp-state--wait {
+    color: var(--osp-warn, #D39E00);
+}
+
+.papp-state--off {
+    opacity: .6;
+}
+
+/* risk: 5 cells and a label, popularity: stars (reference layout) */
+.papp-risk {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.papp-risk-cells {
+    display: inline-flex;
+    gap: 1px;
+}
+
+.papp-risk-cell {
+    width: 10px;
+    height: 10px;
+    border: 1px solid var(--osp-border-strong, rgba(127, 127, 127, .42));
+}
+
+.papp-risk-cell.is-on {
+    border-color: transparent;
+}
+
+.papp-risk-label {
+    font-size: 12px;
+    opacity: .8;
+}
+
+.papp-risk--critical {
+    background: #8E1B10;
+}
+
+.papp-risk--high {
+    background: #C0392B;
+}
+
+.papp-risk--elevated {
+    background: #E67E22;
+}
+
+.papp-risk--medium {
+    background: #F1C40F;
+}
+
+.papp-risk--low {
+    background: #3E7CB1;
+}
+
+.papp-stars {
+    white-space: nowrap;
+    color: #E5A50A;
+}
+
+.papp-stars .fa {
+    margin-right: 1px;
+}
+
+/* category table (ospolicy_categories.js): application count column */
+.ospc-cat.papp-cat {
+    max-width: 52em;
+}
+
+.papp-cat .ospc-cat-head,
+.papp-cat .ospc-cat-row {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(7.5em, 1.2fr);
+}
+
+.papp-cat .ospc-cat-head .papp-col-num,
+.papp-cat .papp-col-num {
+    width: auto;
+    text-align: right;
+    padding-right: 18px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.papp-cat .ospc-cat-body {
+    max-height: 560px;
+}
+
+.papp-grid-title {
+    align-self: center;
+    margin-right: auto;
+    font-weight: 600;
+}
+
+.papp-cat .papp-col-num,
+.papp-col-num {
+    width: 90px;
+    text-align: right;
+}
+
+/* override tables */
+.papp-grid {
+    width: 100%;
+    max-width: 900px;
+    border: 1px solid var(--osp-border-strong, rgba(127, 127, 127, .42));
+    border-radius: var(--osp-radius, 3px);
+}
+
+.papp-grid + .papp-grid {
+    margin-top: 10px;
+}
+
+.papp-grid-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px;
+    border-bottom: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+}
+
+.papp-grid-table,
+.papp-table,
+.papp-sig-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.papp-grid-table th,
+.papp-table th,
+.papp-sig-table th {
+    padding: 6px 8px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--osp-border-strong, rgba(127, 127, 127, .42));
+    background: var(--osp-surface, #fff);
+}
+
+.papp-table th,
+.papp-sig-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+.papp-grid-table td,
+.papp-table td,
+.papp-sig-table td {
+    padding: 5px 8px;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+}
+
+.papp-grid-table tr:last-child td {
+    border-bottom: 0;
+}
+
+.papp-grid-row {
+    cursor: pointer;
+}
+
+.papp-grid-row:hover td,
+.papp-sig-table tbody tr:hover td {
+    background: var(--osp-soft, rgba(127, 127, 127, .07));
+}
+
+.papp-col-order {
+    width: 32px;
+    opacity: .7;
+}
+
+.papp-col-action {
+    width: 140px;
+}
+
+.papp-col-del {
+    width: 70px;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.papp-col-del .btn + .btn {
+    margin-left: 4px;
+}
+
+.papp-empty {
+    padding: 10px 8px;
+}
+
+.papp-select.form-control {
+    width: auto;
+    min-width: 120px;
+    height: 30px;
+}
+
+.papp-search.form-control {
+    flex: 1 1 220px;
+    width: auto;
+    min-width: 180px;
+    height: 30px;
+}
+
+/* picker and filter slide-outs */
+.papp-tools,
+.papp-pick-action,
+.papp-sig-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.papp-pick-action {
+    margin-top: 10px;
+}
+
+.papp-pick-action label {
+    margin: 0;
+}
+
+.papp-scroll {
+    max-height: 55vh;
+    overflow: auto;
+    border: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+    border-radius: var(--osp-radius, 3px);
+}
+
+.papp-check {
+    width: 32px;
+    text-align: center;
+}
+
+.papp-has-override td {
+    background: var(--osp-soft, rgba(127, 127, 127, .07));
+}
+
+.papp-count,
+.papp-total {
+    font-size: 12px;
+    opacity: .8;
+    margin-top: 6px;
+}
+
+.papp-flt-section {
+    margin-bottom: 12px;
+}
+
+.papp-flt-section h4 {
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0 0 6px;
+}
+
+.papp-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+}
+
+.papp-check-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-weight: normal;
+    cursor: pointer;
+}
+
+.papp-flt .papp-select.form-control {
+    width: 100%;
+    height: auto;
+}
+
+/* editor aside */
+.papp-aside-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 2px 0;
+}
+
+.papp-aside-num {
+    font-weight: 600;
+}
+
+.papp-aside-text {
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+/* Application Signatures: charts, list and details */
+.papp-sig {
+    padding: 12px;
+}
+
+.papp-charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.papp-donut {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+    border-radius: var(--osp-radius, 3px);
+    background: var(--osp-surface, #fff);
+}
+
+.papp-donut-chart {
+    position: relative;
+    flex: none;
+    width: 120px;
+    height: 120px;
+}
+
+.papp-donut-svg {
+    width: 120px;
+    height: 120px;
+}
+
+.papp-donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.1;
+}
+
+.papp-donut-center strong {
+    font-size: 18px;
+}
+
+.papp-donut-center span {
+    font-size: 11px;
+    opacity: .7;
+}
+
+.papp-donut-side {
+    min-width: 0;
+    flex: 1;
+}
+
+.papp-donut-side h4 {
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0 0 6px;
+}
+
+.papp-legend {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.papp-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 1px 0;
+    border: 0;
+    background: none;
+    font-size: 12px;
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
+}
+
+.papp-legend-item:hover .papp-legend-label {
+    text-decoration: underline;
+}
+
+.papp-legend-dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.papp-legend-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.papp-legend-num {
+    flex: none;
+    padding: 0 6px;
+    border-radius: 8px;
+    font-size: 11px;
+    background: var(--osp-soft, rgba(127, 127, 127, .14));
+}
+
+.papp-filterbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.papp-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    font-size: 12px;
+    border: 1px solid var(--osp-border-strong, rgba(127, 127, 127, .42));
+    border-radius: 12px;
+    background: var(--osp-soft, rgba(127, 127, 127, .07));
+    color: inherit;
+}
+
+.papp-sig-main {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.papp-sig-scroll {
+    flex: 1;
+    min-width: 0;
+    max-height: calc(100vh - 360px);
+    min-height: 300px;
+    overflow: auto;
+    border: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+    border-radius: var(--osp-radius, 3px);
+}
+
+.papp-sig-table tbody tr {
+    cursor: pointer;
+}
+
+.papp-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-weight: 600;
+    color: inherit;
+}
+
+.papp-sort .fa {
+    opacity: .5;
+}
+
+.papp-details {
+    flex: none;
+    width: 340px;
+    max-height: calc(100vh - 360px);
+    overflow: auto;
+    padding: 10px 12px;
+    border: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+    border-radius: var(--osp-radius, 3px);
+    background: var(--osp-surface, #fff);
+}
+
+.papp-details[hidden] {
+    display: none;
+}
+
+.papp-details-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.papp-details-head h3 {
+    font-size: 15px;
+    margin: 0 0 8px;
+}
+
+.papp-dl dt {
+    font-size: 11px;
+    font-weight: 600;
+    opacity: .7;
+    margin-top: 6px;
+}
+
+.papp-dl dd {
+    font-size: 12px;
+    word-break: break-word;
+}
+
+.papp-sources {
+    font-size: 11px;
+    margin-top: 8px;
+}
+
+@media (max-width: 900px) {
+    .papp-sig-main {
+        flex-direction: column;
+    }
+
+    .papp-details {
+        width: 100%;
+    }
+}

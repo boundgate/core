@@ -1,0 +1,18 @@
+<acl>
+    <page-policy-dns-filter>
+        <name>Security Profiles: DNS Filter</name>
+        <patterns>
+            <pattern>ui/policy_dns/profile/*</pattern>
+            <pattern>api/policy_dns/profiles/*</pattern>
+            <!-- query recording state and "Turn on" (the latter also needs the Unbound settings privilege) -->
+            <pattern>api/policy_dns/status/*</pattern>
+        </patterns>
+    </page-policy-dns-filter>
+    <!-- read only: whether DNS queries are recorded (warning banner), granted with Log & Report and the overview too -->
+    <page-policy-dns-recording>
+        <name>Security Profiles: DNS query recording state (read only)</name>
+        <patterns>
+            <pattern>api/policy_dns/status/query_recording</pattern>
+        </patterns>
+    </page-policy-dns-recording>
+</acl>

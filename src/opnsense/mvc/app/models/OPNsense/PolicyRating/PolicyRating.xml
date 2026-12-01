@@ -1,0 +1,75 @@
+<model>
+    <mount>//OPNsense/PolicyRating</mount>
+    <version>1.0.0</version>
+    <description>Web Rating Overrides: local re-categorisation of domains / URLs and local web categories, used by every web filter profile (proxy and flow) and the DNS filter</description>
+    <items>
+        <!-- local categories (reference "custom categories"): id local-<number>, the number never changes (flow verdict code 128 + n) -->
+        <categories>
+            <category type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[^,\r\n&lt;&gt;"'|=:;]{1,63}$/u</Mask>
+                    <ValidationMessage>A name is required and may contain up to 63 characters (no commas, quotes or the characters | = : ;).</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A local category with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <!-- set by the API on creation (1..127), read only -->
+                <number type="IntegerField">
+                    <Required>Y</Required>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>127</MaximumValue>
+                    <ValidationMessage>At most 127 local categories.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>This number is already in use.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </number>
+                <comment type="TextField">
+                    <Mask>/^[^\r\n]{0,255}$/u</Mask>
+                    <ValidationMessage>At most 255 characters on one line.</ValidationMessage>
+                </comment>
+            </category>
+        </categories>
+        <!-- rating overrides: one domain or URL (domain/path) each, re-rated to a web category or a local category -->
+        <overrides>
+            <override type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <!-- normalised by the API: lower case host [/path], no scheme, port or trailing slash (PolicyRating::normalizeUrl) -->
+                <url type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[^\s]{1,1024}$/u</Mask>
+                    <ValidationMessage>Enter a domain or URL (domain/path).</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>This domain or URL already has an override.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </url>
+                <!-- web category id (proxy catalogue) or local category id local-<n>, checked by PolicyRating::performValidation -->
+                <category type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[a-z0-9_-]{1,64}$/</Mask>
+                    <ValidationMessage>Select a category.</ValidationMessage>
+                </category>
+                <comment type="TextField">
+                    <Mask>/^[^\r\n]{0,255}$/u</Mask>
+                    <ValidationMessage>At most 255 characters on one line.</ValidationMessage>
+                </comment>
+            </override>
+        </overrides>
+    </items>
+</model>

@@ -1,0 +1,27 @@
+<acl>
+    <!-- menu entries: PolicySecurity/Menu/Menu.xml and this module's Menu.xml ("Security Profiles") -->
+    <page-policy-appcontrol-profiles>
+        <name>Security Profiles: Application Control</name>
+        <patterns>
+            <pattern>ui/policy_appcontrol/profiles*</pattern>
+            <pattern>ui/policy_security/app_control*</pattern>
+            <pattern>api/policy_appcontrol/profiles/*</pattern>
+            <pattern>api/policy_appcontrol/service/*</pattern>
+            <pattern>api/policy_appcontrol/catalogue/*</pattern>
+        </patterns>
+    </page-policy-appcontrol-profiles>
+    <page-policy-appcontrol-signatures>
+        <name>Security Profiles: Application Signatures</name>
+        <patterns>
+            <pattern>ui/policy_appcontrol/signatures*</pattern>
+            <pattern>api/policy_appcontrol/catalogue/*</pattern>
+        </patterns>
+    </page-policy-appcontrol-signatures>
+    <!-- read only profile list for the policy editor, grant together with the Firewall Policy page -->
+    <page-policy-appcontrol-list>
+        <name>Security Profiles: Application Control profiles (list)</name>
+        <patterns>
+            <pattern>api/policy_appcontrol/profiles/list</pattern>
+        </patterns>
+    </page-policy-appcontrol-list>
+</acl>

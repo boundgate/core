@@ -1,0 +1,69 @@
+<model>
+    <mount>//OPNsense/PolicyIsdb</mount>
+    <version>1.0.0</version>
+    <description>Internet Service Database: settings, custom internet services and internet service groups</description>
+    <items>
+        <general>
+            <!-- hourly cron job, every source keeps its own cadence (see catalog.json) -->
+            <enabled type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </enabled>
+            <!-- catalogue source ids that are never downloaded, comma separated -->
+            <disabled_sources type="TextField">
+                <Mask>/^[a-z0-9_]{1,32}(,[a-z0-9_]{1,32}){0,63}$/</Mask>
+                <ValidationMessage>Select sources from the list.</ValidationMessage>
+            </disabled_sources>
+        </general>
+        <custom>
+            <service type="ArrayField">
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/</Mask>
+                    <ValidationMessage>A name may contain up to 63 letters, digits, dots, dashes and underscores and must start with a letter or digit.</ValidationMessage>
+                </name>
+                <direction type="OptionField">
+                    <Required>Y</Required>
+                    <Default>destination</Default>
+                    <OptionValues>
+                        <destination>Destination</destination>
+                        <source>Source</source>
+                        <both>Both</both>
+                    </OptionValues>
+                </direction>
+                <!-- one tuple per line: "<proto|-> <ports|-> <address>[,<address>...]", validated by PolicyIsdb.php -->
+                <entries type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[^\r]{1,65535}$/s</Mask>
+                    <ValidationMessage>Add at least one entry.</ValidationMessage>
+                </entries>
+                <description type="DescriptionField"/>
+            </service>
+        </custom>
+        <groups>
+            <group type="ArrayField">
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/</Mask>
+                    <ValidationMessage>A name may contain up to 63 letters, digits, dots, dashes and underscores and must start with a letter or digit.</ValidationMessage>
+                </name>
+                <direction type="OptionField">
+                    <Required>Y</Required>
+                    <Default>destination</Default>
+                    <OptionValues>
+                        <destination>Destination</destination>
+                        <source>Source</source>
+                        <both>Both</both>
+                    </OptionValues>
+                </direction>
+                <!-- internet service names (catalogue or custom), comma separated, validated by PolicyIsdb.php -->
+                <members type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9._-]{0,62}(,[A-Za-z0-9][A-Za-z0-9._-]{0,62}){0,255}$/</Mask>
+                    <ValidationMessage>Select at least one internet service.</ValidationMessage>
+                </members>
+                <description type="DescriptionField"/>
+            </group>
+        </groups>
+    </items>
+</model>

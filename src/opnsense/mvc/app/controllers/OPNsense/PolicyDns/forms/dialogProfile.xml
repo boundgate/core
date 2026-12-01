@@ -1,0 +1,79 @@
+<form>
+    <field>
+        <id>profile.name</id>
+        <label>Name</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>profile.description</id>
+        <label>Comments</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>profile.enabled</id>
+        <label>Enabled</label>
+        <type>checkbox</type>
+    </field>
+    <field>
+        <id>profile.safesearch</id>
+        <label>Enforce Safe Search on Google, Bing, YouTube, DuckDuckGo</label>
+        <type>checkbox</type>
+        <help>Answers the search engine names with the address of their safe search service, for the clients of this profile only. Browsers then show only filtered results; encrypted DNS in the browser bypasses it, block the "Filter Bypass" categories as well.</help>
+    </field>
+    <field>
+        <id>profile.youtube</id>
+        <label>YouTube restriction</label>
+        <type>dropdown</type>
+    </field>
+    <field>
+        <id>profile.categories</id>
+        <label>Categories</label>
+        <type>select_multiple</type>
+    </field>
+    <field>
+        <id>profile.monitor_categories</id>
+        <label>Monitored categories</label>
+        <type>select_multiple</type>
+    </field>
+    <field>
+        <id>profile.licence_ack</id>
+        <label>Licence terms</label>
+        <type>checkbox</type>
+        <help>I have read the licence terms of the selected non-commercial lists and may use them here.</help>
+    </field>
+    <field>
+        <id>profile.domain_block</id>
+        <label>Blocked domains</label>
+        <type>textbox</type>
+        <help>One domain per line. *.example.com blocks example.com and all its subdomains.</help>
+    </field>
+    <field>
+        <id>profile.domain_allow</id>
+        <label>Allowed domains</label>
+        <type>textbox</type>
+        <help>One domain per line, never blocked by this profile (also not by its categories). *.example.com includes all subdomains.</help>
+    </field>
+    <field>
+        <id>profile.action</id>
+        <label>Blocked response</label>
+        <type>dropdown</type>
+    </field>
+    <field>
+        <id>profile.redirect_address</id>
+        <label>Block page address</label>
+        <type>text</type>
+        <help>IPv4 address answered for blocked names (IPv6 queries get an empty answer).</help>
+    </field>
+    <field>
+        <id>profile.log_blocked</id>
+        <label>Log blocked queries</label>
+        <type>checkbox</type>
+        <help>Shows the blocked queries of this profile in the Blocked queries tab. Requires DNS query reporting (Unbound statistics) to be enabled.</help>
+    </field>
+    <field>
+        <id>profile.log_all</id>
+        <label>Log all queries</label>
+        <type>checkbox</type>
+        <help>Blocked queries are always logged as security events in Log &amp; Report. On: the allowed queries of this profile's clients are logged too, for full reporting. Requires DNS query reporting (Unbound statistics) to be enabled.</help>
+    </field>
+</form>

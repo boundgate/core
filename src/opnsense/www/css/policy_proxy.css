@@ -1,0 +1,442 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/* Security Profiles (proxy-based inspection) pages, on top of ospolicy*.css */
+
+.ospx-status:empty {
+    display: none;
+}
+
+.ospx-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.ospx-card {
+    border: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+    border-radius: var(--osp-radius, 3px);
+    background: var(--osp-surface, #fff);
+    padding: 10px 14px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ospx-card--wide {
+    grid-column: span 2;
+}
+
+@media (max-width: 1200px) {
+    .ospx-card--wide {
+        grid-column: auto;
+    }
+}
+
+.ospx-card-title {
+    font-weight: 600;
+    color: var(--osp-text, #2B3339);
+    border-bottom: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+    padding-bottom: 6px;
+    margin-bottom: 2px;
+}
+
+.ospx-card-actions {
+    margin-top: auto;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.ospx-card-actions .btn .fa {
+    margin-right: 4px;
+}
+
+.ospx-kv {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    min-width: 0;
+}
+
+.ospx-k {
+    flex: 0 0 auto;
+    min-width: 120px;
+    color: rgba(127, 127, 127, 1);
+}
+
+.ospx-v {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ospx-v select,
+.ospx-v input {
+    max-width: 200px;
+}
+
+.ospx-v select.input-sm {
+    height: auto;
+    padding-top: 3px;
+    padding-bottom: 3px;
+}
+
+.ospx-strong {
+    font-weight: 600;
+}
+
+.ospx-small {
+    font-size: 12px;
+}
+
+.ospx-warn {
+    color: var(--osp-warn, #D39E00);
+}
+
+.ospx-fp {
+    font-size: 11px;
+    white-space: normal;
+    word-break: break-all;
+    background: none;
+    color: inherit;
+    padding: 0;
+}
+
+.ospx-alert {
+    margin: 0 0 10px;
+}
+
+.ospx-pill {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 12px;
+    border: 1px solid var(--osp-border-strong, rgba(127, 127, 127, .42));
+}
+
+.ospx-pill--on {
+    border-color: var(--osp-accept, #2E8B57);
+    color: var(--osp-accept, #2E8B57);
+}
+
+.ospx-pill--off {
+    color: rgba(127, 127, 127, 1);
+}
+
+.ospx-lookup {
+    display: flex;
+    gap: 6px;
+}
+
+.ospx-lookup-out {
+    min-height: 1.4em;
+}
+
+/* name cell: type badge like the reference layout, own colours */
+.ospx-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.ospx-type-badge {
+    display: inline-block;
+    min-width: 40px;
+    padding: 0 6px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    color: #fff;
+    border-radius: 2px;
+    background: #5B6B7A;
+}
+
+.ospx-badge--web {
+    background: #3E7CA8;
+}
+
+.ospx-badge--ssl {
+    background: #8A7A5C;
+}
+
+.ospx-badge--av {
+    background: var(--osp-accent, #C03E14);
+}
+
+.ospx-lock {
+    color: rgba(127, 127, 127, 1);
+}
+
+/* full width rows (no label column) */
+.osp-row.ospx-row-wide,
+.osp-ui2 .osp-row.ospx-row-wide {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.ospx-row-wide .osp-label {
+    display: none;
+}
+
+.ospx-row-wide .osp-control {
+    max-width: none;
+}
+
+#ospx_editor select[multiple] {
+    height: 240px;
+    max-width: 420px;
+}
+
+/* static URL filter table (the category table is ospolicy_categories.css) */
+.ospx-urls {
+    max-width: 640px;
+    border: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+    border-radius: var(--osp-radius, 3px);
+}
+
+.ospx-cat-toolbar {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 6px;
+    border-bottom: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+}
+
+.ospx-urls .btn .fa {
+    margin-right: 4px;
+}
+
+.ospx-url-table {
+    margin: 0;
+}
+
+.ospx-url-table td,
+.ospx-url-table th {
+    vertical-align: middle !important;
+}
+
+.ospx-url-table td:nth-child(2),
+.ospx-url-table td:nth-child(3) {
+    width: 150px;
+}
+
+.ospx-url-del {
+    width: 40px;
+    text-align: right;
+}
+
+.ospx-num {
+    width: 90px;
+}
+
+.ospx-url-table select.input-sm,
+.ospx-url-table input.input-sm {
+    height: auto;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+/* warning interval: hours / minutes / seconds stacked, like the reference */
+.ospx-dur {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ospx-dur-part {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-weight: normal;
+}
+
+.ospx-dur-part .ospx-num {
+    width: 110px;
+}
+
+/* quota of a category that no longer has Monitor, Warning or Authenticate */
+.ospx-quota-bad select {
+    border-color: var(--osp-deny, #C0392B);
+}
+
+/* groups per Authenticate category: the second column holds the group checkboxes */
+.ospx-row-authgroups .osp-control {
+    max-width: none;
+}
+
+.ospx-authgroups .ospx-url-table td:nth-child(2) {
+    width: auto;
+}
+
+.ospx-authgroups .ospx-url-table td:first-child {
+    width: 180px;
+}
+
+.ospx-authgroup {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0 14px 0 0;
+    font-weight: normal;
+}
+
+.ospx-authgroups .ospx-quota-bad td:first-child {
+    color: var(--osp-deny, #C0392B);
+}
+
+.ospx-badge--file {
+    background: #5E7D3A;
+}
+
+/* File Filter rules: table + rule dialog */
+.ospx-ffrules {
+    max-width: 980px;
+}
+
+.ospx-ff-table td:nth-child(2),
+.ospx-ff-table td:nth-child(3) {
+    width: auto;
+    white-space: nowrap;
+}
+
+.ospx-ff-types {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+}
+
+.ospx-ff-type {
+    display: inline-block;
+    padding: 0 6px;
+    font-size: 11px;
+    line-height: 18px;
+    border: 1px solid var(--osp-border, rgba(127, 127, 127, .3));
+    border-radius: 9px;
+    white-space: nowrap;
+}
+
+.ospx-ff-actions {
+    width: 120px;
+    white-space: nowrap;
+}
+
+.ospx-ff-actions .btn {
+    margin-left: 2px;
+}
+
+.ospx-pill--block {
+    background: rgba(192, 62, 20, .14);
+    color: #C03E14;
+}
+
+.ospx-pill--monitor {
+    background: rgba(62, 124, 168, .14);
+    color: #3E7CA8;
+}
+
+.ospx-ff-row {
+    display: flex;
+    gap: 14px;
+    padding: 6px 0;
+}
+
+.ospx-ff-label {
+    flex: 0 0 160px;
+    font-weight: 600;
+    padding-top: 4px;
+}
+
+.ospx-ff-field {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ospx-ff-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+}
+
+.ospx-ff-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 8px 16px;
+}
+
+.ospx-ff-group {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.ospx-ff-group legend {
+    margin: 0 0 2px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 0;
+    color: rgba(127, 127, 127, 1);
+}
+
+.ospx-ff-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: normal;
+    margin: 2px 0;
+}
+
+.ospx-ff-check input {
+    margin: 0;
+}
+
+.ospx-feedkey {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ospx-feedkey input {
+    max-width: 260px;
+}
+
+.ospx-ff-table td:first-child {
+    white-space: nowrap;
+}
+
+.ospx-ff-choice .btn.active {
+    background: var(--osp-accent, #C03E14);
+    border-color: var(--osp-accent, #C03E14);
+    color: #fff;
+}
+
+.ospx-ff-choice .btn .fa {
+    margin-right: 5px;
+}

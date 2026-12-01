@@ -1,0 +1,341 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/* Network: DNS and DNS Servers pages (views/OPNsense/PolicyNet/dns*.volt) */
+
+/* stacked list blocks with a band title, like the section bands of the editors */
+.ospd-block + .ospd-block {
+    margin-top: 1.6em;
+}
+
+.ospd-block-title {
+    display: flex;
+    align-items: center;
+    min-height: 2em;
+    margin: 0 0 .7em;
+    padding: .3em .9em;
+    border-left: 3px solid var(--osp-accent, #4a90a4);
+    background: var(--osp2-band, rgba(127, 127, 127, .12));
+    color: var(--osp2-band-text, inherit);
+    font-size: 1em;
+    font-weight: 600;
+}
+
+/* the service table has few columns: keep it compact on wide screens */
+.ospd-list--narrow {
+    max-width: 62em;
+}
+
+.ospd-badges {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: .3em;
+    align-items: center;
+}
+
+.ospd-badge {
+    padding: .05em .5em;
+    border: 1px solid var(--osp-border-strong, rgba(127, 127, 127, .45));
+    border-radius: var(--osp-radius, 3px);
+    font-size: .86em;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.ospd-warn {
+    margin-left: .4em;
+    color: var(--osp-warn, #c77c02);
+    white-space: nowrap;
+}
+
+.ospd-warn .fa {
+    margin-right: .25em;
+}
+
+.ospd-link {
+    cursor: pointer;
+}
+
+.ospd-split .fa,
+.ospd-link .fa {
+    opacity: .8;
+}
+
+.ospd-status .fa {
+    margin-right: .35em;
+    opacity: .55;
+}
+
+.ospd-status.is-on .fa {
+    color: var(--osp-accept, #2e8b57);
+    opacity: 1;
+}
+
+.ospd-muted {
+    opacity: .7;
+}
+
+.ospd-inline-alert {
+    margin: 0;
+    padding: .5em .8em;
+}
+
+/* zone editor: the entries table sits below the form, inside the main column */
+.ospd-entries {
+    margin-top: .4em;
+}
+
+.ospd-entries #zone_entries {
+    padding: 0 var(--osp2-pad-x, .9em);
+}
+
+/* dynamic (registered) names */
+.ospd-dyn {
+    width: 100%;
+}
+
+.ospd-dyn td,
+.ospd-dyn th {
+    overflow-wrap: anywhere;
+}
+
+.ospd-dyn-links {
+    margin-top: .6em;
+}
+
+/* the settings page applies with one button, like a settings form */
+.ospd-settings .osp-cancel {
+    display: none;
+}
+
+/* the list shows its own empty state, the table placeholder would repeat it */
+.ospd-entries .tabulator-placeholder {
+    display: none;
+}
+
+/* upstream DNS: latency badges (next to the server addresses and in the status table) */
+.ospd-with-badge {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4em .5em;
+}
+
+.ospd-with-badge > input {
+    flex: 1 1 10em;
+    min-width: 0;
+}
+
+.ospd-with-badge > .osp-error,
+.ospd-with-badge > .osp-help {
+    flex-basis: 100%;
+}
+
+.ospd-rtt {
+    display: inline-flex;
+    align-items: center;
+    gap: .3em;
+    padding: .05em .45em;
+    border-radius: var(--osp-radius, 3px);
+    color: #fff;
+    font-size: .86em;
+    line-height: 1.55;
+    white-space: nowrap;
+}
+
+.ospd-rtt--ok {
+    background: var(--osp-accept, #2e8b57);
+}
+
+.ospd-rtt--fail {
+    background: var(--osp-deny, #c9302c);
+}
+
+.ospd-rtt--none {
+    background: transparent;
+    color: inherit;
+    opacity: .6;
+}
+
+.ospd-rtt--active {
+    font-weight: 600;
+}
+
+.ospd-utable {
+    width: auto;
+    max-width: 100%;
+    margin-bottom: .5em;
+}
+
+.ospd-utable th,
+.ospd-utable td {
+    padding-right: 1.1em !important;
+    vertical-align: middle !important;
+}
+
+.ospd-ustatus {
+    overflow-x: auto;
+}
+
+.ospd-mono {
+    font-family: var(--osp-mono, SFMono-Regular, Menlo, Consolas, monospace);
+    font-size: .92em;
+}
+
+.ospd-ufoot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4em 1em;
+    align-items: center;
+}
+
+.ospd-ufoot .fa {
+    margin-right: .25em;
+}
+
+.ospd-warn-line {
+    color: var(--osp-warn, #c77c02);
+}
+
+.ospd-uevents {
+    margin-top: .6em;
+}
+
+.ospd-uevents summary {
+    cursor: pointer;
+}
+
+.ospd-uevents ul {
+    margin: .3em 0 0;
+    padding-left: 1.2em;
+}
+
+.ospd-note {
+    display: block;
+    margin: 0;
+}
+
+/* DNS service: DNS over HTTPS not possible on an interface (web GUI port) */
+.ospd-badge--off {
+    opacity: .5;
+    text-decoration: line-through;
+    cursor: help;
+}
+
+.ospd-doh-blocked {
+    margin: .3em 0 0;
+}
+
+.ospd-page .osp-row--disabled .osp-switch,
+.osp-row--disabled .osp-switch {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+/* the upstream status table uses the whole width of the form */
+.osp-row[data-field="ustatus"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.osp-row[data-field="ustatus"] > .osp-label {
+    display: none;
+}
+
+.osp-row[data-field="ustatus"] .osp-control {
+    max-width: none;
+}
+
+/* DNS Servers: DNS filter profile of an interface (list cell and the switch + profile row of the dialog) */
+.ospd-dns-tag,
+.osp-secp-badge {
+    flex: none;
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 16px;
+    padding: 0 6px;
+    border-radius: var(--osp-radius, 3px);
+    color: #fff;
+    background: var(--osp-accent, #C03E14);
+}
+
+.osp-secp-badge[hidden] {
+    display: none;
+}
+
+.ospd-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.ospd-filter-profile {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: inherit;
+}
+
+.ospd-filter-profile.is-off {
+    opacity: .55;
+    text-decoration: line-through;
+}
+
+.ospd-filter-policies {
+    font-size: .9em;
+}
+
+.osp-secp-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.osp-secp-line .osp-secp-select {
+    flex: 1 1 180px;
+    max-width: 320px;
+    min-width: 140px;
+}
+
+.osp-secp-line .osp-secp-select[hidden],
+.osp-secp-link[hidden] {
+    display: none;
+}
+
+.osp-secp-link {
+    white-space: nowrap;
+}
+
+.osp-secp.is-disabled .osp-secp-line {
+    opacity: .55;
+}
+
+.osp-secp-hint {
+    margin-top: 4px;
+}

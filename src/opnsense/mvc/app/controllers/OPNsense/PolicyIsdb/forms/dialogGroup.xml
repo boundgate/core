@@ -1,0 +1,26 @@
+<form>
+    <field>
+        <id>group.name</id>
+        <label>Name</label>
+        <type>text</type>
+        <help>Unique name of the group, it may not be used by an internet service as well.</help>
+    </field>
+    <field>
+        <id>group.direction</id>
+        <label>Direction</label>
+        <type>dropdown</type>
+        <help>Members must have the same direction (or Both). Destination groups are used as destination of policies, source groups as source.</help>
+    </field>
+    <field>
+        <id>group.members</id>
+        <label>Members</label>
+        <type>select_multiple</type>
+        <help>Predefined and custom internet services of this group.</help>
+    </field>
+    <field>
+        <id>group.description</id>
+        <label>Comments</label>
+        <type>text</type>
+        <help>You may enter a description here for your reference.</help>
+    </field>
+</form>

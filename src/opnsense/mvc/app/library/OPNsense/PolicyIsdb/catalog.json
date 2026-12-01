@@ -1,0 +1,1033 @@
+{
+    "_comment": [
+        "Internet Service Database catalogue of Boundgate: WHERE the address data of each internet service comes from",
+        "and WHICH ports it uses. It holds no vendor data: every list is downloaded at runtime by the firewall itself",
+        "(scripts/policy_isdb/isdb.py), the only addresses here are a few curated facts from public vendor documentation",
+        "(source 'static', see the 'doc' link of each). Read by OPNsense\\PolicyIsdb\\Catalog and by isdb.py.",
+        "tuples[].addr: {src, sel, minus} selects records of a source (sel: attribute => value or list of values),",
+        "               format 'dns': the host names of the source resolved by the firewall's own resolver every 'interval'",
+        "               seconds (isdb.py update dns, cron), each address kept 'retain' seconds after it was last seen,",
+        "               {static: [cidr, ...], doc} curated prefixes, {asn: [numbers]} prefixes originated by the AS numbers.",
+        "tuples[].ports: a port_presets id, 'vendor' (per record ports, Microsoft 365) or [{proto, ports}], empty for",
+        "               source direction services (the Service of the policy applies). ports_origin: vendor | curated."
+    ],
+    "version": 1,
+    "port_presets": {
+        "web": [{"proto": "tcp", "ports": "80,443"}, {"proto": "udp", "ports": "443"}],
+        "https": [{"proto": "tcp", "ports": "443"}, {"proto": "udp", "ports": "443"}],
+        "https_tcp": [{"proto": "tcp", "ports": "443"}],
+        "http_https_tcp": [{"proto": "tcp", "ports": "80,443"}],
+        "mail": [{"proto": "tcp", "ports": "25,465,587,993,995"}],
+        "dns": [{"proto": "tcp", "ports": "53"}, {"proto": "udp", "ports": "53"}],
+        "none": []
+    },
+    "sources": {
+        "m365": {
+            "name": "Microsoft 365 endpoints web service", "vendor": "Microsoft", "format": "m365",
+            "urls": ["https://endpoints.office.com/endpoints/worldwide?clientrequestid={guid}"],
+            "version_url": "https://endpoints.office.com/version/worldwide?clientrequestid={guid}",
+            "interval": 3600,
+            "terms": "https://learn.microsoft.com/en-us/microsoft-365/enterprise/microsoft-365-ip-web-service"
+        },
+        "azure": {
+            "name": "Azure IP Ranges and Service Tags (Public Cloud)", "vendor": "Microsoft", "format": "azure",
+            "urls": ["https://www.microsoft.com/en-us/download/details.aspx?id=56519"],
+            "interval": 86400,
+            "terms": "https://www.microsoft.com/en-us/download/details.aspx?id=56519"
+        },
+        "bingbot": {
+            "name": "Bingbot addresses", "vendor": "Microsoft", "format": "prefixes",
+            "urls": ["https://www.bing.com/toolbox/bingbot.json"],
+            "interval": 86400,
+            "terms": "https://www.bing.com/webmasters/help/how-to-verify-bingbot-3905dc26"
+        },
+        "aws": {
+            "name": "AWS IP address ranges", "vendor": "Amazon", "format": "aws",
+            "urls": ["https://ip-ranges.amazonaws.com/ip-ranges.json"],
+            "interval": 21600,
+            "terms": "https://docs.aws.amazon.com/vpc/latest/userguide/aws-ip-ranges.html"
+        },
+        "google": {
+            "name": "Google IP ranges (goog.json)", "vendor": "Google", "format": "prefixes",
+            "urls": ["https://www.gstatic.com/ipranges/goog.json"],
+            "interval": 86400,
+            "terms": "https://support.google.com/a/answer/10026322"
+        },
+        "google_cloud": {
+            "name": "Google Cloud customer IP ranges (cloud.json)", "vendor": "Google", "format": "prefixes",
+            "urls": ["https://www.gstatic.com/ipranges/cloud.json"],
+            "interval": 86400,
+            "terms": "https://cloud.google.com/compute/docs/faq#find_ip_range"
+        },
+        "googlebot": {
+            "name": "Googlebot addresses", "vendor": "Google", "format": "prefixes",
+            "urls": ["https://developers.google.com/static/search/apis/ipranges/googlebot.json"],
+            "interval": 86400,
+            "terms": "https://developers.google.com/search/docs/crawling-indexing/verifying-googlebot"
+        },
+        "oci": {
+            "name": "Oracle Cloud Infrastructure public IP ranges", "vendor": "Oracle", "format": "oci",
+            "urls": ["https://docs.oracle.com/en-us/iaas/tools/public_ip_ranges.json"],
+            "interval": 86400,
+            "terms": "https://docs.oracle.com/en-us/iaas/Content/General/Concepts/addressranges.htm"
+        },
+        "cloudflare": {
+            "name": "Cloudflare IP ranges", "vendor": "Cloudflare", "format": "text",
+            "urls": ["https://www.cloudflare.com/ips-v4", "https://www.cloudflare.com/ips-v6"],
+            "interval": 604800,
+            "terms": "https://www.cloudflare.com/ips/"
+        },
+        "fastly": {
+            "name": "Fastly public IP list", "vendor": "Fastly", "format": "fastly",
+            "urls": ["https://api.fastly.com/public-ip-list"],
+            "interval": 86400,
+            "terms": "https://www.fastly.com/documentation/reference/api/utils/public-ip-list/"
+        },
+        "github": {
+            "name": "GitHub meta API", "vendor": "GitHub", "format": "github",
+            "urls": ["https://api.github.com/meta"],
+            "interval": 86400,
+            "terms": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-githubs-ip-addresses"
+        },
+        "atlassian": {
+            "name": "Atlassian cloud IP ranges", "vendor": "Atlassian", "format": "atlassian",
+            "urls": ["https://ip-ranges.atlassian.com/"],
+            "interval": 86400,
+            "terms": "https://support.atlassian.com/organization-administration/docs/ip-addresses-and-domains-for-atlassian-cloud-products/"
+        },
+        "zoom_meetings": {
+            "name": "Zoom Meetings IP ranges", "vendor": "Zoom", "format": "text",
+            "urls": ["https://assets.zoom.us/docs/ipranges/ZoomMeetings.txt", "https://assets.zoom.us/docs/ipranges/ZoomMeetings-IPv6.txt"],
+            "interval": 86400,
+            "terms": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060548"
+        },
+        "zoom_phone": {
+            "name": "Zoom Phone IP ranges", "vendor": "Zoom", "format": "text",
+            "urls": ["https://assets.zoom.us/docs/ipranges/ZoomPhone.txt", "https://assets.zoom.us/docs/ipranges/ZoomPhone-IPv6.txt"],
+            "interval": 86400,
+            "terms": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060548"
+        },
+        "zoom_cdn": {
+            "name": "Zoom CDN IP ranges", "vendor": "Zoom", "format": "text",
+            "urls": ["https://assets.zoom.us/docs/ipranges/ZoomCDN.txt", "https://assets.zoom.us/docs/ipranges/ZoomCDN-IPv6.txt"],
+            "interval": 86400,
+            "terms": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060548"
+        },
+        "zoom": {
+            "name": "Zoom website and general IP ranges", "vendor": "Zoom", "format": "text",
+            "urls": ["https://assets.zoom.us/docs/ipranges/Zoom.txt", "https://assets.zoom.us/docs/ipranges/Zoom-IPv6.txt"],
+            "interval": 86400,
+            "terms": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060548"
+        },
+        "telegram": {
+            "name": "Telegram CIDR list", "vendor": "Telegram", "format": "text",
+            "urls": ["https://core.telegram.org/resources/cidr.txt"],
+            "interval": 604800,
+            "terms": "https://core.telegram.org/resources/cidr.txt"
+        },
+        "digitalocean": {
+            "name": "DigitalOcean geofeed (RFC 8805)", "vendor": "DigitalOcean", "format": "geofeed",
+            "urls": ["https://www.digitalocean.com/geo/google.csv"],
+            "interval": 86400,
+            "terms": "https://www.digitalocean.com/geo/google.csv"
+        },
+        "linode": {
+            "name": "Linode / Akamai Cloud geofeed (RFC 8805)", "vendor": "Linode", "format": "geofeed",
+            "urls": ["https://geoip.linode.com/"],
+            "interval": 86400,
+            "terms": "https://geoip.linode.com/"
+        },
+        "vultr": {
+            "name": "Vultr geofeed", "vendor": "Vultr", "format": "vultr",
+            "urls": ["https://geofeed.constant.com/?json"],
+            "interval": 86400,
+            "terms": "https://geofeed.constant.com/"
+        },
+        "openai_gptbot": {
+            "name": "OpenAI GPTBot addresses", "vendor": "OpenAI", "format": "prefixes",
+            "urls": ["https://openai.com/gptbot.json"],
+            "interval": 86400,
+            "terms": "https://platform.openai.com/docs/bots"
+        },
+        "openai_searchbot": {
+            "name": "OpenAI OAI-SearchBot addresses", "vendor": "OpenAI", "format": "prefixes",
+            "urls": ["https://openai.com/searchbot.json"],
+            "interval": 86400,
+            "terms": "https://platform.openai.com/docs/bots"
+        },
+        "openai_chatgpt_user": {
+            "name": "OpenAI ChatGPT-User addresses", "vendor": "OpenAI", "format": "prefixes",
+            "urls": ["https://openai.com/chatgpt-user.json"],
+            "interval": 86400,
+            "terms": "https://platform.openai.com/docs/bots"
+        },
+        "stripe_api": {
+            "name": "Stripe API addresses", "vendor": "Stripe", "format": "stripe",
+            "urls": ["https://stripe.com/files/ips/ips_api.json"],
+            "interval": 86400,
+            "terms": "https://docs.stripe.com/ips"
+        },
+        "stripe_webhooks": {
+            "name": "Stripe webhook source addresses", "vendor": "Stripe", "format": "text",
+            "urls": ["https://stripe.com/files/ips/ips_webhooks.txt"],
+            "interval": 86400,
+            "terms": "https://docs.stripe.com/ips"
+        },
+        "tor": {
+            "name": "Tor bulk exit list", "vendor": "Tor Project", "format": "text",
+            "urls": ["https://check.torproject.org/torbulkexitlist"],
+            "interval": 3600,
+            "terms": "https://check.torproject.org/torbulkexitlist"
+        },
+        "asn": {
+            "name": "BGP prefix to origin AS (APNIC BGP routing table, compiled by the OPNsense project)", "vendor": "OPNsense", "format": "asn",
+            "urls": ["https://rulesets.opnsense.org/alias/asn.gz"],
+            "interval": 86400,
+            "terms": "https://thyme.apnic.net/"
+        },
+        "dns_windows_update": {
+            "name": "Windows Update host names, resolved by this firewall", "vendor": "Microsoft", "format": "dns",
+            "names": [
+                "update.microsoft.com", "windowsupdate.microsoft.com", "fe2.update.microsoft.com", "sls.update.microsoft.com",
+                "slscr.update.microsoft.com", "catalog.update.microsoft.com", "fe3.delivery.mp.microsoft.com",
+                "fe3cr.delivery.mp.microsoft.com", "download.windowsupdate.com", "au.download.windowsupdate.com",
+                "catalog.s.download.windowsupdate.com", "ctldl.windowsupdate.com", "dl.delivery.mp.microsoft.com",
+                "2.dl.delivery.mp.microsoft.com", "tlu.dl.delivery.mp.microsoft.com", "7.tlu.dl.delivery.mp.microsoft.com",
+                "8.tlu.dl.delivery.mp.microsoft.com", "emdl.ws.microsoft.com", "adl.windows.com",
+                "geo.prod.do.dsp.mp.microsoft.com", "kv801.prod.do.dsp.mp.microsoft.com", "cp801.prod.do.dsp.mp.microsoft.com",
+                "disc801.prod.do.dsp.mp.microsoft.com", "array801.prod.do.dsp.mp.microsoft.com", "download.microsoft.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://learn.microsoft.com/en-us/windows/deployment/do/delivery-optimization-endpoints"
+        },
+        "dns_cert_revocation": {
+            "name": "Certificate revocation host names (CRL / OCSP / certificate trust lists), resolved by this firewall",
+            "vendor": "Microsoft", "format": "dns",
+            "names": [
+                "crl.microsoft.com", "mscrl.microsoft.com", "oneocsp.microsoft.com", "ocsp.msocsp.com", "www.microsoft.com",
+                "ctldl.windowsupdate.com", "ocsp.digicert.com", "crl3.digicert.com", "crl4.digicert.com",
+                "cacerts.digicert.com", "ocsp.sectigo.com", "crl.sectigo.com", "ocsp.usertrust.com", "crl.usertrust.com",
+                "ocsp.comodoca.com", "crl.comodoca.com", "ocsp.globalsign.com", "crl.globalsign.com", "ocsp.entrust.net",
+                "crl.entrust.net", "ocsp.godaddy.com", "crl.godaddy.com", "x1.c.lencr.org", "x2.c.lencr.org"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://learn.microsoft.com/en-us/azure/security/fundamentals/azure-certificate-authority-details"
+        },
+        "dns_meta_facebook": {
+            "name": "Facebook host names, resolved by this firewall", "vendor": "Meta", "format": "dns",
+            "names": [
+                "facebook.com", "www.facebook.com", "m.facebook.com", "static.xx.fbcdn.net", "scontent.xx.fbcdn.net",
+                "video.xx.fbcdn.net", "connect.facebook.net", "graph.facebook.com", "api.facebook.com", "fb.com",
+                "fb.me", "fbsbx.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://www.facebook.com/peering/"
+        },
+        "dns_meta_instagram": {
+            "name": "Instagram host names, resolved by this firewall", "vendor": "Meta", "format": "dns",
+            "names": [
+                "instagram.com", "www.instagram.com", "i.instagram.com", "graph.instagram.com",
+                "edge-chat.instagram.com", "scontent.cdninstagram.com", "static.cdninstagram.com", "instagr.am",
+                "ig.me"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://www.facebook.com/peering/"
+        },
+        "dns_meta_whatsapp": {
+            "name": "WhatsApp host names, resolved by this firewall", "vendor": "Meta", "format": "dns",
+            "names": [
+                "whatsapp.com", "www.whatsapp.com", "web.whatsapp.com", "whatsapp.net", "g.whatsapp.net",
+                "c.whatsapp.net", "e1.whatsapp.net", "e2.whatsapp.net", "mmg.whatsapp.net", "static.whatsapp.net",
+                "pps.whatsapp.net", "wa.me", "whatsapp.biz"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://www.facebook.com/peering/"
+        },
+        "dns_meta_messenger": {
+            "name": "Messenger host names, resolved by this firewall", "vendor": "Meta", "format": "dns",
+            "names": [
+                "messenger.com", "www.messenger.com", "edge-chat.messenger.com", "edge-chat.facebook.com", "m.me"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://www.facebook.com/peering/"
+        },
+        "dns_meta_threads": {
+            "name": "Threads host names, resolved by this firewall", "vendor": "Meta", "format": "dns",
+            "names": [
+                "threads.net", "www.threads.net", "threads.com", "www.threads.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://www.facebook.com/peering/"
+        },
+        "dns_tplink_tapo": {
+            "name": "TP-Link Tapo / Kasa host names, resolved by this firewall", "vendor": "TP-Link", "format": "dns",
+            "names": [
+                "wap.tplinkcloud.com", "n-wap.tplinkcloud.com", "eu-wap.tplinkcloud.com", "use1-wap.tplinkcloud.com",
+                "aps1-wap.tplinkcloud.com", "n-wap-gw.tplinkcloud.com", "n-euw1-wap-gw.tplinkcloud.com",
+                "n-use1-wap-gw.tplinkcloud.com", "deventry.tplinkcloud.com", "n-devs.tplinkcloud.com",
+                "security.iot.i.tplinknbu.com", "euw1-relay-dcipc.i.tplinknbu.com", "use1-relay-dcipc.i.tplinknbu.com",
+                "use1-api.tplinkra.com", "aps1-api.tplinkra.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://www.tapo.com/en/privacy/"
+        },
+        "dns_philips_hue": {
+            "name": "Philips Hue host names, resolved by this firewall", "vendor": "Philips", "format": "dns",
+            "names": [
+                "discovery.meethue.com", "ws.meethue.com", "account.meethue.com", "api.meethue.com",
+                "firmware.meethue.com", "www2.meethue.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://www.philips-hue.com/en-us/support/legal/privacy-policy"
+        },
+        "dns_amazon_alexa": {
+            "name": "Amazon Alexa / Echo host names, resolved by this firewall", "vendor": "Amazon", "format": "dns",
+            "names": [
+                "api.amazonalexa.com", "api.eu.amazonalexa.com", "api.fe.amazonalexa.com", "alexa.amazon.com",
+                "pitangui.amazon.com", "layla.amazon.com", "avs-alexa-na.amazon.com", "avs-alexa-eu.amazon.com",
+                "avs-alexa-fe.amazon.com", "avs-alexa-4-na.amazon.com", "avs-alexa-12-na.amazon.com",
+                "avs-alexa-14-na.amazon.com", "avs-alexa-16-na.amazon.com", "avs-alexa-4-eu.amazon.com",
+                "avs-alexa-14-eu.amazon.com", "bob-dispatch-prod-na.amazon.com", "bob-dispatch-prod-eu.amazon.com",
+                "bob-dispatch-prod-fe.amazon.com", "alexa-comms-mobile-service.amazon.com", "arcus-uswest.amazon.com",
+                "alexa.na.gateway.devices.a2z.com", "alexa.eu.gateway.devices.a2z.com",
+                "alexa.fe.gateway.devices.a2z.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://developer.amazon.com/en-US/docs/alexa/alexa-voice-service/api-overview.html"
+        },
+        "dns_google_nest": {
+            "name": "Google Nest host names, resolved by this firewall", "vendor": "Google", "format": "dns",
+            "names": [
+                "home.nest.com", "frontdoor.nest.com", "logsink.home.nest.com", "nexus.dropcam.com",
+                "nexusapi-us1.dropcam.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://support.google.com/googlenest/answer/9240155"
+        },
+        "dns_amazon_ring": {
+            "name": "Ring host names, resolved by this firewall", "vendor": "Amazon", "format": "dns",
+            "names": [
+                "api.ring.com", "oauth.ring.com", "app.ring.com", "account.ring.com", "fw.ring.com", "es.ring.com",
+                "app-snaps.ring.com", "prd-api-us.prd.rings.solutions"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://ring.com/us/en/support/articles/xws8s/Protocols-and-Ports-Used-by-Ring-Devices"
+        },
+        "dns_tuya": {
+            "name": "Tuya / Smart Life host names, resolved by this firewall", "vendor": "Tuya", "format": "dns",
+            "names": [
+                "a1.tuyaus.com", "a1.tuyaeu.com", "a1.tuyacn.com", "a1.tuyain.com", "a2.tuyaus.com", "a2.tuyaeu.com",
+                "a3.tuyaeu.com", "a.tuyaus.com", "a.tuyaeu.com", "a1-weaz.tuyaeu.com", "m1.tuyaus.com", "m1.tuyaeu.com",
+                "m2.tuyaeu.com", "m1.tuyacn.com", "m1.tuyain.com", "mq.gw.tuyaus.com", "mq.gw.tuyaeu.com",
+                "px1.tuyaus.com", "px1.tuyaeu.com", "openapi.tuyaus.com", "openapi.tuyaeu.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://developer.tuya.com/en/docs/iot/open-api/api-reference/api-reference"
+        },
+        "dns_xiaomi_home": {
+            "name": "Xiaomi Mi Home host names, resolved by this firewall", "vendor": "Xiaomi", "format": "dns",
+            "names": [
+                "api.io.mi.com", "de.api.io.mi.com", "sg.api.io.mi.com", "us.api.io.mi.com", "ot.io.mi.com",
+                "ott.io.mi.com", "de.ot.io.mi.com", "de.ott.io.mi.com", "sg.ott.io.mi.com", "home.mi.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://home.mi.com/"
+        },
+        "dns_samsung_smartthings": {
+            "name": "Samsung SmartThings host names, resolved by this firewall", "vendor": "Samsung", "format": "dns",
+            "names": [
+                "api.smartthings.com", "client.smartthings.com", "auth-global.api.smartthings.com",
+                "dc.connect.smartthings.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://developer.smartthings.com/docs/api/public"
+        },
+        "dns_sonos": {
+            "name": "Sonos host names, resolved by this firewall", "vendor": "Sonos", "format": "dns",
+            "names": [
+                "api.sonos.com", "api.ws.sonos.com", "update.sonos.com", "update-firmware.sonos.com",
+                "feature-config.sslauth.sonos.com", "play.sonos.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://support.sonos.com/"
+        },
+        "dns_shelly": {
+            "name": "Shelly host names, resolved by this firewall", "vendor": "Shelly", "format": "dns",
+            "names": [
+                "api.shelly.cloud", "control.shelly.cloud", "repo.shelly.cloud", "my.shelly.cloud",
+                "shelly-1-eu.shelly.cloud", "shelly-2-eu.shelly.cloud", "shelly-3-eu.shelly.cloud",
+                "shelly-4-eu.shelly.cloud", "shelly-5-eu.shelly.cloud", "shelly-6-eu.shelly.cloud",
+                "shelly-7-eu.shelly.cloud", "shelly-8-eu.shelly.cloud", "shelly-9-eu.shelly.cloud",
+                "shelly-10-eu.shelly.cloud", "shelly-11-eu.shelly.cloud", "shelly-12-eu.shelly.cloud",
+                "shelly-13-eu.shelly.cloud", "shelly-14-eu.shelly.cloud", "shelly-15-eu.shelly.cloud",
+                "shelly-16-eu.shelly.cloud", "shelly-17-eu.shelly.cloud", "shelly-18-eu.shelly.cloud",
+                "shelly-19-eu.shelly.cloud", "shelly-20-eu.shelly.cloud", "shelly-21-eu.shelly.cloud",
+                "shelly-22-eu.shelly.cloud", "shelly-23-eu.shelly.cloud", "shelly-24-eu.shelly.cloud",
+                "shelly-25-eu.shelly.cloud", "shelly-26-eu.shelly.cloud", "shelly-27-eu.shelly.cloud",
+                "shelly-28-eu.shelly.cloud", "shelly-29-eu.shelly.cloud", "shelly-30-eu.shelly.cloud",
+                "shelly-31-eu.shelly.cloud", "shelly-32-eu.shelly.cloud", "shelly-33-eu.shelly.cloud",
+                "shelly-34-eu.shelly.cloud", "shelly-35-eu.shelly.cloud", "shelly-36-eu.shelly.cloud",
+                "shelly-37-eu.shelly.cloud", "shelly-38-eu.shelly.cloud", "shelly-39-eu.shelly.cloud",
+                "shelly-40-eu.shelly.cloud", "shelly-41-eu.shelly.cloud", "shelly-42-eu.shelly.cloud",
+                "shelly-43-eu.shelly.cloud", "shelly-44-eu.shelly.cloud", "shelly-45-eu.shelly.cloud",
+                "shelly-46-eu.shelly.cloud", "shelly-47-eu.shelly.cloud", "shelly-48-eu.shelly.cloud",
+                "shelly-49-eu.shelly.cloud", "shelly-50-eu.shelly.cloud", "shelly-51-eu.shelly.cloud",
+                "shelly-52-eu.shelly.cloud", "shelly-53-eu.shelly.cloud", "shelly-54-eu.shelly.cloud",
+                "shelly-55-eu.shelly.cloud", "shelly-56-eu.shelly.cloud", "shelly-57-eu.shelly.cloud",
+                "shelly-58-eu.shelly.cloud", "shelly-59-eu.shelly.cloud", "shelly-60-eu.shelly.cloud",
+                "shelly-61-eu.shelly.cloud", "shelly-62-eu.shelly.cloud", "shelly-63-eu.shelly.cloud",
+                "shelly-64-eu.shelly.cloud", "shelly-65-eu.shelly.cloud", "shelly-66-eu.shelly.cloud",
+                "shelly-67-eu.shelly.cloud", "shelly-68-eu.shelly.cloud", "shelly-69-eu.shelly.cloud",
+                "shelly-70-eu.shelly.cloud", "shelly-71-eu.shelly.cloud", "shelly-72-eu.shelly.cloud",
+                "shelly-73-eu.shelly.cloud", "shelly-74-eu.shelly.cloud", "shelly-75-eu.shelly.cloud",
+                "shelly-76-eu.shelly.cloud", "shelly-77-eu.shelly.cloud", "shelly-78-eu.shelly.cloud",
+                "shelly-79-eu.shelly.cloud", "shelly-80-eu.shelly.cloud", "shelly-81-eu.shelly.cloud",
+                "shelly-82-eu.shelly.cloud", "shelly-83-eu.shelly.cloud", "shelly-84-eu.shelly.cloud",
+                "shelly-85-eu.shelly.cloud", "shelly-86-eu.shelly.cloud", "shelly-87-eu.shelly.cloud",
+                "shelly-88-eu.shelly.cloud", "shelly-89-eu.shelly.cloud", "shelly-90-eu.shelly.cloud",
+                "shelly-91-eu.shelly.cloud", "shelly-92-eu.shelly.cloud", "shelly-93-eu.shelly.cloud",
+                "shelly-94-eu.shelly.cloud", "shelly-95-eu.shelly.cloud", "shelly-96-eu.shelly.cloud",
+                "shelly-97-eu.shelly.cloud", "shelly-98-eu.shelly.cloud", "shelly-99-eu.shelly.cloud",
+                "shelly-100-eu.shelly.cloud", "shelly-101-eu.shelly.cloud", "shelly-102-eu.shelly.cloud",
+                "shelly-103-eu.shelly.cloud", "shelly-104-eu.shelly.cloud", "shelly-105-eu.shelly.cloud",
+                "shelly-106-eu.shelly.cloud", "shelly-107-eu.shelly.cloud", "shelly-108-eu.shelly.cloud",
+                "shelly-109-eu.shelly.cloud", "shelly-110-eu.shelly.cloud", "shelly-111-eu.shelly.cloud",
+                "shelly-112-eu.shelly.cloud", "shelly-113-eu.shelly.cloud", "shelly-114-eu.shelly.cloud",
+                "shelly-115-eu.shelly.cloud", "shelly-116-eu.shelly.cloud", "shelly-117-eu.shelly.cloud",
+                "shelly-118-eu.shelly.cloud", "shelly-119-eu.shelly.cloud", "shelly-120-eu.shelly.cloud",
+                "shelly-121-eu.shelly.cloud", "shelly-122-eu.shelly.cloud", "shelly-123-eu.shelly.cloud",
+                "shelly-124-eu.shelly.cloud", "shelly-125-eu.shelly.cloud", "shelly-126-eu.shelly.cloud",
+                "shelly-127-eu.shelly.cloud", "shelly-128-eu.shelly.cloud", "shelly-129-eu.shelly.cloud",
+                "shelly-130-eu.shelly.cloud", "shelly-131-eu.shelly.cloud", "shelly-132-eu.shelly.cloud",
+                "shelly-133-eu.shelly.cloud", "shelly-134-eu.shelly.cloud", "shelly-135-eu.shelly.cloud",
+                "shelly-136-eu.shelly.cloud", "shelly-137-eu.shelly.cloud", "shelly-138-eu.shelly.cloud",
+                "shelly-139-eu.shelly.cloud", "shelly-140-eu.shelly.cloud", "shelly-141-eu.shelly.cloud",
+                "shelly-142-eu.shelly.cloud", "shelly-143-eu.shelly.cloud", "shelly-144-eu.shelly.cloud",
+                "shelly-145-eu.shelly.cloud", "shelly-146-eu.shelly.cloud", "shelly-147-eu.shelly.cloud",
+                "shelly-148-eu.shelly.cloud", "shelly-149-eu.shelly.cloud", "shelly-150-eu.shelly.cloud",
+                "shelly-151-eu.shelly.cloud", "shelly-152-eu.shelly.cloud", "shelly-153-eu.shelly.cloud",
+                "shelly-154-eu.shelly.cloud", "shelly-155-eu.shelly.cloud", "shelly-156-eu.shelly.cloud",
+                "shelly-157-eu.shelly.cloud", "shelly-158-eu.shelly.cloud", "shelly-159-eu.shelly.cloud",
+                "shelly-160-eu.shelly.cloud", "shelly-161-eu.shelly.cloud", "shelly-162-eu.shelly.cloud",
+                "shelly-163-eu.shelly.cloud", "shelly-164-eu.shelly.cloud", "shelly-165-eu.shelly.cloud",
+                "shelly-166-eu.shelly.cloud", "shelly-167-eu.shelly.cloud", "shelly-168-eu.shelly.cloud",
+                "shelly-169-eu.shelly.cloud", "shelly-170-eu.shelly.cloud", "shelly-171-eu.shelly.cloud",
+                "shelly-172-eu.shelly.cloud", "shelly-173-eu.shelly.cloud", "shelly-174-eu.shelly.cloud",
+                "shelly-175-eu.shelly.cloud", "shelly-176-eu.shelly.cloud", "shelly-177-eu.shelly.cloud",
+                "shelly-178-eu.shelly.cloud", "shelly-179-eu.shelly.cloud", "shelly-180-eu.shelly.cloud",
+                "shelly-181-eu.shelly.cloud", "shelly-182-eu.shelly.cloud", "shelly-183-eu.shelly.cloud",
+                "shelly-184-eu.shelly.cloud", "shelly-185-eu.shelly.cloud", "shelly-186-eu.shelly.cloud",
+                "shelly-187-eu.shelly.cloud", "shelly-188-eu.shelly.cloud", "shelly-189-eu.shelly.cloud",
+                "shelly-190-eu.shelly.cloud", "shelly-191-eu.shelly.cloud", "shelly-192-eu.shelly.cloud",
+                "shelly-193-eu.shelly.cloud", "shelly-194-eu.shelly.cloud", "shelly-195-eu.shelly.cloud",
+                "shelly-196-eu.shelly.cloud", "shelly-197-eu.shelly.cloud", "shelly-198-eu.shelly.cloud",
+                "shelly-199-eu.shelly.cloud", "shelly-200-eu.shelly.cloud", "shelly-201-eu.shelly.cloud",
+                "shelly-202-eu.shelly.cloud", "shelly-203-eu.shelly.cloud", "shelly-204-eu.shelly.cloud",
+                "shelly-205-eu.shelly.cloud", "shelly-206-eu.shelly.cloud", "shelly-207-eu.shelly.cloud",
+                "shelly-208-eu.shelly.cloud", "shelly-209-eu.shelly.cloud", "shelly-210-eu.shelly.cloud",
+                "shelly-211-eu.shelly.cloud", "shelly-212-eu.shelly.cloud", "shelly-213-eu.shelly.cloud",
+                "shelly-214-eu.shelly.cloud", "shelly-215-eu.shelly.cloud", "shelly-216-eu.shelly.cloud",
+                "shelly-217-eu.shelly.cloud", "shelly-218-eu.shelly.cloud", "shelly-219-eu.shelly.cloud",
+                "shelly-220-eu.shelly.cloud", "shelly-221-eu.shelly.cloud", "shelly-222-eu.shelly.cloud",
+                "shelly-223-eu.shelly.cloud", "shelly-224-eu.shelly.cloud", "shelly-225-eu.shelly.cloud",
+                "shelly-226-eu.shelly.cloud", "shelly-227-eu.shelly.cloud", "shelly-228-eu.shelly.cloud",
+                "shelly-229-eu.shelly.cloud", "shelly-230-eu.shelly.cloud", "shelly-231-eu.shelly.cloud",
+                "shelly-232-eu.shelly.cloud", "shelly-233-eu.shelly.cloud", "shelly-234-eu.shelly.cloud",
+                "shelly-235-eu.shelly.cloud", "shelly-236-eu.shelly.cloud", "shelly-237-eu.shelly.cloud",
+                "shelly-238-eu.shelly.cloud", "shelly-239-eu.shelly.cloud", "shelly-240-eu.shelly.cloud",
+                "shelly-241-eu.shelly.cloud", "shelly-242-eu.shelly.cloud", "shelly-243-eu.shelly.cloud",
+                "shelly-244-eu.shelly.cloud", "shelly-245-eu.shelly.cloud", "shelly-246-eu.shelly.cloud",
+                "shelly-247-eu.shelly.cloud", "shelly-248-eu.shelly.cloud", "shelly-249-eu.shelly.cloud",
+                "shelly-250-eu.shelly.cloud", "shelly-251-eu.shelly.cloud", "shelly-252-eu.shelly.cloud",
+                "shelly-253-eu.shelly.cloud", "shelly-254-eu.shelly.cloud", "shelly-255-eu.shelly.cloud",
+                "shelly-256-eu.shelly.cloud", "shelly-257-eu.shelly.cloud", "shelly-258-eu.shelly.cloud",
+                "shelly-259-eu.shelly.cloud", "shelly-260-eu.shelly.cloud", "shelly-261-eu.shelly.cloud",
+                "shelly-262-eu.shelly.cloud", "shelly-263-eu.shelly.cloud", "shelly-264-eu.shelly.cloud",
+                "shelly-265-eu.shelly.cloud", "shelly-266-eu.shelly.cloud", "shelly-267-eu.shelly.cloud",
+                "shelly-268-eu.shelly.cloud", "shelly-269-eu.shelly.cloud", "shelly-270-eu.shelly.cloud",
+                "shelly-271-eu.shelly.cloud", "shelly-272-eu.shelly.cloud", "shelly-273-eu.shelly.cloud",
+                "shelly-274-eu.shelly.cloud", "shelly-275-eu.shelly.cloud", "shelly-276-eu.shelly.cloud",
+                "shelly-277-eu.shelly.cloud", "shelly-278-eu.shelly.cloud", "shelly-279-eu.shelly.cloud",
+                "shelly-280-eu.shelly.cloud", "shelly-281-eu.shelly.cloud", "shelly-282-eu.shelly.cloud",
+                "shelly-283-eu.shelly.cloud", "shelly-284-eu.shelly.cloud", "shelly-285-eu.shelly.cloud",
+                "shelly-286-eu.shelly.cloud", "shelly-287-eu.shelly.cloud", "shelly-288-eu.shelly.cloud",
+                "shelly-289-eu.shelly.cloud", "shelly-290-eu.shelly.cloud", "shelly-291-eu.shelly.cloud",
+                "shelly-292-eu.shelly.cloud", "shelly-293-eu.shelly.cloud", "shelly-294-eu.shelly.cloud",
+                "shelly-295-eu.shelly.cloud", "shelly-296-eu.shelly.cloud", "shelly-297-eu.shelly.cloud",
+                "shelly-298-eu.shelly.cloud", "shelly-299-eu.shelly.cloud", "shelly-300-eu.shelly.cloud",
+                "shelly-301-eu.shelly.cloud", "shelly-302-eu.shelly.cloud", "shelly-303-eu.shelly.cloud",
+                "shelly-304-eu.shelly.cloud", "shelly-305-eu.shelly.cloud", "shelly-306-eu.shelly.cloud",
+                "shelly-307-eu.shelly.cloud", "shelly-308-eu.shelly.cloud", "shelly-309-eu.shelly.cloud",
+                "shelly-310-eu.shelly.cloud", "shelly-311-eu.shelly.cloud", "shelly-312-eu.shelly.cloud",
+                "shelly-313-eu.shelly.cloud", "shelly-314-eu.shelly.cloud", "shelly-315-eu.shelly.cloud",
+                "shelly-316-eu.shelly.cloud", "shelly-317-eu.shelly.cloud", "shelly-318-eu.shelly.cloud",
+                "shelly-319-eu.shelly.cloud", "shelly-320-eu.shelly.cloud", "shelly-321-eu.shelly.cloud",
+                "shelly-322-eu.shelly.cloud", "shelly-323-eu.shelly.cloud", "shelly-324-eu.shelly.cloud",
+                "shelly-325-eu.shelly.cloud", "shelly-326-eu.shelly.cloud", "shelly-327-eu.shelly.cloud",
+                "shelly-328-eu.shelly.cloud", "shelly-329-eu.shelly.cloud", "shelly-330-eu.shelly.cloud",
+                "shelly-331-eu.shelly.cloud", "shelly-332-eu.shelly.cloud", "shelly-333-eu.shelly.cloud",
+                "shelly-334-eu.shelly.cloud", "shelly-335-eu.shelly.cloud", "shelly-336-eu.shelly.cloud",
+                "shelly-337-eu.shelly.cloud", "shelly-338-eu.shelly.cloud", "shelly-339-eu.shelly.cloud",
+                "shelly-340-eu.shelly.cloud"
+            ],
+            "retain": 86400,
+            "urls": [],
+            "interval": 3600,
+            "terms": "https://allterco.freshdesk.com/en/support/solutions/articles/103000046379-which-ports-should-i-open-if-i-have-restricted-network"
+        },
+        "dns_meross": {
+            "name": "Meross host names, resolved by this firewall", "vendor": "Meross", "format": "dns",
+            "names": [
+                "iot.meross.com", "iotx-eu.meross.com", "iotx-us.meross.com", "iotx-ap.meross.com",
+                "mqtt-eu.meross.com", "mqtt-us.meross.com", "mqtt-ap.meross.com", "mqtt-eu-2.meross.com",
+                "mqtt-eu-3.meross.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://www.meross.com/"
+        },
+        "dns_tado": {
+            "name": "tado\u00b0 host names, resolved by this firewall", "vendor": "tado", "format": "dns",
+            "names": [
+                "my.tado.com", "app.tado.com", "login.tado.com", "hops.tado.com", "ivar.tado.com", "minder.tado.com",
+                "energy-insights.tado.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://www.tado.com/"
+        },
+        "dns_hive": {
+            "name": "Hive host names, resolved by this firewall", "vendor": "Hive", "format": "dns",
+            "names": [
+                "beekeeper.hivehome.com", "beekeeper-uk.hivehome.com", "sso.hivehome.com", "my.hivehome.com",
+                "api.prod.bgchprod.info", "api-prod.bgchprod.info"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://www.hivehome.com/"
+        },
+        "dns_netatmo": {
+            "name": "Netatmo host names, resolved by this firewall", "vendor": "Netatmo", "format": "dns",
+            "names": [
+                "api.netatmo.com", "auth.netatmo.com", "my.netatmo.com", "home.netatmo.com", "app.netatmo.net",
+                "netcom.netatmo.net", "api.netatmo.net"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://helpcenter.netatmo.com/hc/articles/360021008592"
+        },
+        "dns_ikea_homesmart": {
+            "name": "IKEA Home smart host names, resolved by this firewall", "vendor": "IKEA", "format": "dns",
+            "names": [
+                "fw.ota.homesmart.ikea.net", "fw.ota.homesmart.ikea.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://www.ikea.com/"
+        },
+        "dns_ezviz": {
+            "name": "EZVIZ / Hik-Connect host names, resolved by this firewall", "vendor": "Hikvision", "format": "dns",
+            "names": [
+                "apiieu.ezvizlife.com", "apiius.ezvizlife.com", "ieu.ezvizlife.com", "isgp.ezvizlife.com",
+                "open.ezvizlife.com", "api.hik-connect.com", "apiieu.hik-connect.com", "ieu.hik-connect.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://www.ezviz.com/"
+        },
+        "dns_reolink": {
+            "name": "Reolink host names, resolved by this firewall", "vendor": "Reolink", "format": "dns",
+            "names": [
+                "apis.reolink.com", "api.reolink.com", "pushx.reolink.com", "cloud.reolink.com", "p2p.reolink.com",
+                "p2p1.reolink.com", "p2p2.reolink.com", "p2p3.reolink.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://reolink.com/"
+        },
+        "dns_eufy": {
+            "name": "eufy Security host names, resolved by this firewall", "vendor": "Anker", "format": "dns",
+            "names": [
+                "security-app.eufylife.com", "security-app-eu.eufylife.com", "mysecurity.eufylife.com",
+                "api.eufylife.com", "home-api.eufylife.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://www.eufy.com/"
+        },
+        "dns_arlo": {
+            "name": "Arlo host names, resolved by this firewall", "vendor": "Arlo", "format": "dns",
+            "names": [
+                "myapi.arlo.com", "ocapi-app.arlo.com", "my.arlo.com", "updates.arlo.com",
+                "mqtt-cluster-z1.arloxcld.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://www.arlo.com/"
+        },
+        "dns_wyze": {
+            "name": "Wyze host names, resolved by this firewall", "vendor": "Wyze", "format": "dns",
+            "names": [
+                "api.wyzecam.com", "wyze-mars-service.wyzecam.com", "wyze-platform-service.wyzecam.com",
+                "wyze-sirius-service.wyzecam.com", "auth-prod.api.wyze.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://www.wyze.com/"
+        },
+        "dns_govee": {
+            "name": "Govee host names, resolved by this firewall", "vendor": "Govee", "format": "dns",
+            "names": [
+                "app.govee.com", "app2.govee.com", "openapi.api.govee.com", "developer-api.govee.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://developer.govee.com/"
+        },
+        "dns_lifx": {
+            "name": "LIFX host names, resolved by this firewall", "vendor": "LIFX", "format": "dns",
+            "names": [
+                "v2.broker.lifx.co", "api.lifx.com", "cloud.lifx.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://support.lifx.com/hc/en-us/articles/36435215322391-LIFX-Cloud-Minimum-Requirements"
+        },
+        "dns_roku": {
+            "name": "Roku host names, resolved by this firewall", "vendor": "Roku", "format": "dns",
+            "names": [
+                "api.roku.com", "image.roku.com", "captive.roku.com", "channels.roku.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://www.roku.com/"
+        },
+        "dns_ecobee": {
+            "name": "ecobee host names, resolved by this firewall", "vendor": "ecobee", "format": "dns",
+            "names": [
+                "ecobee.com", "api.ecobee.com", "auth.ecobee.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://www.ecobee.com/"
+        },
+        "dns_amazon_blink": {
+            "name": "Blink host names, resolved by this firewall", "vendor": "Amazon", "format": "dns",
+            "names": [
+                "rest-prod.immedia-semi.com", "rest-u011.immedia-semi.com", "rest-e006.immedia-semi.com",
+                "rest-prde.immedia-semi.com"
+            ],
+            "retain": 21600,
+            "urls": [],
+            "interval": 240,
+            "terms": "https://blinkforhome.com/"
+        },
+        "static": {
+            "name": "Curated prefixes from vendor documentation", "vendor": "Boundgate", "format": "static",
+            "urls": [],
+            "interval": 0,
+            "terms": ""
+        }
+    },
+    "asn_names": {
+        "714": "Apple", "6185": "Apple",
+        "2906": "Netflix", "40027": "Netflix", "55095": "Netflix",
+        "32934": "Meta (Facebook)", "63293": "Meta (Facebook)", "54115": "Meta (Facebook)",
+        "8075": "Microsoft", "8068": "Microsoft", "8069": "Microsoft", "3598": "Microsoft",
+        "15169": "Google", "36040": "Google (YouTube)", "19527": "Google", "43515": "Google (YouTube)", "36492": "Google",
+        "396982": "Google Cloud",
+        "16509": "Amazon", "14618": "Amazon", "7224": "Amazon",
+        "20940": "Akamai", "16625": "Akamai",
+        "13335": "Cloudflare", "209242": "Cloudflare",
+        "13414": "Twitter / X", "35995": "Twitter / X", "63179": "Twitter / X",
+        "396986": "ByteDance (TikTok)", "138699": "ByteDance (TikTok)",
+        "32590": "Valve", "30103": "Zoom", "14413": "LinkedIn", "36459": "GitHub", "62041": "Telegram",
+        "19679": "Dropbox", "14340": "Salesforce", "24940": "Hetzner", "213230": "Hetzner", "16276": "OVH",
+        "14061": "DigitalOcean", "20473": "Vultr (Constant)", "31898": "Oracle", "53813": "Zscaler", "62044": "Zscaler",
+        "54113": "Fastly", "63949": "Linode (Akamai)", "13445": "Cisco Webex", "133877": "Atlassian", "399358": "Anthropic"
+    },
+    "services": [
+        {"name": "Microsoft-Office365", "vendor": "Microsoft", "direction": "destination",
+         "description": "All Microsoft 365 endpoint sets with published addresses, ports per set",
+         "tuples": [{"addr": {"src": "m365"}, "ports": "vendor"}]},
+        {"name": "Microsoft-Office365.Exchange", "vendor": "Microsoft", "direction": "destination",
+         "description": "Exchange Online",
+         "tuples": [{"addr": {"src": "m365", "sel": {"serviceArea": "Exchange"}}, "ports": "vendor"}]},
+        {"name": "Microsoft-Office365.Teams", "vendor": "Microsoft", "direction": "destination",
+         "description": "Microsoft Teams (service area Skype)",
+         "tuples": [{"addr": {"src": "m365", "sel": {"serviceArea": "Skype"}}, "ports": "vendor"}]},
+        {"name": "Microsoft-Office365.SharePoint", "vendor": "Microsoft", "direction": "destination",
+         "description": "SharePoint Online and OneDrive",
+         "tuples": [{"addr": {"src": "m365", "sel": {"serviceArea": "SharePoint"}}, "ports": "vendor"}]},
+        {"name": "Microsoft-Office365.Common", "vendor": "Microsoft", "direction": "destination",
+         "description": "Microsoft 365 Common and Office Online",
+         "tuples": [{"addr": {"src": "m365", "sel": {"serviceArea": "Common"}}, "ports": "vendor"}]},
+        {"name": "Microsoft-Office365.Optimize", "vendor": "Microsoft", "direction": "destination",
+         "description": "Endpoints of category Optimize (latency sensitive, candidates for local breakout)",
+         "tuples": [{"addr": {"src": "m365", "sel": {"category": "Optimize"}}, "ports": "vendor"}]},
+        {"name": "Microsoft-Office365.Allow", "vendor": "Microsoft", "direction": "destination",
+         "description": "Endpoints of category Allow",
+         "tuples": [{"addr": {"src": "m365", "sel": {"category": "Allow"}}, "ports": "vendor"}]},
+        {"name": "Microsoft-Azure", "vendor": "Microsoft", "direction": "destination",
+         "description": "Azure public cloud (service tag AzureCloud)",
+         "tuples": [{"addr": {"src": "azure", "sel": {"tag": "AzureCloud"}}, "ports": "web"}]},
+        {"name": "Microsoft-Azure.Storage", "vendor": "Microsoft", "direction": "destination",
+         "description": "Azure Storage (service tag Storage)",
+         "tuples": [{"addr": {"src": "azure", "sel": {"tag": "Storage"}}, "ports": "http_https_tcp"}]},
+        {"name": "Microsoft-Azure.Sql", "vendor": "Microsoft", "direction": "destination",
+         "description": "Azure SQL Database (service tag Sql), gateway and redirect ports",
+         "tuples": [{"addr": {"src": "azure", "sel": {"tag": "Sql"}}, "ports": [{"proto": "tcp", "ports": "1433,11000-11999"}], "ports_origin": "vendor"}]},
+        {"name": "Microsoft-Azure.ActiveDirectory", "vendor": "Microsoft", "direction": "destination",
+         "description": "Microsoft Entra ID (service tag AzureActiveDirectory)",
+         "tuples": [{"addr": {"src": "azure", "sel": {"tag": "AzureActiveDirectory"}}, "ports": "http_https_tcp"}]},
+        {"name": "Microsoft-Azure.FrontDoor", "vendor": "Microsoft", "direction": "destination",
+         "description": "Azure Front Door frontends (service tag AzureFrontDoor.Frontend)",
+         "tuples": [{"addr": {"src": "azure", "sel": {"tag": "AzureFrontDoor.Frontend"}}, "ports": "web"}]},
+        {"name": "Microsoft-Bingbot", "vendor": "Microsoft", "direction": "source",
+         "description": "Bing search crawler",
+         "tuples": [{"addr": {"src": "bingbot"}, "ports": "none"}]},
+        {"name": "Microsoft-Network", "vendor": "Microsoft", "direction": "destination",
+         "description": "All prefixes originated by the Microsoft AS numbers (8075, 8068, 8069, 3598)",
+         "tuples": [{"addr": {"asn": [8075, 8068, 8069, 3598]}, "ports": "web"}]},
+        {"name": "Microsoft-Windows.Update", "vendor": "Microsoft", "direction": "destination",
+         "description": "Windows Update and Delivery Optimization downloads: addresses the documented host names resolve to (refreshed every 5 minutes, kept 6 hours; CDN edges may be shared with other sites) and the AzureUpdateDelivery service tag",
+         "tuples": [{"addr": {"src": "dns_windows_update"}, "ports": "http_https_tcp"},
+                    {"addr": {"src": "azure", "sel": {"tag": "AzureUpdateDelivery"}}, "ports": "http_https_tcp"}]},
+        {"name": "Microsoft-Certificate.Revocation", "vendor": "Microsoft", "direction": "destination",
+         "description": "Certificate revocation checks (CRL downloads, OCSP) and certificate trust list updates of Windows: Microsoft PKI and the large public CAs (host names resolved here every 5 minutes, kept 6 hours; CDN edges may be shared with other sites)",
+         "tuples": [{"addr": {"src": "dns_cert_revocation"}, "ports": "http_https_tcp"}]},
+
+        {"name": "Amazon-AWS", "vendor": "Amazon", "direction": "destination",
+         "description": "All AWS ranges (service AMAZON)",
+         "tuples": [{"addr": {"src": "aws", "sel": {"service": "AMAZON"}}, "ports": "web"}]},
+        {"name": "Amazon-AWS.S3", "vendor": "Amazon", "direction": "destination",
+         "description": "Amazon S3",
+         "tuples": [{"addr": {"src": "aws", "sel": {"service": "S3"}}, "ports": "http_https_tcp"}]},
+        {"name": "Amazon-AWS.EC2", "vendor": "Amazon", "direction": "both",
+         "description": "Amazon EC2 instances (customer workloads)",
+         "tuples": [{"addr": {"src": "aws", "sel": {"service": "EC2"}}, "ports": "web"}]},
+        {"name": "Amazon-AWS.CloudFront", "vendor": "Amazon", "direction": "destination",
+         "description": "Amazon CloudFront edge locations",
+         "tuples": [{"addr": {"src": "aws", "sel": {"service": "CLOUDFRONT"}}, "ports": "web"}]},
+        {"name": "Amazon-Network", "vendor": "Amazon", "direction": "destination",
+         "description": "All prefixes originated by the Amazon AS numbers (16509, 14618, 7224)",
+         "tuples": [{"addr": {"asn": [16509, 14618, 7224]}, "ports": "web"}]},
+
+        {"name": "Google-Web", "vendor": "Google", "direction": "destination",
+         "description": "Google services (goog.json without the Google Cloud customer ranges)",
+         "tuples": [{"addr": {"src": "google", "minus": {"src": "google_cloud"}}, "ports": "web"}]},
+        {"name": "Google-Gmail", "vendor": "Google", "direction": "destination",
+         "description": "Gmail / Google Workspace mail (Google service ranges, mail ports)",
+         "tuples": [{"addr": {"src": "google", "minus": {"src": "google_cloud"}}, "ports": "mail"}]},
+        {"name": "Google-DNS", "vendor": "Google", "direction": "destination",
+         "description": "Google Public DNS",
+         "tuples": [{"addr": {"static": ["8.8.8.8/32", "8.8.4.4/32", "2001:4860:4860::8888/128", "2001:4860:4860::8844/128"],
+                              "doc": "https://developers.google.com/speed/public-dns/docs/using"}, "ports": "dns"}]},
+        {"name": "Google-Cloud", "vendor": "Google", "direction": "both",
+         "description": "Google Cloud customer ranges (cloud.json)",
+         "tuples": [{"addr": {"src": "google_cloud"}, "ports": "web"}]},
+        {"name": "Google-YouTube", "vendor": "Google", "direction": "destination",
+         "description": "Prefixes originated by the YouTube AS numbers (36040, 43515)",
+         "tuples": [{"addr": {"asn": [36040, 43515]}, "ports": "web"}]},
+        {"name": "Google-Bot", "vendor": "Google", "direction": "source",
+         "description": "Googlebot search crawler",
+         "tuples": [{"addr": {"src": "googlebot"}, "ports": "none"}]},
+        {"name": "Google-Network", "vendor": "Google", "direction": "destination",
+         "description": "All prefixes originated by the Google AS numbers (15169, 36040, 19527, 43515, 36492, 396982)",
+         "tuples": [{"addr": {"asn": [15169, 36040, 19527, 43515, 36492, 396982]}, "ports": "web"}]},
+
+        {"name": "Oracle-OCI", "vendor": "Oracle", "direction": "both",
+         "description": "Oracle Cloud Infrastructure (tag OCI)",
+         "tuples": [{"addr": {"src": "oci", "sel": {"tag": "OCI"}}, "ports": "web"}]},
+        {"name": "Oracle-OCI.ObjectStorage", "vendor": "Oracle", "direction": "destination",
+         "description": "OCI Object Storage (tag OBJECT_STORAGE)",
+         "tuples": [{"addr": {"src": "oci", "sel": {"tag": "OBJECT_STORAGE"}}, "ports": "https_tcp"}]},
+
+        {"name": "Cloudflare-CDN", "vendor": "Cloudflare", "direction": "destination",
+         "description": "Cloudflare network (CDN, proxy, WARP, 1.1.1.1 not included)",
+         "tuples": [{"addr": {"src": "cloudflare"}, "ports": "web"}]},
+        {"name": "Fastly-CDN", "vendor": "Fastly", "direction": "destination",
+         "description": "Fastly edge network",
+         "tuples": [{"addr": {"src": "fastly"}, "ports": "web"}]},
+        {"name": "Akamai-CDN", "vendor": "Akamai", "direction": "destination",
+         "description": "Prefixes originated by the Akamai AS numbers (20940, 16625)",
+         "tuples": [{"addr": {"asn": [20940, 16625]}, "ports": "web"}]},
+
+        {"name": "GitHub-Web", "vendor": "GitHub", "direction": "destination",
+         "description": "github.com website",
+         "tuples": [{"addr": {"src": "github", "sel": {"key": "web"}}, "ports": "web"}]},
+        {"name": "GitHub-API", "vendor": "GitHub", "direction": "destination",
+         "description": "api.github.com",
+         "tuples": [{"addr": {"src": "github", "sel": {"key": "api"}}, "ports": "https_tcp"}]},
+        {"name": "GitHub-Git", "vendor": "GitHub", "direction": "destination",
+         "description": "Git over SSH and HTTPS",
+         "tuples": [{"addr": {"src": "github", "sel": {"key": "git"}}, "ports": [{"proto": "tcp", "ports": "22,443"}], "ports_origin": "vendor"}]},
+        {"name": "GitHub-Actions", "vendor": "GitHub", "direction": "source",
+         "description": "GitHub hosted Actions runners (connections from the runners)",
+         "tuples": [{"addr": {"src": "github", "sel": {"key": "actions"}}, "ports": "none"}]},
+        {"name": "GitHub-Hooks", "vendor": "GitHub", "direction": "source",
+         "description": "Webhook deliveries from GitHub",
+         "tuples": [{"addr": {"src": "github", "sel": {"key": "hooks"}}, "ports": "none"}]},
+
+        {"name": "Atlassian-Cloud", "vendor": "Atlassian", "direction": "destination",
+         "description": "Jira, Confluence, Bitbucket and other Atlassian cloud products (ingress ranges)",
+         "tuples": [{"addr": {"src": "atlassian", "sel": {"direction": "ingress"}}, "ports": "http_https_tcp"}]},
+        {"name": "Atlassian-Cloud.Egress", "vendor": "Atlassian", "direction": "source",
+         "description": "Connections from Atlassian cloud products (webhooks, mail, integrations)",
+         "tuples": [{"addr": {"src": "atlassian", "sel": {"direction": "egress"}}, "ports": "none"}]},
+
+        {"name": "Zoom-Meeting", "vendor": "Zoom", "direction": "destination",
+         "description": "Zoom Meetings and Webinars",
+         "tuples": [{"addr": {"src": "zoom_meetings"}, "ports": [{"proto": "tcp", "ports": "443,8801-8802"}, {"proto": "udp", "ports": "3478-3479,8801-8810"}], "ports_origin": "vendor"}]},
+        {"name": "Zoom-Phone", "vendor": "Zoom", "direction": "destination",
+         "description": "Zoom Phone",
+         "tuples": [{"addr": {"src": "zoom_phone"}, "ports": [{"proto": "tcp", "ports": "443,5091,390"}, {"proto": "udp", "ports": "3478,20000-64000"}], "ports_origin": "vendor"}]},
+        {"name": "Zoom-CDN", "vendor": "Zoom", "direction": "destination",
+         "description": "Zoom content delivery",
+         "tuples": [{"addr": {"src": "zoom_cdn"}, "ports": "https", "ports_origin": "vendor"}]},
+        {"name": "Zoom-Web", "vendor": "Zoom", "direction": "destination",
+         "description": "Zoom website and general services",
+         "tuples": [{"addr": {"src": "zoom"}, "ports": "web"}]},
+
+        {"name": "Telegram-Messenger", "vendor": "Telegram", "direction": "destination",
+         "description": "Telegram",
+         "tuples": [{"addr": {"src": "telegram"}, "ports": [{"proto": "tcp", "ports": "80,443,5222"}]}]},
+
+        {"name": "Apple-APNs", "vendor": "Apple", "direction": "destination",
+         "description": "Apple Push Notification service (Apple network 17.0.0.0/8)",
+         "tuples": [{"addr": {"static": ["17.0.0.0/8"], "doc": "https://support.apple.com/en-us/102266"},
+                     "ports": [{"proto": "tcp", "ports": "443,80,5223,2197"}], "ports_origin": "vendor"}]},
+        {"name": "Apple-Web", "vendor": "Apple", "direction": "destination",
+         "description": "Apple services (Apple network and AS 714, 6185)",
+         "tuples": [{"addr": {"static": ["17.0.0.0/8", "2403:300::/32", "2620:149::/32", "2a01:b740::/32"],
+                              "doc": "https://support.apple.com/en-us/101555"}, "ports": "web"},
+                    {"addr": {"asn": [714, 6185]}, "ports": "web"}]},
+
+        {"name": "Anthropic-API", "vendor": "Anthropic", "direction": "destination",
+         "description": "Claude API (api.anthropic.com)",
+         "tuples": [{"addr": {"static": ["160.79.104.0/23", "153.61.224.0/22", "2607:6bc0::/48"],
+                              "doc": "https://docs.anthropic.com/en/api/ip-addresses"}, "ports": "https"}]},
+
+        {"name": "Webex-Media", "vendor": "Cisco", "direction": "destination",
+         "description": "Webex Meetings media and signalling",
+         "tuples": [{"addr": {"static": ["62.109.192.0/18", "64.68.96.0/19", "66.114.160.0/20", "66.163.32.0/19", "69.26.160.0/19",
+                                         "114.29.192.0/19", "144.196.0.0/16", "150.253.128.0/17", "163.129.0.0/16", "170.72.0.0/16",
+                                         "170.133.128.0/18", "173.39.224.0/19", "173.243.0.0/20", "207.182.160.0/19", "209.197.192.0/19",
+                                         "210.4.192.0/20", "216.151.128.0/19", "23.89.0.0/16",
+                                         "2402:2500::/32", "2607:fcf0::/32", "2a00:a640::/32"],
+                              "doc": "https://help.webex.com/en-us/article/WBX264/How-Do-I-Allow-Webex-Meetings-Traffic-on-My-Network"},
+                     "ports": [{"proto": "udp", "ports": "9000"}, {"proto": "tcp", "ports": "5004,443,80"}], "ports_origin": "vendor"}]},
+
+        {"name": "Stripe-API", "vendor": "Stripe", "direction": "destination",
+         "description": "api.stripe.com",
+         "tuples": [{"addr": {"src": "stripe_api"}, "ports": "https_tcp"}]},
+        {"name": "Stripe-Webhooks", "vendor": "Stripe", "direction": "source",
+         "description": "Webhook deliveries from Stripe",
+         "tuples": [{"addr": {"src": "stripe_webhooks"}, "ports": "none"}]},
+
+        {"name": "DigitalOcean-Cloud", "vendor": "DigitalOcean", "direction": "both",
+         "description": "DigitalOcean droplets and services (geofeed)",
+         "tuples": [{"addr": {"src": "digitalocean"}, "ports": "web"}]},
+        {"name": "Linode-Cloud", "vendor": "Linode", "direction": "both",
+         "description": "Linode / Akamai Cloud Computing (geofeed)",
+         "tuples": [{"addr": {"src": "linode"}, "ports": "web"}]},
+        {"name": "Vultr-Cloud", "vendor": "Vultr", "direction": "both",
+         "description": "Vultr (geofeed)",
+         "tuples": [{"addr": {"src": "vultr"}, "ports": "web"}]},
+        {"name": "Hetzner-Cloud", "vendor": "Hetzner", "direction": "both",
+         "description": "Prefixes originated by the Hetzner AS numbers (24940, 213230)",
+         "tuples": [{"addr": {"asn": [24940, 213230]}, "ports": "web"}]},
+        {"name": "OVH-Cloud", "vendor": "OVH", "direction": "both",
+         "description": "Prefixes originated by the OVHcloud AS number (16276)",
+         "tuples": [{"addr": {"asn": [16276]}, "ports": "web"}]},
+
+        {"name": "Tor-Exit.Node", "vendor": "Tor Project", "direction": "source",
+         "description": "Current Tor exit relays",
+         "tuples": [{"addr": {"src": "tor"}, "ports": "none"}]},
+        {"name": "OpenAI-GPTBot", "vendor": "OpenAI", "direction": "source",
+         "description": "OpenAI training crawler",
+         "tuples": [{"addr": {"src": "openai_gptbot"}, "ports": "none"}]},
+        {"name": "OpenAI-SearchBot", "vendor": "OpenAI", "direction": "source",
+         "description": "OpenAI search crawler (OAI-SearchBot)",
+         "tuples": [{"addr": {"src": "openai_searchbot"}, "ports": "none"}]},
+        {"name": "OpenAI-ChatGPT.User", "vendor": "OpenAI", "direction": "source",
+         "description": "Requests made by ChatGPT on behalf of users",
+         "tuples": [{"addr": {"src": "openai_chatgpt_user"}, "ports": "none"}]},
+
+        {"name": "Netflix-Web", "vendor": "Netflix", "direction": "destination",
+         "description": "Netflix streaming (AS 2906, 40027, 55095)",
+         "tuples": [{"addr": {"asn": [2906, 40027, 55095]}, "ports": "web"}]},
+        {"name": "Meta-Web", "vendor": "Meta", "direction": "destination",
+         "description": "All Meta services: Facebook, Instagram, WhatsApp, Messenger, Threads (AS 32934, 63293, 54115)",
+         "tuples": [{"addr": {"asn": [32934, 63293, 54115]}, "ports": "web"},
+                    {"addr": {"asn": [32934, 63293, 54115]}, "ports": [{"proto": "tcp", "ports": "5222"}, {"proto": "udp", "ports": "3478"}]}]},
+        {"name": "Meta-Facebook", "vendor": "Meta", "direction": "destination",
+         "description": "Facebook (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_meta_facebook"}, "ports": "web"}]},
+        {"name": "Meta-Instagram", "vendor": "Meta", "direction": "destination",
+         "description": "Instagram (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_meta_instagram"}, "ports": "web"}]},
+        {"name": "Meta-WhatsApp", "vendor": "Meta", "direction": "destination",
+         "description": "WhatsApp chat, media and calls (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_meta_whatsapp"}, "ports": "web"},
+                    {"addr": {"src": "dns_meta_whatsapp"}, "ports": [{"proto": "tcp", "ports": "5222"}, {"proto": "udp", "ports": "3478"}]}]},
+        {"name": "Meta-Messenger", "vendor": "Meta", "direction": "destination",
+         "description": "Messenger chat and calls (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_meta_messenger"}, "ports": "web"},
+                    {"addr": {"src": "dns_meta_messenger"}, "ports": [{"proto": "udp", "ports": "3478"}]}]},
+        {"name": "Meta-Threads", "vendor": "Meta", "direction": "destination",
+         "description": "Threads (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_meta_threads"}, "ports": "web"}]},
+        {"name": "Twitter-X", "vendor": "Twitter", "direction": "destination",
+         "description": "X / Twitter (AS 13414, 35995, 63179)",
+         "tuples": [{"addr": {"asn": [13414, 35995, 63179]}, "ports": "web"}]},
+        {"name": "TikTok-Web", "vendor": "TikTok", "direction": "destination",
+         "description": "TikTok / ByteDance (AS 396986, 138699)",
+         "tuples": [{"addr": {"asn": [396986, 138699]}, "ports": "web"}]},
+        {"name": "Valve-Steam", "vendor": "Valve", "direction": "destination",
+         "description": "Steam store, downloads and game servers (AS 32590)",
+         "tuples": [{"addr": {"asn": [32590]}, "ports": [{"proto": "tcp", "ports": "80,443,27015-27050"}, {"proto": "udp", "ports": "443,3478,4379-4380,27000-27100"}]}]},
+        {"name": "LinkedIn-Web", "vendor": "LinkedIn", "direction": "destination",
+         "description": "LinkedIn (AS 14413)",
+         "tuples": [{"addr": {"asn": [14413]}, "ports": "web"}]},
+        {"name": "Dropbox-Web", "vendor": "Dropbox", "direction": "destination",
+         "description": "Dropbox (AS 19679)",
+         "tuples": [{"addr": {"asn": [19679]}, "ports": "web"}]},
+        {"name": "Salesforce-Web", "vendor": "Salesforce", "direction": "destination",
+         "description": "Salesforce (AS 14340)",
+         "tuples": [{"addr": {"asn": [14340]}, "ports": "web"}]},
+        {"name": "Zscaler-Cloud", "vendor": "Zscaler", "direction": "destination",
+         "description": "Zscaler cloud security (AS 53813, 62044)",
+         "tuples": [{"addr": {"asn": [53813, 62044]}, "ports": "web"}]},
+
+        {"name": "TPLink-Tapo", "vendor": "TP-Link", "direction": "destination",
+         "description": "Tapo and Kasa plugs, bulbs and cameras: device cloud, app API and camera relay (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_tplink_tapo"}, "ports": "web"}]},
+        {"name": "Philips-Hue", "vendor": "Philips", "direction": "destination",
+         "description": "Hue Bridge cloud connection, remote control, account and firmware (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_philips_hue"}, "ports": "web"}]},
+        {"name": "Amazon-Alexa", "vendor": "Amazon", "direction": "destination",
+         "description": "Alexa voice service and Echo device endpoints (Amazon cloud addresses, may be shared with other Amazon services) (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_amazon_alexa"}, "ports": "web"}]},
+        {"name": "Google-Nest", "vendor": "Google", "direction": "destination",
+         "description": "Nest thermostats, cameras and doorbells (nest.com / dropcam.com names; the Google Home app and speakers use shared Google front ends that are not listed) (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_google_nest"}, "ports": "web"},
+                    {"addr": {"src": "dns_google_nest"}, "ports": [{"proto": "tcp", "ports": "9543,11095"}]}]},
+        {"name": "Amazon-Ring", "vendor": "Amazon", "direction": "destination",
+         "description": "Ring doorbells, cameras and alarm: app API, events and firmware; live video uses Amazon cloud media servers without own names (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_amazon_ring"}, "ports": "web"},
+                    {"addr": {"src": "dns_amazon_ring"}, "ports": [{"proto": "tcp", "ports": "8557,9002,9998,9999,19302"}, {"proto": "udp", "ports": "16500-65000"}], "ports_origin": "vendor"}]},
+        {"name": "Tuya-SmartLife", "vendor": "Tuya", "direction": "destination",
+         "description": "Tuya, Smart Life and white-label devices on the Tuya cloud: device API and MQTT (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_tuya"}, "ports": "web"},
+                    {"addr": {"src": "dns_tuya"}, "ports": [{"proto": "tcp", "ports": "1883,8883"}]}]},
+        {"name": "Xiaomi-MiHome", "vendor": "Xiaomi", "direction": "destination",
+         "description": "Mi Home / Xiaomi Home devices and app: device cloud (ot / ott, UDP 8053) and API (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_xiaomi_home"}, "ports": "web"},
+                    {"addr": {"src": "dns_xiaomi_home"}, "ports": [{"proto": "udp", "ports": "8053"}]}]},
+        {"name": "Samsung-SmartThings", "vendor": "Samsung", "direction": "destination",
+         "description": "SmartThings app, hubs and connected devices (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_samsung_smartthings"}, "ports": "web"}]},
+        {"name": "Sonos-Cloud", "vendor": "Sonos", "direction": "destination",
+         "description": "Sonos speakers and app: control API, firmware updates (music streams come from the music services) (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_sonos"}, "ports": "web"}]},
+        {"name": "Shelly-Cloud", "vendor": "Shelly", "direction": "destination",
+         "description": "Shelly relays, plugs and sensors: Shelly Cloud servers (WebSockets TCP 6010-6022, RPC 6110 / 6113) and firmware (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_shelly"}, "ports": "web"},
+                    {"addr": {"src": "dns_shelly"}, "ports": [{"proto": "tcp", "ports": "6010-6022,6110,6113"}], "ports_origin": "vendor"}]},
+        {"name": "Meross-Cloud", "vendor": "Meross", "direction": "destination",
+         "description": "Meross plugs and switches: cloud API and MQTT broker (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_meross"}, "ports": "web"},
+                    {"addr": {"src": "dns_meross"}, "ports": [{"proto": "tcp", "ports": "2001,8883"}]}]},
+        {"name": "Tado-Cloud", "vendor": "tado", "direction": "destination",
+         "description": "tado\u00b0 thermostats, bridge and app (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_tado"}, "ports": "web"}]},
+        {"name": "Hive-Home", "vendor": "Hive", "direction": "destination",
+         "description": "Hive heating, plugs and lights: hub and app API (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_hive"}, "ports": "web"}]},
+        {"name": "Netatmo-Cloud", "vendor": "Netatmo", "direction": "destination",
+         "description": "Netatmo weather stations, thermostats and cameras: device connection (TCP 25050) and app API (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_netatmo"}, "ports": "web"},
+                    {"addr": {"src": "dns_netatmo"}, "ports": [{"proto": "tcp", "ports": "25050"}], "ports_origin": "vendor"}]},
+        {"name": "IKEA-HomeSmart", "vendor": "IKEA", "direction": "destination",
+         "description": "IKEA Home smart / TRADFRI / DIRIGERA gateway firmware updates (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_ikea_homesmart"}, "ports": "web"}]},
+        {"name": "EZVIZ-HikConnect", "vendor": "Hikvision", "direction": "destination",
+         "description": "EZVIZ and Hik-Connect cameras and recorders: cloud registration and app API (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_ezviz"}, "ports": "web"}]},
+        {"name": "Reolink-Cloud", "vendor": "Reolink", "direction": "destination",
+         "description": "Reolink cameras: P2P relay, push notifications and cloud (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_reolink"}, "ports": "web"}]},
+        {"name": "Anker-Eufy", "vendor": "Anker", "direction": "destination",
+         "description": "eufy cameras, doorbells and home base: app and device API (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_eufy"}, "ports": "web"}]},
+        {"name": "Arlo-Cloud", "vendor": "Arlo", "direction": "destination",
+         "description": "Arlo cameras and base stations: device API, notifications, MQTT and firmware (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_arlo"}, "ports": "web"}]},
+        {"name": "Wyze-Cloud", "vendor": "Wyze", "direction": "destination",
+         "description": "Wyze cameras, plugs and sensors: app and device API (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_wyze"}, "ports": "web"}]},
+        {"name": "Govee-Cloud", "vendor": "Govee", "direction": "destination",
+         "description": "Govee lights and sensors: app and device API (the MQTT broker runs on shared Amazon cloud names, not listed) (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_govee"}, "ports": "web"}]},
+        {"name": "LIFX-Cloud", "vendor": "LIFX", "direction": "destination",
+         "description": "LIFX bulbs: cloud broker and API (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_lifx"}, "ports": "web"}]},
+        {"name": "Roku-Device", "vendor": "Roku", "direction": "destination",
+         "description": "Roku players and TVs: device API, channel store and network check (video comes from the streaming services) (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_roku"}, "ports": "web"}]},
+        {"name": "Ecobee-Cloud", "vendor": "ecobee", "direction": "destination",
+         "description": "ecobee thermostats (TCP 8089 to ecobee.com) and app API (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_ecobee"}, "ports": "web"},
+                    {"addr": {"src": "dns_ecobee"}, "ports": [{"proto": "tcp", "ports": "8089"}], "ports_origin": "vendor"}]},
+        {"name": "Amazon-Blink", "vendor": "Amazon", "direction": "destination",
+         "description": "Blink cameras and sync modules: device and app API (addresses its host names resolve to)",
+         "tuples": [{"addr": {"src": "dns_amazon_blink"}, "ports": "web"}]}
+    ]
+}

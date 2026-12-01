@@ -1,0 +1,219 @@
+<model>
+    <mount>//OPNsense/PolicyIps</mount>
+    <version>1.0.0</version>
+    <description>Flow based security profiles: intrusion prevention and certificate (SNI) inspection, one inspection instance per profile pair</description>
+    <items>
+        <general>
+            <!-- low uses the least memory per instance, high the most (faster matching) -->
+            <detect_profile type="OptionField">
+                <Required>Y</Required>
+                <Default>low</Default>
+                <OptionValues>
+                    <low>Low memory</low>
+                    <medium>Balanced</medium>
+                    <high>Fast matching (more memory)</high>
+                </OptionValues>
+            </detect_profile>
+            <!-- protected networks of the signatures ($HOME_NET), empty: networks of all internal interfaces -->
+            <home_net type="NetworkField">
+                <Multiple>Y</Multiple>
+                <AsList>Y</AsList>
+                <WildcardEnabled>N</WildcardEnabled>
+            </home_net>
+        </general>
+        <profiles>
+            <profile type="ArrayField">
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9_.-]{0,34}$/</Mask>
+                    <ValidationMessage>A name may contain up to 35 letters, digits, dots, dashes and underscores.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>An IPS profile with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <description type="DescriptionField"/>
+                <!--
+                    JSON list of signature filters, first match wins:
+                    [{"categories": ["emerging-malware", ...] (empty: all), "severities": ["critical", ...] (empty: all),
+                      "action": "default|monitor|block|reset|disable"}]
+                -->
+                <filters type="TextField">
+                    <Default>[]</Default>
+                </filters>
+                <!-- individual signatures, evaluated before the filters: "sid:action,sid:action" -->
+                <overrides type="TextField">
+                    <Mask>/^[0-9a-z:,]*$/</Mask>
+                    <ValidationMessage>Enter signature id and action pairs, e.g. 2100498:block.</ValidationMessage>
+                </overrides>
+                <botnet type="OptionField">
+                    <Required>Y</Required>
+                    <Default>block</Default>
+                    <OptionValues>
+                        <disable>Disable</disable>
+                        <monitor>Monitor</monitor>
+                        <block>Block</block>
+                    </OptionValues>
+                </botnet>
+                <!-- open: traffic passes uninspected while the instance is down, closed: it is dropped -->
+                <fail_mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>open</Default>
+                    <OptionValues>
+                        <open>Pass traffic (fail open)</open>
+                        <closed>Block traffic (fail closed)</closed>
+                    </OptionValues>
+                </fail_mode>
+            </profile>
+        </profiles>
+        <certprofiles>
+            <profile type="ArrayField">
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9_.-]{0,34}$/</Mask>
+                    <ValidationMessage>A name may contain up to 35 letters, digits, dots, dashes and underscores.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A certificate inspection profile with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <description type="DescriptionField"/>
+                <!-- host names: "example.com" (and subdomains), "*.example.com" (subdomains only), "ads*.example.com" -->
+                <sni_block type="TextField">
+                    <Mask>/^[a-zA-Z0-9*.,-]*$/</Mask>
+                    <ValidationMessage>Enter host names or wildcards like example.com or *.example.com.</ValidationMessage>
+                </sni_block>
+                <sni_monitor type="TextField">
+                    <Mask>/^[a-zA-Z0-9*.,-]*$/</Mask>
+                    <ValidationMessage>Enter host names or wildcards like example.com or *.example.com.</ValidationMessage>
+                </sni_monitor>
+                <sni_exempt type="TextField">
+                    <Mask>/^[a-zA-Z0-9*.,-]*$/</Mask>
+                    <ValidationMessage>Enter host names or wildcards like example.com or *.example.com.</ValidationMessage>
+                </sni_exempt>
+                <expired type="OptionField">
+                    <Required>Y</Required>
+                    <Default>block</Default>
+                    <OptionValues>
+                        <allow>Allow</allow>
+                        <monitor>Monitor</monitor>
+                        <block>Block</block>
+                    </OptionValues>
+                </expired>
+                <bad_cert type="OptionField">
+                    <Required>Y</Required>
+                    <Default>block</Default>
+                    <OptionValues>
+                        <allow>Allow</allow>
+                        <monitor>Monitor</monitor>
+                        <block>Block</block>
+                    </OptionValues>
+                </bad_cert>
+                <legacy_tls type="OptionField">
+                    <Required>Y</Required>
+                    <Default>allow</Default>
+                    <OptionValues>
+                        <allow>Allow</allow>
+                        <monitor>Monitor</monitor>
+                        <block>Block</block>
+                    </OptionValues>
+                </legacy_tls>
+                <no_sni type="OptionField">
+                    <Required>Y</Required>
+                    <Default>allow</Default>
+                    <OptionValues>
+                        <allow>Allow</allow>
+                        <monitor>Monitor</monitor>
+                        <block>Block</block>
+                    </OptionValues>
+                </no_sni>
+                <!-- QUIC carries the server name as well (inspected), block makes browsers fall back to TLS -->
+                <quic type="OptionField">
+                    <Required>Y</Required>
+                    <Default>allow</Default>
+                    <OptionValues>
+                        <allow>Inspect</allow>
+                        <block>Block</block>
+                    </OptionValues>
+                </quic>
+                <fail_mode type="OptionField">
+                    <Required>Y</Required>
+                    <Default>open</Default>
+                    <OptionValues>
+                        <open>Pass traffic (fail open)</open>
+                        <closed>Block traffic (fail closed)</closed>
+                    </OptionValues>
+                </fail_mode>
+            </profile>
+        </certprofiles>
+        <!--
+            Inspection instances: one engine process per used profile pair on its own divert port.
+            Maintained by \OPNsense\PolicyIps\Engine::syncInstances() (owner "policy" for the policy compiler),
+            not edited by hand.
+        -->
+        <instances>
+            <instance type="ArrayField">
+                <ips type="ModelRelationField">
+                    <Model>
+                        <profiles>
+                            <source>OPNsense.PolicyIps.PolicyIps</source>
+                            <items>profiles.profile</items>
+                            <display>name</display>
+                        </profiles>
+                    </Model>
+                    <ValidationMessage>IPS profile not found.</ValidationMessage>
+                </ips>
+                <cert type="ModelRelationField">
+                    <Model>
+                        <certprofiles>
+                            <source>OPNsense.PolicyIps.PolicyIps</source>
+                            <items>certprofiles.profile</items>
+                            <display>name</display>
+                        </certprofiles>
+                    </Model>
+                    <ValidationMessage>Certificate inspection profile not found.</ValidationMessage>
+                </cert>
+                <!-- Application Control profile (module PolicyAppControl), checked by Engine::syncInstances() -->
+                <app type="TextField">
+                    <Mask>/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/</Mask>
+                </app>
+                <!-- flow-based web filter: web filter profile (module PolicyProxy), checked by Engine::syncInstances() -->
+                <webfilter type="TextField">
+                    <Mask>/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/</Mask>
+                </webfilter>
+                <!-- flow-based AntiVirus / File Filter: profiles of module PolicyProxy, checked by Engine::syncInstances() -->
+                <av type="TextField">
+                    <Mask>/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/</Mask>
+                </av>
+                <filefilter type="TextField">
+                    <Mask>/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/</Mask>
+                </filefilter>
+                <!-- "nonweb": file signatures of a proxy-based policy, only FTP / SMTP / SMB (the proxy handles the web) -->
+                <files_scope type="TextField">
+                    <Mask>/^(nonweb)?$/</Mask>
+                </files_scope>
+                <port type="IntegerField">
+                    <Required>Y</Required>
+                    <MinimumValue>8101</MinimumValue>
+                    <MaximumValue>8899</MaximumValue>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>This divert port is in use by another instance.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </port>
+                <!-- comma separated users of the instance, e.g. "policy" (policy compiler), "test" -->
+                <owner type="TextField">
+                    <Required>Y</Required>
+                    <Default>policy</Default>
+                    <Mask>/^[a-z0-9_-]{1,32}(,[a-z0-9_-]{1,32}){0,15}$/</Mask>
+                </owner>
+            </instance>
+        </instances>
+    </items>
+</model>

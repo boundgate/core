@@ -1,0 +1,100 @@
+<acl>
+    <!--
+        The service API is split by what a call can change:
+        - every page: read-only state (status, capabilities, listeners, lookup, get_settings) and apply
+          (apply only renders what the page already edited);
+        - AntiVirus page: set_av_settings (av_engine, av_failopen, av_max_size only), avdb/status (one-line status);
+        - File Filter page: get_settings, set_service_settings (fail_closed only);
+        - System: Settings: AntiVirus Database: avdb/* (hash feed, Auth-Key, retention, update now);
+        - Web Filter page: update_categories (downloads from the configured, admin-set address);
+        - engine settings: set_settings (all keys, including the category list address);
+        - policy integration: listener management used by the policy compiler.
+    -->
+    <page-security-profiles-webfilter>
+        <name>Security Profiles: Web Filter</name>
+        <patterns>
+            <pattern>ui/policy_proxy/webfilter*</pattern>
+            <pattern>api/policy_proxy/webfilter/*</pattern>
+            <pattern>api/policy_proxy/service/status*</pattern>
+            <pattern>api/policy_proxy/service/capabilities*</pattern>
+            <pattern>api/policy_proxy/service/listeners*</pattern>
+            <pattern>api/policy_proxy/service/lookup*</pattern>
+            <pattern>api/policy_proxy/service/get_settings*</pattern>
+            <pattern>api/policy_proxy/service/apply*</pattern>
+            <pattern>api/policy_proxy/service/update_categories*</pattern>
+        </patterns>
+    </page-security-profiles-webfilter>
+    <page-security-profiles-ssl>
+        <name>Security Profiles: SSL/SSH Inspection</name>
+        <patterns>
+            <pattern>ui/policy_proxy/ssl*</pattern>
+            <pattern>api/policy_proxy/ssl/*</pattern>
+            <pattern>api/policy_proxy/webfilter/categories*</pattern>
+            <pattern>api/policy_proxy/service/status*</pattern>
+            <pattern>api/policy_proxy/service/capabilities*</pattern>
+            <pattern>api/policy_proxy/service/listeners*</pattern>
+            <pattern>api/policy_proxy/service/lookup*</pattern>
+            <pattern>api/policy_proxy/service/get_settings*</pattern>
+            <pattern>api/policy_proxy/service/apply*</pattern>
+        </patterns>
+    </page-security-profiles-ssl>
+    <page-security-profiles-antivirus>
+        <name>Security Profiles: AntiVirus</name>
+        <patterns>
+            <pattern>ui/policy_proxy/antivirus*</pattern>
+            <pattern>api/policy_proxy/antivirus/*</pattern>
+            <pattern>api/policy_proxy/service/status*</pattern>
+            <pattern>api/policy_proxy/service/capabilities*</pattern>
+            <pattern>api/policy_proxy/service/listeners*</pattern>
+            <pattern>api/policy_proxy/service/get_settings*</pattern>
+            <pattern>api/policy_proxy/service/set_av_settings*</pattern>
+            <pattern>api/policy_proxy/service/apply*</pattern>
+            <pattern>api/policy_proxy/avdb/status*</pattern>
+        </patterns>
+    </page-security-profiles-antivirus>
+    <page-system-settings-avdb>
+        <name>System: Settings: AntiVirus Database</name>
+        <patterns>
+            <pattern>ui/policy_proxy/avdb*</pattern>
+            <pattern>api/policy_proxy/avdb/*</pattern>
+        </patterns>
+    </page-system-settings-avdb>
+    <page-security-profiles-filefilter>
+        <name>Security Profiles: File Filter</name>
+        <patterns>
+            <pattern>ui/policy_proxy/filefilter*</pattern>
+            <pattern>api/policy_proxy/filefilter/*</pattern>
+            <pattern>api/policy_proxy/webfilter/categories*</pattern>
+            <pattern>api/policy_proxy/service/status*</pattern>
+            <pattern>api/policy_proxy/service/capabilities*</pattern>
+            <pattern>api/policy_proxy/service/listeners*</pattern>
+            <pattern>api/policy_proxy/service/get_settings*</pattern>
+            <pattern>api/policy_proxy/service/set_service_settings*</pattern>
+            <pattern>api/policy_proxy/service/apply*</pattern>
+        </patterns>
+    </page-security-profiles-filefilter>
+    <page-security-profiles-engine>
+        <name>Security Profiles: Engine settings</name>
+        <patterns>
+            <pattern>api/policy_proxy/service/status*</pattern>
+            <pattern>api/policy_proxy/service/capabilities*</pattern>
+            <pattern>api/policy_proxy/service/get_settings*</pattern>
+            <pattern>api/policy_proxy/service/set_settings*</pattern>
+            <pattern>api/policy_proxy/service/set_av_settings*</pattern>
+            <pattern>api/policy_proxy/service/set_service_settings*</pattern>
+            <pattern>api/policy_proxy/service/apply*</pattern>
+            <pattern>api/policy_proxy/service/update_categories*</pattern>
+        </patterns>
+    </page-security-profiles-engine>
+    <page-security-profiles-policy-integration>
+        <name>Security Profiles: Policy integration (listeners)</name>
+        <patterns>
+            <pattern>api/policy_proxy/service/capabilities*</pattern>
+            <pattern>api/policy_proxy/service/listeners*</pattern>
+            <pattern>api/policy_proxy/service/ensure_listener*</pattern>
+            <pattern>api/policy_proxy/service/sync_listeners*</pattern>
+            <pattern>api/policy_proxy/service/release_listener*</pattern>
+            <pattern>api/policy_proxy/service/apply*</pattern>
+        </patterns>
+    </page-security-profiles-policy-integration>
+</acl>

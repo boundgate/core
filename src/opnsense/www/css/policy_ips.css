@@ -1,0 +1,512 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/*
+ * Security Profiles > Intrusion Prevention / Certificate Inspection (policy_ips.js).
+ * Theme neutral: colours come from the os-policy variables (accent = theme primary, slate: #C03E14),
+ * green / red only for allow / block semantics.
+ */
+
+.pips-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.pips-tag {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    max-width: 100%;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 16px;
+    padding: 0 6px;
+    border-radius: var(--osp-radius, 3px);
+    color: #fff;
+    background: var(--osp-accent, #C03E14);
+}
+
+.pips-tag > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pips-tag--ssl {
+    background: var(--osp-muted-strong, #6b7380);
+}
+
+.pips-tag--cat {
+    font-weight: 500;
+    font-size: 11px;
+    color: inherit;
+    background: var(--osp-soft, rgba(127, 127, 127, .12));
+    border: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+}
+
+/* cards above the list */
+#pips_cards {
+    margin-bottom: 10px;
+}
+
+.pips-card {
+    position: relative;
+}
+
+.pips-card-sub {
+    font-size: 11px;
+    opacity: .75;
+    margin-top: 2px;
+}
+
+.pips-card-btn {
+    margin-top: 6px;
+}
+
+.pips-notice {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border-left: 3px solid var(--osp-warn, #D39E00);
+    background: var(--osp-soft, rgba(127, 127, 127, .07));
+}
+
+.pips-notice .fa,
+.pips-warn {
+    color: var(--osp-warn, #D39E00);
+}
+
+.pips-notice[hidden] {
+    display: none;
+}
+
+/* actions and states */
+.pips-act {
+    white-space: nowrap;
+}
+
+.pips-act--block {
+    color: var(--osp-deny, #C0392B);
+}
+
+.pips-act--allow {
+    color: var(--osp-accept, #2E8B57);
+}
+
+.pips-act--monitor {
+    color: var(--osp-accent, #C03E14);
+}
+
+.pips-act--default {
+    opacity: .85;
+}
+
+.pips-state {
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.pips-state--ok {
+    color: var(--osp-accept, #2E8B57);
+}
+
+.pips-state--bad {
+    color: var(--osp-deny, #C0392B);
+}
+
+.pips-state--busy {
+    color: var(--osp-warn, #D39E00);
+}
+
+.pips-state--off {
+    opacity: .6;
+}
+
+.pips-inst-line {
+    white-space: nowrap;
+}
+
+/* severity: label + 5 cells, reference firewall style */
+.pips-sev {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.pips-sev-label {
+    min-width: 74px;
+    font-size: 12px;
+}
+
+.pips-sev-cells {
+    display: inline-flex;
+    gap: 1px;
+}
+
+.pips-sev-cell {
+    width: 9px;
+    height: 9px;
+    border: 1px solid var(--osp-border-strong, rgba(127, 127, 127, .42));
+}
+
+.pips-sev-cell.is-on {
+    border-color: transparent;
+}
+
+.pips-sev--critical {
+    background: #C0392B;
+}
+
+.pips-sev--major {
+    background: #E67E22;
+}
+
+.pips-sev--minor {
+    background: #F1C40F;
+}
+
+.pips-sev--informational {
+    background: #3E7CB1;
+}
+
+/* signature filter / signature tables (editor) */
+.pips-grid {
+    width: 100%;
+    max-width: 900px;
+    border: 1px solid var(--osp-border-strong, rgba(127, 127, 127, .42));
+    border-radius: var(--osp-radius, 3px);
+}
+
+.pips-grid-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px;
+    border-bottom: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+}
+
+.pips-grid-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.pips-grid-table th {
+    padding: 6px 8px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--osp-border-strong, rgba(127, 127, 127, .42));
+}
+
+.pips-grid-table td {
+    padding: 6px 8px;
+    vertical-align: top;
+    border-bottom: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+}
+
+.pips-grid-table tr:last-child td {
+    border-bottom: 0;
+}
+
+.pips-grid-row {
+    cursor: pointer;
+}
+
+.pips-grid-row:hover td {
+    background: var(--osp-soft, rgba(127, 127, 127, .07));
+}
+
+.pips-grid-row.is-selected td {
+    background: var(--osp-accent-soft, rgba(192, 62, 20, .10));
+}
+
+.pips-grid-row:focus {
+    outline: 2px solid var(--osp-accent, #C03E14);
+    outline-offset: -2px;
+}
+
+.pips-col-order {
+    width: 32px;
+    opacity: .7;
+}
+
+.pips-col-action {
+    width: 130px;
+    white-space: nowrap;
+}
+
+.pips-col-sid {
+    width: 90px;
+}
+
+.pips-col-del {
+    width: 36px;
+    text-align: right;
+}
+
+.pips-details {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pips-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: center;
+}
+
+.pips-empty {
+    padding: 12px 8px !important;
+}
+
+.pips-num {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.pips-mono {
+    font-family: var(--osp-mono, SFMono-Regular, Menlo, Consolas, monospace);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.pips-nowrap {
+    white-space: nowrap;
+}
+
+.pips-select.form-control {
+    width: auto;
+    min-width: 120px;
+    height: 30px;
+    padding: 2px 6px;
+}
+
+/* slide-outs: filter editor, signature picker */
+.pips-filter-edit,
+.pips-sig-pick {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pips-sub {
+    margin: 10px 0 2px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.pips-sub:first-child {
+    margin-top: 0;
+}
+
+.pips-sev-pick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+}
+
+.pips-sev-opt {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-weight: normal;
+    cursor: pointer;
+}
+
+.pips-act-pick {
+    flex-wrap: wrap;
+}
+
+.pips-cat-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.pips-all {
+    margin: 0;
+    font-weight: normal;
+    white-space: nowrap;
+}
+
+.pips-search.form-control {
+    flex: 1 1 200px;
+    width: auto;
+    min-width: 160px;
+    height: 30px;
+}
+
+.pips-cat-scroll {
+    max-height: 48vh;
+    overflow: auto;
+    border: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+    border-radius: var(--osp-radius, 3px);
+}
+
+.pips-cat-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.pips-cat-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 6px 8px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+    background: var(--osp-surface, #fff);
+    border-bottom: 1px solid var(--osp-border-strong, rgba(127, 127, 127, .42));
+}
+
+.pips-cat-table td {
+    padding: 4px 8px;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+}
+
+.pips-cat-group td {
+    font-weight: 600;
+    background: var(--osp-soft, rgba(127, 127, 127, .07));
+}
+
+.pips-cat-row {
+    cursor: pointer;
+}
+
+.pips-cat-row:hover td {
+    background: var(--osp-soft, rgba(127, 127, 127, .07));
+}
+
+.pips-cat-check {
+    width: 32px;
+    text-align: center;
+}
+
+.pips-cat-check input {
+    margin: 0;
+    cursor: pointer;
+}
+
+.pips-cat-id {
+    font-size: 11px;
+    opacity: .65;
+}
+
+.pips-cat-src {
+    white-space: nowrap;
+    font-size: 12px;
+}
+
+.pips-count {
+    font-size: 12px;
+    opacity: .8;
+}
+
+.pips-sig-action {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pips-sig-action label {
+    margin: 0;
+}
+
+/* instances / events tabs */
+.pips-panel-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+}
+
+.pips-help {
+    font-size: 12px;
+    opacity: .8;
+}
+
+.pips-table td {
+    vertical-align: top;
+}
+
+/* aside */
+.pips-aside-num {
+    font-size: 18px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.pips-aside-text {
+    font-size: 12px;
+    line-height: 1.45;
+    margin-bottom: 6px;
+}
+
+@media (max-width: 1200px) {
+    .pips-cat-table th:nth-child(3),
+    .pips-cat-table td.pips-cat-src {
+        display: none;
+    }
+    .pips-sev-label {
+        min-width: 0;
+    }
+}
+
+/* the reference firewall's "IPS Signatures and Filters" tables need more room than an input */
+.osp-ui2 .osp-row--ipsfilters .osp-control,
+.osp-ui2 .osp-row--ipssignatures .osp-control,
+.osp-row--ipsfilters .osp-control,
+.osp-row--ipssignatures .osp-control {
+    max-width: min(100%, calc(var(--osp2-field-w, 22em) * 2.4));
+    width: 100%;
+}
+
+/* traffic of fail closed instances that are down is blocked (DENY red), fail open passes uninspected */
+.pips-blocking {
+    color: var(--osp-deny, #C0392B);
+    font-weight: 600;
+}
+
+.pips-warn-text {
+    color: var(--osp-warn, #D39E00);
+}
+
+.pips-cat-optin {
+    font-size: 11px;
+    color: var(--osp-warn, #D39E00);
+}

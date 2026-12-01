@@ -1,0 +1,8 @@
+<menu>
+    <!-- merged by node name into the "Policy & Objects" section of the policy module (placed right after Addresses) -->
+    <PolicyObjects>
+        <InternetServiceDatabase order="21" VisibleName="Internet Service Database" url="/ui/policy_isdb/database" cssClass="fa fa-cloud fa-fw">
+            <Edit url="/ui/policy_isdb/database#*" visibility="hidden"/>
+        </InternetServiceDatabase>
+    </PolicyObjects>
+</menu>

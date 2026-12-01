@@ -1,0 +1,62 @@
+<!-- grid columns only, the edit dialog uses dialogGeo.xml -->
+<form>
+    <field>
+        <id>set.enabled</id>
+        <label>Enabled</label>
+        <grid_view>
+            <width>100</width>
+            <type>boolean</type>
+            <formatter>rowtoggle</formatter>
+        </grid_view>
+    </field>
+    <field>
+        <id>set.name</id>
+        <label>Name</label>
+        <grid_view>
+            <order>asc</order>
+        </grid_view>
+    </field>
+    <field>
+        <id>set.countries</id>
+        <label>Countries</label>
+        <grid_view>
+            <formatter>countries</formatter>
+        </grid_view>
+    </field>
+    <field>
+        <id>set.description</id>
+        <label>Description</label>
+    </field>
+    <field>
+        <id>set.alias</id>
+        <label>Address object</label>
+        <grid_view>
+            <sortable>false</sortable>
+        </grid_view>
+    </field>
+    <field>
+        <id>set.loaded</id>
+        <label>Entries loaded</label>
+        <grid_view>
+            <formatter>entries</formatter>
+            <sortable>false</sortable>
+        </grid_view>
+    </field>
+    <field>
+        <id>set.updated</id>
+        <label>Last update</label>
+        <grid_view>
+            <formatter>updated</formatter>
+            <sortable>false</sortable>
+        </grid_view>
+    </field>
+    <field>
+        <id>set.ref</id>
+        <label>Ref.</label>
+        <grid_view>
+            <width>70</width>
+            <formatter>refs</formatter>
+            <sortable>false</sortable>
+        </grid_view>
+    </field>
+</form>

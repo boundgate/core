@@ -1,0 +1,28 @@
+<acl>
+    <!-- menu entries: PolicySecurity/Menu/Menu.xml ("Security Profiles") -->
+    <page-policy-ips-ips>
+        <name>Security Profiles: Intrusion Prevention</name>
+        <patterns>
+            <pattern>ui/policy_ips/ips*</pattern>
+            <pattern>api/policy_ips/ips/*</pattern>
+            <pattern>api/policy_ips/service/*</pattern>
+        </patterns>
+    </page-policy-ips-ips>
+    <page-policy-ips-certificate>
+        <name>Security Profiles: Certificate Inspection</name>
+        <patterns>
+            <pattern>ui/policy_ips/certificate*</pattern>
+            <pattern>api/policy_ips/certificate/*</pattern>
+            <pattern>api/policy_ips/service/*</pattern>
+        </patterns>
+    </page-policy-ips-certificate>
+    <!-- read only profile lists for the policy editor, grant together with the Firewall Policy page -->
+    <page-policy-ips-list>
+        <name>Security Profiles: IPS and certificate inspection profiles (list)</name>
+        <patterns>
+            <pattern>api/policy_ips/ips/list</pattern>
+            <pattern>api/policy_ips/certificate/list</pattern>
+            <pattern>api/policy_ips/service/resolve</pattern>
+        </patterns>
+    </page-policy-ips-list>
+</acl>

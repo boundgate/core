@@ -1,0 +1,8 @@
+<menu>
+    <!-- merged by node name into the "Policy & Objects" section of the policy module -->
+    <PolicyObjects>
+        <ThreatFeeds order="22" VisibleName="Threat Feeds" url="/ui/policy_threat/feeds" cssClass="fa fa-ban fa-fw">
+            <Edit url="/ui/policy_threat/feeds#*" visibility="hidden"/>
+        </ThreatFeeds>
+    </PolicyObjects>
+</menu>

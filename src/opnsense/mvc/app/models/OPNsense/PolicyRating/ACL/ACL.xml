@@ -1,0 +1,9 @@
+<acl>
+    <page-policy-rating>
+        <name>Security Profiles: Web Rating Overrides</name>
+        <patterns>
+            <pattern>ui/policy_rating/overrides*</pattern>
+            <pattern>api/policy_rating/*</pattern>
+        </patterns>
+    </page-policy-rating>
+</acl>

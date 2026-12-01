@@ -1,0 +1,26 @@
+<menu>
+    <!--
+        Top-level "Security Profiles" like the reference firewall (after Policy & Objects, before VPN). The profile pages
+        belong to the engine modules (policy_proxy, policy_dns, policy_ips), this module only provides the
+        overview and the compatibility matrix (Application Control: module PolicyAppControl). Attributes match the
+        entries of the engine modules (same node names), so the merge order does not matter.
+    -->
+    <SecurityProfiles order="26" VisibleName="Security Profiles" cssClass="fa fa-lock">
+        <Overview order="5" VisibleName="Overview" url="/ui/policy_security/overview" cssClass="fa fa-th-list fa-fw"/>
+        <AntiVirus order="10" VisibleName="AntiVirus" url="/ui/policy_proxy/antivirus" cssClass="fa fa-bug fa-fw"/>
+        <WebFilter order="20" VisibleName="Web Filter" url="/ui/policy_proxy/webfilter" cssClass="fa fa-filter fa-fw"/>
+        <DnsFilter order="40" VisibleName="DNS Filter" url="/ui/policy_dns/profile" cssClass="fa fa-filter fa-fw"/>
+        <ApplicationControl order="45" VisibleName="Application Control" url="/ui/policy_appcontrol/profiles" cssClass="fa fa-th-large fa-fw"/>
+        <!--
+            Intrusion Prevention (order 50, /ui/policy_ips/ips) and Certificate Inspection (order 95,
+            /ui/policy_ips/certificate) are added by the IPS module's own Menu.xml (same node names
+            IntrusionPrevention / CertificateInspection under SecurityProfiles) together with its pages; the
+            overview links them only once their page controllers exist (Engines::uiPage()).
+        -->
+        <SslInspection order="90" VisibleName="SSL/SSH Inspection" url="/ui/policy_proxy/ssl" cssClass="fa fa-unlock-alt fa-fw"/>
+        <!-- read only lookup of a domain / URL / address in every engine (what each filter does and why) -->
+        <Diagnostics order="99" VisibleName="Diagnostics" url="/ui/policy_security/diagnostics" cssClass="fa fa-stethoscope fa-fw">
+            <Lookup url="/ui/policy_security/diagnostics#*" visibility="hidden"/>
+        </Diagnostics>
+    </SecurityProfiles>
+</menu>

@@ -1,0 +1,130 @@
+<model>
+    <mount>//OPNsense/PolicyDns</mount>
+    <version>1.0.0</version>
+    <description>DNS filter profiles (security profiles), enforced by the Unbound blocklist module per client source network</description>
+    <items>
+        <general>
+            <!-- hours between list downloads, cached lists are reused until then -->
+            <update_interval type="IntegerField">
+                <Default>24</Default>
+                <Required>Y</Required>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>168</MaximumValue>
+                <ValidationMessage>The update interval must be between 1 and 168 hours.</ValidationMessage>
+            </update_interval>
+        </general>
+        <profiles>
+            <profile type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,34}$/</Mask>
+                    <ValidationMessage>A name may contain up to 35 letters, digits, spaces, dots, dashes and underscores.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A DNS filter profile with this name already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <description type="DescriptionField"/>
+                <categories type=".\CategoryField">
+                    <Multiple>Y</Multiple>
+                </categories>
+                <!-- monitored categories: answered normally, lookups logged as security events (Log & Report) -->
+                <monitor_categories type=".\CategoryField">
+                    <Multiple>Y</Multiple>
+                </monitor_categories>
+                <!-- required when a selected category is not licensed for unrestricted commercial use -->
+                <licence_ack type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </licence_ack>
+                <!-- comma separated domains, "*.example.com" also blocks example.com and all subdomains -->
+                <domain_block type="TextField"/>
+                <domain_allow type="TextField"/>
+                <safesearch type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </safesearch>
+                <youtube type="OptionField">
+                    <Required>Y</Required>
+                    <Default>moderate</Default>
+                    <OptionValues>
+                        <off>Off</off>
+                        <moderate>Moderate</moderate>
+                        <strict>Strict</strict>
+                    </OptionValues>
+                </youtube>
+                <action type="OptionField">
+                    <Required>Y</Required>
+                    <Default>nxdomain</Default>
+                    <OptionValues>
+                        <nxdomain>Not found (NXDOMAIN)</nxdomain>
+                        <null>Null (0.0.0.0)</null>
+                        <redirect>Block page</redirect>
+                    </OptionValues>
+                </action>
+                <redirect_address type="NetworkField">
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <AddressFamily>ipv4</AddressFamily>
+                    <ValidationMessage>Enter the IPv4 address of the block page.</ValidationMessage>
+                </redirect_address>
+                <log_blocked type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </log_blocked>
+                <!-- Log & Report: also record allowed queries of the profile's clients as security events -->
+                <log_all type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </log_all>
+            </profile>
+        </profiles>
+        <assignments>
+            <!--
+                profile => client source networks. Entries with a key are managed through the API
+                (e.g. "policy:<uuid>" by the firewall policy integration), entries without a key by the user.
+            -->
+            <assignment type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <key type="TextField">
+                    <Mask>/^[A-Za-z0-9][A-Za-z0-9:._-]{0,63}$/</Mask>
+                    <ValidationMessage>A key may contain up to 64 letters, digits, colons, dots, dashes and underscores.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>An assignment with this key already exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </key>
+                <profile type="ModelRelationField">
+                    <Model>
+                        <profiles>
+                            <source>OPNsense.PolicyDns.PolicyDns</source>
+                            <items>profiles.profile</items>
+                            <display>name</display>
+                        </profiles>
+                    </Model>
+                    <Required>Y</Required>
+                    <ValidationMessage>Select a DNS filter profile.</ValidationMessage>
+                </profile>
+                <!-- comma separated: "any", addresses, networks (CIDR) or firewall alias names -->
+                <sources type="OPNsense\Policy\FieldTypes\PolicyIpField">
+                    <IpKind>network</IpKind>
+                    <IpSeparator>,</IpSeparator>
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9_.:\/-]{1,128}(,[A-Za-z0-9_.:\/-]{1,128}){0,255}$/</Mask>
+                    <ValidationMessage>Enter one or more addresses, networks or alias names, separated by commas.</ValidationMessage>
+                </sources>
+                <description type="DescriptionField"/>
+            </assignment>
+        </assignments>
+    </items>
+</model>

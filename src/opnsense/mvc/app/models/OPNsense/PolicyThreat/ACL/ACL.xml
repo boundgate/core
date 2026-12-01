@@ -1,0 +1,32 @@
+<acl>
+    <page-policy-threat-feeds>
+        <name>Policy &amp; Objects: Threat Feeds</name>
+        <patterns>
+            <pattern>ui/policy_threat/feeds/*</pattern>
+            <pattern>api/policy_threat/feeds/*</pattern>
+            <pattern>api/policy_threat/objects/*</pattern>
+        </patterns>
+    </page-policy-threat-feeds>
+    <page-policy-threat-geo>
+        <name>Policy &amp; Objects: Geography</name>
+        <patterns>
+            <pattern>ui/policy_threat/geo/*</pattern>
+            <pattern>api/policy_threat/geo/*</pattern>
+            <pattern>api/policy_threat/objects/*</pattern>
+        </patterns>
+    </page-policy-threat-geo>
+    <!-- read only list for address pickers, e.g. grant it together with the firewall policy page -->
+    <page-policy-threat-objects>
+        <name>Policy &amp; Objects: Threat and geography objects (list)</name>
+        <patterns>
+            <pattern>api/policy_threat/objects/*</pattern>
+        </patterns>
+    </page-policy-threat-objects>
+    <page-policythreat-geoip>
+        <name>System: Settings: GeoIP Database</name>
+        <patterns>
+            <pattern>ui/policy_threat/geoip/*</pattern>
+            <pattern>api/policy_threat/geoip/*</pattern>
+        </patterns>
+    </page-policythreat-geoip>
+</acl>

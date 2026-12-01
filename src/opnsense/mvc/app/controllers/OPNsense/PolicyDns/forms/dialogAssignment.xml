@@ -1,0 +1,23 @@
+<form>
+    <field>
+        <id>assignment.enabled</id>
+        <label>Enabled</label>
+        <type>checkbox</type>
+    </field>
+    <field>
+        <id>assignment.profile</id>
+        <label>DNS filter profile</label>
+        <type>dropdown</type>
+    </field>
+    <field>
+        <id>assignment.sources</id>
+        <label>Clients</label>
+        <type>select_multiple</type>
+        <help>Addresses, networks or address objects whose DNS queries this profile filters. The firewall only sees the address that queries it: clients must use this firewall as DNS server.</help>
+    </field>
+    <field>
+        <id>assignment.description</id>
+        <label>Comments</label>
+        <type>text</type>
+    </field>
+</form>

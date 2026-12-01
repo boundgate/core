@@ -1,0 +1,431 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/* Policy & Objects: Internet Service Database (views/OPNsense/PolicyIsdb/database.volt, js/policy_isdb/isdb.js) */
+
+/* the cloud / cube icons are wider than the default name icon box */
+#isdb_page .ospo-name-icon {
+    width: 1.15rem;
+}
+
+.isdb-nowrap {
+    white-space: nowrap;
+}
+
+.isdb-table-name {
+    font-size: .78em;
+    opacity: .6;
+}
+
+/* direction: arrow icon + text */
+.isdb-dir {
+    display: inline-flex;
+    align-items: baseline;
+    gap: .4em;
+    white-space: nowrap;
+}
+
+.isdb-dir > .fa {
+    color: var(--osp-accent);
+    opacity: .8;
+}
+
+/* "vendor" / "curated" / "mixed" / "custom" */
+.isdb-badge {
+    display: inline-block;
+    padding: 0 .45em;
+    border: 1px solid var(--osp-border-strong);
+    border-radius: .1875rem;
+    font-size: .75em;
+    font-weight: 500;
+    line-height: 1.6;
+    letter-spacing: .02em;
+    white-space: nowrap;
+}
+
+.isdb-badge--vendor {
+    border-color: var(--osp-accent);
+    color: var(--osp-accent);
+}
+
+.isdb-badge--curated {
+    border-color: var(--osp-warn);
+    color: var(--osp-warn);
+}
+
+.isdb-badge--custom {
+    border-color: var(--osp-accept);
+    color: var(--osp-accept);
+}
+
+.isdb-badge--mixed {
+    border-style: dashed;
+}
+
+.isdb-origins {
+    white-space: nowrap;
+}
+
+.isdb-origins > .isdb-badge + .isdb-badge {
+    margin-left: .3em;
+}
+
+/* "1,757 IPv4  2,363 IPv6" */
+.isdb-counts {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: .15em .8em;
+}
+
+.isdb-count {
+    display: inline-flex;
+    align-items: baseline;
+    gap: .3em;
+    white-space: nowrap;
+}
+
+.isdb-count > small {
+    font-size: .72em;
+    opacity: .65;
+}
+
+/* state marker after the name: not downloaded yet, disabled source */
+.isdb-state {
+    flex: 0 0 auto;
+    margin-left: .4em;
+}
+
+.isdb-state--nodata,
+.isdb-state--empty {
+    color: var(--osp-warn);
+}
+
+.isdb-state--disabled {
+    opacity: .6;
+}
+
+.isdb-src-state {
+    display: inline-flex;
+    align-items: baseline;
+    gap: .35em;
+    white-space: nowrap;
+}
+
+.isdb-src-state::before {
+    content: "";
+    display: inline-block;
+    width: .55em;
+    height: .55em;
+    border-radius: 50%;
+    background: var(--osp-border-strong);
+}
+
+.isdb-src-state--ok::before {
+    background: var(--osp-accept);
+}
+
+.isdb-src-state--error::before,
+.isdb-src-state--nodata::before {
+    background: var(--osp-deny);
+}
+
+.isdb-src-state--partial::before,
+.isdb-src-state--pending::before,
+.isdb-src-state--empty::before {
+    background: var(--osp-warn);
+}
+
+.isdb-src-state > .fa {
+    color: var(--osp-deny);
+}
+
+.isdb-mono,
+.isdb-ports {
+    font-family: var(--osp-mono, SFMono-Regular, Menlo, Consolas, monospace);
+    font-size: .9em;
+    overflow-wrap: anywhere;
+}
+
+/* details and lookup panels ------------------------------------------------------------ */
+
+.isdb-details .isdb-desc {
+    margin: 0 0 1rem;
+}
+
+.isdb-facts {
+    display: grid;
+    grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr);
+    gap: .45rem 1.25rem;
+    margin: 0 0 1.25rem;
+}
+
+.isdb-facts > dt {
+    font-weight: 500;
+    opacity: .75;
+}
+
+.isdb-facts > dd {
+    margin: 0;
+    min-width: 0;
+}
+
+.isdb-block {
+    margin-top: 1.25rem;
+}
+
+.isdb-block > h4 {
+    margin: 0 0 .6rem;
+    padding-bottom: .35rem;
+    border-bottom: 1px solid var(--osp-border);
+    font-size: 1em;
+    font-weight: 600;
+}
+
+.isdb-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.isdb-tuples {
+    width: 100%;
+    margin-bottom: 0;
+}
+
+.isdb-tuples > thead > tr > th {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.isdb-tuples > tbody > tr > td {
+    vertical-align: top;
+}
+
+.isdb-note {
+    display: flex;
+    align-items: baseline;
+    gap: .5em;
+    margin: .5rem 0;
+    padding: .5rem .75rem;
+    border-left: 3px solid var(--osp-accent);
+    background: var(--osp-soft);
+}
+
+.isdb-sources {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.isdb-sources > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .25rem 1rem;
+    padding: .45rem 0;
+    border-bottom: 1px solid var(--osp-border);
+}
+
+.isdb-src-name {
+    flex: 1 1 14rem;
+    font-weight: 500;
+}
+
+.isdb-sources a > .fa {
+    margin-left: .3em;
+    font-size: .85em;
+}
+
+.isdb-error {
+    flex-basis: 100%;
+    color: var(--osp-deny);
+    font-size: .9em;
+}
+
+.isdb-lookup-form {
+    display: flex;
+    gap: .5rem;
+    margin-bottom: 1.25rem;
+}
+
+.isdb-lookup-form {
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.isdb-lookup-label {
+    margin: 0 .5rem 0 0;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.isdb-lookup-form > .isdb-lookup-input {
+    flex: 1 1 12rem;
+    width: auto;
+    min-width: 0;
+}
+
+.isdb-lookup-form > .btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: .4em;
+}
+
+/* sources tab summary ------------------------------------------------------------------- */
+
+.isdb-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem 1.5rem;
+    margin: .75rem 0 .25rem;
+    padding: .55rem .85rem;
+    border: 1px solid var(--osp-border);
+    border-radius: var(--osp-radius, .25rem);
+    background: var(--osp-soft);
+}
+
+.isdb-summary-item {
+    display: inline-flex;
+    align-items: center;
+    gap: .45em;
+    margin: 0;
+    font-weight: 400;
+}
+
+.isdb-summary-item > .fa {
+    color: var(--osp-accent);
+}
+
+.isdb-switch {
+    margin-left: auto;
+    cursor: pointer;
+}
+
+.isdb-switch > input {
+    margin: 0;
+}
+
+.isdb-running {
+    color: var(--osp-accent);
+}
+
+/* custom service entries editor ---------------------------------------------------------- */
+
+.isdb-entries {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    width: 100%;
+}
+
+.isdb-entries-head,
+.isdb-entry {
+    display: grid;
+    grid-template-columns: minmax(7rem, 1fr) minmax(8rem, 1.4fr) minmax(12rem, 3fr) auto;
+    gap: .4rem;
+    align-items: start;
+}
+
+.isdb-entries-head {
+    font-size: .85em;
+    font-weight: 500;
+    opacity: .75;
+}
+
+.isdb-entries-head > span:last-child {
+    width: 2.2rem;
+}
+
+.isdb-entries-rows {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+}
+
+.isdb-entry > .form-control {
+    width: 100%;
+    min-width: 0;
+}
+
+/* ports and addresses: one value per row (OSP.widgets.multitext) */
+.isdb-entry > .osp-multitext {
+    width: 100%;
+    min-width: 0;
+}
+
+.isdb-entries-add {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: .4em;
+}
+
+.isdb-aside-help {
+    margin: 0;
+    font-size: .9em;
+    opacity: .85;
+}
+
+@media (max-width: 47.99rem) {
+    .isdb-entries-head {
+        display: none;
+    }
+
+    .isdb-entry {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    }
+
+    .isdb-entry > .isdb-entry-addr {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .isdb-switch {
+        margin-left: 0;
+    }
+}
+
+/* protocol / ports pairs of one address set */
+.isdb-pair {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .1rem .5rem;
+}
+
+.isdb-pair + .isdb-pair {
+    margin-top: .2rem;
+}
+
+.isdb-proto {
+    min-width: 2.6em;
+    font-weight: 500;
+}
+
+.isdb-table-name {
+    white-space: nowrap;
+}
