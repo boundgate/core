@@ -24,6 +24,7 @@
     ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
     POSSIBILITY OF SUCH DAMAGE.
 """
+import json
 import re
 import syslog
 import requests
@@ -32,6 +33,16 @@ import urllib3
 import jq
 from .base import BaseContentParser
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
+
+def user_agent():
+    """ product name and version from the product file, e.g. "OPNsense/26.7.10" """
+    try:
+        with open('/usr/local/opnsense/version/core') as fh:
+            core = json.load(fh)
+        return '%s/%s' % (core.get('product_name') or 'OPNsense', core.get('product_version') or '')
+    except (OSError, ValueError):
+        return 'OPNsense'
 
 
 class UriParser(BaseContentParser):
@@ -62,7 +73,7 @@ class UriParser(BaseContentParser):
             :return: iterator
         """
         # set request parameters
-        req_opts = {'url': url, 'stream': True, 'timeout': self._timeout, 'headers': {'User-Agent': 'OPNsense'}}
+        req_opts = {'url': url, 'stream': True, 'timeout': self._timeout, 'headers': {'User-Agent': user_agent()}}
         if self._ssl_no_verify:
             req_opts['verify'] = False
 

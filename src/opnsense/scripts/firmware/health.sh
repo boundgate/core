@@ -161,7 +161,7 @@ EOF
 			continue
 		fi
 
-		if [ "${REPO}" != ${PRODUCT} ]; then
+		if [ "${REPO}" != ${PRODUCT} -a "${REPO}" != "${PRODUCT_REPOSITORY}" ]; then
 			if [ -n "${PROGRESS}" ]; then
 				output_txt
 			fi
@@ -169,7 +169,12 @@ EOF
 			PROGRESS=
 		fi
 
-		RVER=$(${PKG} rquery -r ${PRODUCT} %v ${DEP} 2> /dev/null)
+		RREPO=${PRODUCT}
+		if [ "${REPO}" = "${PRODUCT_REPOSITORY}" ]; then
+			RREPO=${PRODUCT_REPOSITORY}
+		fi
+
+		RVER=$(${PKG} rquery -r ${RREPO} %v ${DEP} 2> /dev/null)
 		if [ -z "${RVER}" ]; then
 			if [ -n "${PROGRESS}" ]; then
 				output_txt

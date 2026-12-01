@@ -166,8 +166,8 @@
         <div class="miglist">
             <div>
                 <i class="fa fa-fw fa-book"></i>
-                <a target="_new" href="https://docs.opnsense.org/manual/snapshots.html">{{ lang._('Snapshots') }}</a> /
-                <a target="_new" href="https://docs.opnsense.org/manual/backups.html#history">{{ lang._('Configuration history') }}</a>
+                {{ lang._('Snapshots') }} /
+                {{ lang._('Configuration history') }}
             </div>
             <div>
                 <i class="fa fa-fw fa-check"></i>
@@ -215,8 +215,8 @@
         <div class="miglist">
             <div>
                 <i class="fa fa-fw fa-book"></i>
-                <a target="_new" href="https://docs.opnsense.org/manual/snapshots.html">{{ lang._('Snapshots') }}</a> /
-                <a target="_new" href="https://docs.opnsense.org/manual/backups.html#history">{{ lang._('Configuration history') }}</a>
+                {{ lang._('Snapshots') }} /
+                {{ lang._('Configuration history') }}
             </div>
             <div>
                 <i class="fa fa-fw fa-file-csv"></i>

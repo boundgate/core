@@ -11,6 +11,7 @@
 CORE=$(opnsense-version -n)
 PKG="/usr/local/sbin/pkg-static"
 PRODUCT="OPNsense"
+REPOSITORY=$(jq -r '.product_repository // "OPNsense"' /usr/local/opnsense/version/core 2> /dev/null)
 VERSION=$(opnsense-update -v)
 
 # XXX
@@ -38,7 +39,7 @@ if [ "$(${PKG} query %R pkg)" != "OPNsense" ]; then
 	echo "Selftest: the package manager \"pkg\" is from an untrusted source."
 fi
 
-if [ "$(${PKG} query %R ${CORE})" != "OPNsense" ]; then
+if [ "$(${PKG} query %R ${CORE})" != "${REPOSITORY:-OPNsense}" ]; then
 	echo "Selftest: the core package is from an untrusted source."
 fi
 

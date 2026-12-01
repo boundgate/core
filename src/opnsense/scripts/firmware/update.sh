@@ -49,7 +49,12 @@ PKGS_HASH=$(${PKG} query %n-%v 2> /dev/null | sha256)
 UPDATE_FAILED=
 
 # update all packages if possible
-if ! output_cmd opnsense-update ${FORCE} -pt "opnsense${SUFFIX}"; then
+if [ "${PRODUCT_REPOSITORY}" = "OPNsense" ]; then
+	if ! output_cmd opnsense-update ${FORCE} -pt "opnsense${SUFFIX}"; then
+		UPDATE_FAILED=1
+	fi
+elif ! output_cmd opnsense-update ${FORCE} -p; then
+	# release type switches (-t) only install from the upstream repository
 	UPDATE_FAILED=1
 fi
 
@@ -58,7 +63,7 @@ output_cmd /usr/local/etc/rc.restart_webgui
 
 # if the update failed then abort and and try to recover
 if [ -n "${UPDATE_FAILED}" ]; then
-	output_txt "Partial update failure detected: report this error log to OPNsense."
+	output_txt "Partial update failure detected: report this error log to the $(opnsense-version -N) project."
 	output_txt "No further actions will be taken. Please restart the update now."
 	output_done keep-log
 fi

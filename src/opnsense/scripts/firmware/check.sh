@@ -80,7 +80,7 @@ fi
 last_check=$(date)
 os_version=$(uname -sr)
 product_id=$(opnsense-version -n)
-product_target=opnsense${product_suffix}
+product_target=${product_id%%-*}${product_suffix}
 product_version=$(opnsense-version -v)
 product_abi=$(opnsense-version -a)
 product_xabi=$(opnsense-version -x)
@@ -160,7 +160,7 @@ else
     if  [ -n "${CUSTOMPKG}" ]; then
         output_cmd -o ${OUTFILE} ${PKG} install -fUn "${CUSTOMPKG}"
     elif [ "${product_id}" != "${product_target}" ]; then
-        output_cmd -o ${OUTFILE} ${PKG} install -r "${product_repo}" -fUn "${product_target}"
+        output_cmd -o ${OUTFILE} ${PKG} install -r "${PRODUCT_REPOSITORY}" -fUn "${product_target}"
     elif [ -z "$(${PKG} rquery %n ${product_id})" ]; then
         # although this should say "to update matching" we emulate for
         # check below as the package manager does not catch this

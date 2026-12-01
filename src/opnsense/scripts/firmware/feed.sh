@@ -26,4 +26,5 @@
 
 . /usr/local/opnsense/scripts/firmware/config.sh
 
-fetch -qT 30 -o - 'https://forum.opnsense.org/index.php?board=11.0&action=.xml;limit=5;type=rss2'
+# product announcements (RSS 2.0) of the project website
+fetch -qT 30 -o - "$(opnsense-version -w)announcements.xml"

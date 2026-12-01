@@ -55,6 +55,15 @@ class UserController extends ApiMutableModelControllerBase
         return $config->system->hostname . '.' . $config->system->domain;
     }
 
+    /**
+     * @return string product name (TOTP issuer)
+     */
+    private function getProductName()
+    {
+        $core = json_decode((string)@file_get_contents('/usr/local/opnsense/version/core'), true);
+        return !empty($core['product_name']) ? $core['product_name'] : 'OPNsense';
+    }
+
     protected function setBaseHook($node)
     {
         $this_uid = (string)$node->uid;
@@ -142,10 +151,11 @@ class UserController extends ApiMutableModelControllerBase
         $result['user']['otp_uri'] = '';
         if (!empty($result['user']['otp_seed'])) {
             $result['user']['otp_uri'] = sprintf(
-                "otpauth://totp/%s@%s?secret=%s&issuer=OPNsense&image=https://docs.opnsense.org/_static/favicon.png",
+                "otpauth://totp/%s@%s?secret=%s&issuer=%s",
                 $result['user']['name'],
                 $this->getHostname(),
-                $result['user']['otp_seed']
+                $result['user']['otp_seed'],
+                rawurlencode($this->getProductName())
             );
         }
         if ((new \OPNsense\Core\ACL())->isPageAccessible($_SESSION['Username'], '/api/trust/cert')) {
@@ -200,10 +210,11 @@ class UserController extends ApiMutableModelControllerBase
         return [
             'seed' => $seed,
             'otp_uri_template' => sprintf(
-                "otpauth://totp/%s@%s?secret=%s&issuer=OPNsense&image=https://docs.opnsense.org/_static/favicon.png",
+                "otpauth://totp/%s@%s?secret=%s&issuer=%s",
                 '|USER|',
                 $this->getHostname(),
-                $seed
+                $seed,
+                rawurlencode($this->getProductName())
             )
         ];
     }

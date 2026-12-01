@@ -1,9 +1,8 @@
-------------------------------------------------
-|       Hello, this is OPNsense %%CORE_SERIES_FW%%          |           :::::::.
-|                                              |           :::::::::.
-|  Website:     https://opnsense.org/          |        :::        :::
-|  Handbook:    https://docs.opnsense.org/     |        :::        :::
-|  Forums:      https://forum.opnsense.org/    |        :::        :::
-|  Code:        https://github.com/opnsense    |         `:::::::::
-|  Reddit:      https://reddit.com/r/opnsense  |           `:::::::
-------------------------------------------------
+----------------------------------------------------------------
+  %%CORE_PRODUCT%% %%CORE_PKGVERSION%% (platform %%CORE_SERIES%%)
+
+  Website:          %%CORE_WWW%%
+  Documentation:    https://docs.boundgate.org/
+  Source code:      https://github.com/boundgate
+  Report a problem: https://github.com/boundgate/core/issues
+----------------------------------------------------------------

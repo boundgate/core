@@ -1,10 +1,10 @@
 <?xml version="1.0"?>
 <opnsense>
   <trigger_initial_wizard/>
-  <theme>opnsense</theme>
+  <theme>slate</theme>
   <system>
     <optimization>normal</optimization>
-    <hostname>OPNsense</hostname>
+    <hostname>boundgate</hostname>
     <domain>internal</domain>
     <dnsallowoverride>1</dnsallowoverride>
     <dnsallowoverride_exclude/>
@@ -25,7 +25,7 @@
       <uid>0</uid>
     </user>
     <timezone>Etc/UTC</timezone>
-    <timeservers>0.opnsense.pool.ntp.org 1.opnsense.pool.ntp.org 2.opnsense.pool.ntp.org 3.opnsense.pool.ntp.org</timeservers>
+    <timeservers>0.pool.ntp.org 1.pool.ntp.org 2.pool.ntp.org 3.pool.ntp.org</timeservers>
     <webgui>
       <protocol>https</protocol>
     </webgui>
@@ -105,7 +105,7 @@
   </rrd>
   <ntpd>
     <prefer>0.opnsense.pool.ntp.org</prefer>
-    <ispool>0.opnsense.pool.ntp.org 1.opnsense.pool.ntp.org 2.opnsense.pool.ntp.org 3.opnsense.pool.ntp.org</ispool>
+    <ispool>0.pool.ntp.org 1.pool.ntp.org 2.pool.ntp.org 3.pool.ntp.org</ispool>
   </ntpd>
   <OPNsense>
     <Firewall>

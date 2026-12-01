@@ -41,6 +41,7 @@
         ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</p>
     {% if product_name != 'OPNsense' %}
         <p>{{ product_name }} is based on <a href="https://opnsense.org/" target="_blank">OPNsense&reg;</a>, copyright &copy; Deciso B.V. All rights reserved.</p>
+        <p>OPNsense is a registered trademark of Deciso B.V. {{ product_name }} is an independent project and is not affiliated with or endorsed by Deciso B.V. or the OPNsense project.</p>
     {% endif %}
     <p>OPNsense is based on <a href="https://www.freebsd.org/" target="_blank">FreeBSD</a>, copyright &copy; The FreeBSD Project. All rights reserved.</p>
     <p>OPNsense is a fork of <a href="http://www.pfsense.org" target="_blank">pfSense&reg;</a> <small>(Copyright &copy; 2004-2014 Electric Sheep Fencing, LLC. All rights reserved.)</small>, which is a fork of <a href="http://m0n0.ch/wall" target="_blank">m0n0wall&reg;</a> <small>(Copyright &copy; 2002-2013 Manuel Kasper)</small>.</p>

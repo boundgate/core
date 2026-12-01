@@ -188,7 +188,7 @@ function webgui_create_selfsigned($verbose = false)
         '/usr/local/bin/openssl req -new -extensions server_cert ' .
         '-config /usr/local/etc/ssl/opnsense.cnf ' .
         '-newkey rsa:4096 -sha256 -days 397 -nodes -x509 ' .
-        '-subj "/CN="%s"/C=NL/ST=Zuid-Holland/L=Middelharnis/O="%s" self-signed web certificate" ' .
+        '-subj "/CN="%s"/O="%s"" ' .
         '-addext "subjectAltName = DNS:"%s -keyout /tmp/ssl.key -out /tmp/ssl.crt',
         [$dns, product::getInstance()->name(), $dns]
     );
@@ -300,7 +300,7 @@ server.max-keep-alive-idle = 30
 ## a static document-root, for virtual-hosting take look at the
 ## server.virtual-* options
 server.document-root        = "/usr/local/www/"
-server.tag = "OPNsense"
+server.tag = ""
 
 {$http_rewrite_rules}
 

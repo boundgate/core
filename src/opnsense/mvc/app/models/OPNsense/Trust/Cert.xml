@@ -94,8 +94,6 @@
             </organizationalunit>
             <country type="CountryField" volatile="true">
                 <Mask>/^[^\x00-\x08\x0b\x0c\x0e-\x1f\n]*$/</Mask>
-                <Default>NL</Default>
-                <Required>Y</Required>
             </country>
             <email type="TextField" volatile="true">
                 <Mask>/^[^\x00-\x08\x0b\x0c\x0e-\x1f\n]*$/</Mask>

@@ -1,0 +1,10 @@
+# Allow-list for brand-check.sh: one shell glob per line, relative to the core tree. Every entry
+# needs a reason; keep the list short.
+
+# developer comments referring to upstream issues and developer documentation (never displayed)
+src/etc/inc/interfaces.inc
+src/www/authgui.inc
+src/opnsense/mvc/app/library/OPNsense/System/Status/ConfigdProxyOverrideStatus.php
+
+# upstream Help menu entries: the whole Help section is deleted by PolicyUi/Menu/Menu.xml
+src/opnsense/mvc/app/models/OPNsense/Core/Menu/Menu.xml
