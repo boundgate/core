@@ -1,7 +1,7 @@
 #!/bin/sh
 # Is there anything to release, and under which version?
 #
-# A release is made when the product branch has changes since the last release tag (v*) outside
+# A release is made when the product branch has changes since the last full release (v*) outside
 # .github/ and boundgate/docs-internal/, or when there is no release yet. The version is
 # YYYY.MM.DDHHMM: UTC date, hour and minute of this step (the concurrency group allows one release run at
 # a time; if a tag for that minute exists, the next minute is used, at most 3 tries).
@@ -12,7 +12,9 @@ set -eu
 OUTPUT=${GITHUB_OUTPUT:-/dev/stdout}
 SHA=$(git rev-parse HEAD)
 UPSTREAM_VERSION=$(git describe --tags --abbrev=0 --match "${SERIES}*" HEAD)
-PREVIOUS=$(git tag -l 'v[0-9][0-9][0-9][0-9].[0-9][0-9].[0-9][0-9][0-9][0-9][0-9][0-9]' | sort | tail -n 1)
+# the last full release (pre-releases for the testing channel do not count)
+PREVIOUS=$(gh release list -R "${GITHUB_REPOSITORY}" --exclude-drafts --exclude-pre-releases --limit 50 \
+    --json tagName --jq '[.[].tagName | select(test("^v[0-9]{4}[.][0-9]{2}[.][0-9]{6}$"))] | sort | last // empty')
 
 RELEASE=false
 if [ -z "${PREVIOUS}" ]; then
