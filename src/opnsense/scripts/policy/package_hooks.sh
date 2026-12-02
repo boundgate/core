@@ -27,7 +27,8 @@
 # Package install steps of the product, called from the core package's +POST_INSTALL (configd running)
 # and +PRE_DEINSTALL:
 #
-#   package_hooks.sh install     migrations, product theme, filter reload, takeover of the stock rules
+#   package_hooks.sh install     migrations, product theme, filter reload, factory defaults
+#                                (factory_defaults.php), takeover of the stock rules
 #   package_hooks.sh deinstall   give the firewall back to the stock rules, stop the product's services
 
 LOG=/var/db/ospolicy/package-hooks.log
@@ -69,6 +70,8 @@ install)
 	echo -n "Reloading firewall: "
 	step filter /usr/local/sbin/configctl filter reload
 	tail -n 2 "${LOG}" | head -n 1
+	# factory defaults that need a running system (inspection CA, GeoIP country data), only where unset
+	step factory-defaults /usr/local/opnsense/scripts/policy/factory_defaults.php
 	# take over the firewall: convert the stock filter rules into Local-In / firewall policies, disable the
 	# originals, enable the engine and Local-In, verify management access, roll back on failure (report in
 	# /var/db/ospolicy/takeover-report.json, log in /var/db/ospolicy/takeover-install.log)

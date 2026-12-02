@@ -268,6 +268,14 @@ class Profiles
                     if (!empty($source['modes']) && empty($row['modes'])) {
                         $row['modes'] = $source['modes'];
                     }
+                    /*
+                     * the same profile from two sources (SSL/SSH certificate inspection: the proxy's profile and its
+                     * flow-based twin of the IPS module share the uuid): usable in the modes of both
+                     */
+                    $prev = $rows[$row['uuid']] ?? null;
+                    if ($prev !== null && !empty($prev['modes']) && !empty($row['modes'])) {
+                        $row['modes'] = array_values(array_unique(array_merge($prev['modes'], $row['modes'])));
+                    }
                     $rows[$row['uuid']] = $row;
                 }
             }

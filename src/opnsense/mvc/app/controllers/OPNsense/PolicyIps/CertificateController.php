@@ -31,15 +31,16 @@ namespace OPNsense\PolicyIps;
 use OPNsense\Base\IndexController;
 
 /**
- * Security Profiles > Certificate Inspection: profile list and full page editor (#new, #edit=<uuid>, #clone=<uuid>).
+ * Former Security Profiles > Certificate Inspection page: certificate inspection is an inspection method of the
+ * SSL/SSH Inspection profiles now (one page), old links and bookmarks land there (the browser keeps the #edit=
+ * fragment across the redirect, the profiles keep their uuids).
  * @package OPNsense\PolicyIps
  */
 class CertificateController extends IndexController
 {
     public function indexAction()
     {
-        \OPNsense\Policy\Assets::bind($this->view);
-        $this->view->formProfile = $this->getForm('dialogCertProfile');
-        $this->view->pick('OPNsense/PolicyIps/certificate');
+        $this->response->redirect('/ui/policy_proxy/ssl', true);
+        $this->view->disable();
     }
 }

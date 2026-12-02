@@ -1,0 +1,152 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
+/* System > Setup Wizard (policy_setup/wizard.js) */
+.osu-page {
+    padding: clamp(12px, 2vw, 24px);
+}
+.osu-wizard {
+    max-width: 60rem;
+    margin: 0 auto;
+}
+.osu-title {
+    margin: 0 0 .25rem;
+    font-size: 1.35rem;
+    font-weight: 600;
+}
+.osu-intro {
+    margin: 0 0 1rem;
+    color: var(--osp-text, inherit);
+    opacity: .8;
+}
+.osu-steps {
+    display: flex;
+    list-style: none;
+    margin: 0 0 1.25rem;
+    padding: 0;
+}
+.osu-step {
+    position: relative;
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: .9rem;
+    text-align: center;
+}
+.osu-step + .osu-step::before {
+    content: "";
+    position: absolute;
+    top: 17px;
+    right: calc(50% + 20px);
+    left: calc(-50% + 20px);
+    height: 2px;
+    background: var(--osp-border-strong, rgba(127, 127, 127, .42));
+}
+.osu-step.is-done + .osu-step::before {
+    background: var(--osp-accent);
+}
+.osu-step-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid var(--osp-border-strong, rgba(127, 127, 127, .42));
+    background: var(--osp-surface, #fff);
+    color: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.osu-step.is-current .osu-step-dot,
+.osu-step.is-done .osu-step-dot {
+    border-color: var(--osp-accent);
+    background: var(--osp-accent);
+    color: #fff;
+}
+.osu-step-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.osu-step.is-current .osu-step-label {
+    font-weight: 600;
+}
+.osu-body .osp-section {
+    border: 1px solid var(--osp-border, rgba(127, 127, 127, .22));
+    border-radius: var(--osp-radius, 3px);
+    padding: 1rem clamp(.75rem, 2vw, 1.25rem);
+}
+.osu-sub {
+    margin: .5rem 0 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+.osu-alert {
+    margin: 0 0 1rem;
+}
+.osu-summary {
+    margin-bottom: 1rem;
+}
+.osu-summary td:first-child {
+    width: 40%;
+    font-weight: 500;
+}
+.osu-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 1rem;
+}
+.osu-foot-right {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-left: auto;
+}
+.osu-foot .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    margin: 0;
+}
+.osp-row.osu-wide {
+    display: block;
+}
+.osp-row.osu-wide > .osp-label {
+    display: none;
+}
+@media (max-width: 700px) {
+    .osu-step-label {
+        display: none;
+    }
+}

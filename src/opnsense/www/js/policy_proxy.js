@@ -48,6 +48,7 @@
     const L = OSP.List;
     const O = OSP.Objects;
     const API = '/api/policy_proxy/';
+    const IPS_APPLY = '/api/policy_ips/service/reconfigure';
     /* save result shown by the list page (see OSPolicy.AutoApply) */
     const PX_FLASH = 'ospolicy.flash.policy_proxy';
     const PX = window.PolicyProxy = {};
@@ -635,7 +636,7 @@
                 kv(tr.engine, engineText(status)),
                 kv(tr.avEngine, status.installed.clamd
                     ? statusPill(status.engines.clamd && status.engines.icap, status.engines.clamd && status.engines.icap ? tr.running
-                        : (status.av_engine ? tr.stopped : tr.disabled))
+                        : tr.stopped)
                     : statusPill(false, tr.notInstalled)),
                 kv(tr.avSignatures, el('span', {text: status.signatures && status.signatures.daily ? fmtDate(status.signatures.daily) : tr.never})),
                 kv(tr.avMemory, el('span', {text: fmt(tr.avMemoryText, {f: status.memory.free_mb, t: status.memory.total_mb})})),
@@ -671,9 +672,8 @@
         ]);
     }
 
+    /* the AntiVirus engine is always on: only its behaviour while unavailable and the size limit are settings */
     function avEngineCard(status) {
-        const sw = el('input', {type: 'checkbox', class: 'osp-switch-input', id: 'ospx_av_engine', role: 'switch', checked: !!status.av_engine,
-            disabled: !status.installed.clamd});
         const failopen = el('select', {'data-osp-dropdown': 'plain', class: 'form-control input-sm'}, [
             el('option', {value: '1', text: tr.avFailOpenAllow}), el('option', {value: '0', text: tr.avFailOpenBlock})
         ]);
@@ -692,7 +692,7 @@
         const save = el('button', {type: 'button', class: 'btn btn-primary btn-xs', on: {click: function () {
             const btn = this;
             btn.disabled = true;
-            const settings = {av_engine: sw.checked ? '1' : '0', av_max_size: size.value};
+            const settings = {av_max_size: size.value};
             if (!failopen.disabled) {
                 /* overridden while the global setting blocks: the stored choice is kept */
                 settings.av_failopen = failopen.value;
@@ -712,10 +712,6 @@
             });
         }}}, el('span', {text: tr.saveSettings}));
         return card(tr.avEngine, [
-            el('label', {class: 'osp-switch', for: 'ospx_av_engine'}, [
-                sw, el('span', {class: 'osp-switch-track', 'aria-hidden': 'true'}, el('span', {class: 'osp-switch-thumb'})),
-                el('span', {class: 'osp-switch-text', text: tr.avEngine})
-            ]),
             el('div', {class: 'ospl-muted ospx-small', text: tr.avEngineHelp}),
             kv(tr.avFailOpen, failopen),
             failNote,
@@ -940,6 +936,14 @@
         if (type === 'ssl') {
             const groups = {};
             (catalog.groups || []).forEach((g) => { groups[g.id] = g.label; });
+            /*
+             * certificate checks ("cert_" fields): stored with the certificate inspection part of the profile
+             * (SslCertChecks), certificate inspection only (flow-based policies run them)
+             */
+            const cv = {allow: 'accept', monitor: 'neutral', block: 'deny'};
+            const checks = {field: 'mode', is: 'certificate'};
+            const hostList = (id, label, help) => ({id: id, type: 'multitext', label: label, help: help, hint: 'example.com',
+                visibleWhen: checks, fromModel: (raw) => split(raw), toModel: (v) => (Array.isArray(v) ? v : split(v)).join(',')});
             return [
                 {id: 'general', title: '', fields: head},
                 {id: 'ssl', title: tr.sectionSsl, fields: [
@@ -950,17 +954,31 @@
                     {id: 'ca_download', type: 'static', noLabel: true, local: true, visibleWhen: {field: 'mode', is: 'deep'},
                         render: (fs) => el('a', {class: 'btn btn-default btn-sm', href: API + 'ssl/download_ca/' + encodeURIComponent(fs.get('ca') || '')},
                             [icon('fa-download'), el('span', {text: tr.download})])},
+                    {id: 'cert_bad_cert', type: 'toggle', label: tr.badCert, help: tr.badCertHelp, variants: cv, visibleWhen: checks},
                     {id: 'untrusted', type: 'toggle', label: tr.untrusted, help: tr.untrustedHelp, visibleWhen: {field: 'mode', is: 'deep'},
                         variants: {allow: 'neutral', block: 'neutral'}},
+                    {id: 'cert_expired', type: 'toggle', label: tr.expired, help: tr.expiredHelp, variants: cv, visibleWhen: checks},
+                    {id: 'cert_legacy_tls', type: 'toggle', label: tr.legacyTls, help: tr.legacyTlsHelp, variants: cv, visibleWhen: checks},
+                    {id: 'cert_no_sni', type: 'toggle', label: tr.noSni, help: tr.noSniHelp, variants: cv, visibleWhen: checks},
+                    {id: 'cert_quic', type: 'toggle', label: tr.quic, help: tr.quicHelp, variants: {allow: 'neutral', block: 'deny'},
+                        visibleWhen: checks},
+                    {id: 'checks_note', type: 'static', noLabel: true, local: true, text: tr.checksNote, visibleWhen: checks},
                     {id: 'ports', type: 'static', label: tr.inspectedPorts, local: true, text: tr.portsText, visibleWhen: {field: 'mode', not: 'none'}}
+                ]},
+                {id: 'names', title: tr.sectionServerNames, fields: [
+                    hostList('cert_sni_block', tr.sniBlock, tr.sniBlockHelp),
+                    hostList('cert_sni_monitor', tr.sniMonitor, tr.sniMonitorHelp)
                 ]},
                 {id: 'exempt', title: tr.sectionExempt, fields: [
                     {id: 'exempt_categories', type: 'listbox', label: tr.exemptCats, help: tr.exemptCatsHelp, size: 10, multiple: true,
                         visibleWhen: {field: 'mode', is: 'deep'},
                         options: (catalog.categories || []).map((c) => ({value: c.id, label: c.label, optgroup: groups[c.group]}))},
-                    {id: 'exempt_hosts', type: 'textarea', label: tr.exemptHosts, help: tr.exemptHostsHelp, rows: 6,
-                        visibleWhen: {field: 'mode', is: 'deep'},
-                        fromModel: (raw) => split(raw).join('\n'), toModel: (v) => split(v).join('\n')}
+                    Object.assign(hostList('exempt_hosts', tr.exemptHosts, tr.exemptHostsHelp), {hint: '*.example.com',
+                        visibleWhen: {field: 'mode', not: 'none'}, toModel: (v) => (Array.isArray(v) ? v : split(v)).join('\n')})
+                ]},
+                {id: 'failure', title: tr.sectionAdvanced, fields: [
+                    {id: 'cert_fail_mode', type: 'toggle', label: tr.failMode, help: tr.failModeHelp, variants: {open: 'accept', closed: 'deny'},
+                        visibleWhen: checks}
                 ]}
             ];
         }
@@ -1034,7 +1052,10 @@
                 clone: route.mode === 'clone' ? route.uuid : '',
                 sections: editorSections(type, catalog, caOptions, groupOptions),
                 returnUrl: window.location.pathname,
-                onSaved: (data, f) => OSP.AutoApply.run(API + 'service/apply').then((result) => {
+                onSaved: (data, f) => OSP.AutoApply.run(API + 'service/apply').then((result) => (
+                    /* SSL/SSH: the certificate checks run in the inspection instances of flow-based policies */
+                    type === 'ssl' && result.applied ? OSP.AutoApply.run(IPS_APPLY) : result
+                )).then((result) => {
                     OSP.AutoApply.flash(PX_FLASH, result);
                     f.leave();
                 }),

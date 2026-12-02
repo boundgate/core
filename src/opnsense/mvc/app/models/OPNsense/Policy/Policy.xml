@@ -10,13 +10,14 @@
                 <Default>0</Default>
                 <Required>Y</Required>
             </enabled>
-            <!-- implicit deny logging per family: implicit_deny_log IPv4, implicit_deny_log6 IPv6 (MP1_0_1) -->
+            <!-- implicit deny logging per family: implicit_deny_log IPv4, implicit_deny_log6 IPv6 (MP1_0_1); off by
+                 default ("Log IPv4 / IPv6 Violation Traffic" of the implicit deny policy) -->
             <implicit_deny_log type="BooleanField">
-                <Default>1</Default>
+                <Default>0</Default>
                 <Required>Y</Required>
             </implicit_deny_log>
             <implicit_deny_log6 type="BooleanField">
-                <Default>1</Default>
+                <Default>0</Default>
                 <Required>Y</Required>
             </implicit_deny_log6>
             <!--

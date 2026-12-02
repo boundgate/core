@@ -472,7 +472,7 @@
                 el('li', {}, [
                     el('div', {text: s.stepBackup}),
                     el('div', {class: 'ofw-step-actions'}, [
-                        el('a', {class: 'btn btn-default btn-sm', href: '/api/core/backup/download/this', download: '',
+                        el('a', {class: 'btn btn-default btn-sm', href: '/api/policy_config/revisions/download/current', download: '',
                             on: {click: () => {
                                 backupDone = true;
                                 backupState.textContent = s.backupStarted;
@@ -724,8 +724,8 @@
             ]),
             el('div', {class: 'opu-side-title', text: s.backup}),
             el('div', {class: 'opu-side-line opu-muted', text: s.backupHelp}),
-            el('a', {class: 'opu-side-link', href: '/api/core/backup/download/this', download: ''}, [icon('fa-download'), el('span', {text: s.downloadBackup})]),
-            el('a', {class: 'opu-side-link', href: '/diag_backup.php'}, [icon('fa-history'), el('span', {text: s.backupPage})]),
+            el('a', {class: 'opu-side-link', href: '/api/policy_config/revisions/download/current', download: ''}, [icon('fa-download'), el('span', {text: s.downloadBackup})]),
+            el('a', {class: 'opu-side-link', href: '/ui/policy_config/backup'}, [icon('fa-history'), el('span', {text: s.backupPage})]),
             el('div', {class: 'opu-side-title', text: s.ospolicy}),
             el('div', {class: 'opu-side-line' + (os ? '' : ' opu-muted'), text: os ? fmt(s.ospolicyPkg, os.version) : s.manualInstallShort}),
             el('div', {class: 'opu-side-title', text: s.related}),

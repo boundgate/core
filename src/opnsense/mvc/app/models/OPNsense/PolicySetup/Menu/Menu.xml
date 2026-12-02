@@ -1,0 +1,12 @@
+<menu>
+    <!--
+        System > Setup Wizard: first boot setup, re-runnable. Replaces the stock initial setup wizard
+        (System > Configuration > Wizard), which is removed from the menu and redirects here.
+    -->
+    <System>
+        <SetupWizard order="25" VisibleName="Setup Wizard" url="/ui/policy_setup/wizard" cssClass="fa fa-magic fa-fw"/>
+        <Configuration>
+            <Wizard visibility="delete"/>
+        </Configuration>
+    </System>
+</menu>

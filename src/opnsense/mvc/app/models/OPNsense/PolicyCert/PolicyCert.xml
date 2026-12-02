@@ -7,7 +7,6 @@
             <!-- interfaces that answer the HTTP-01 challenge (port 80 redirected to the challenge responder while a validation runs) -->
             <interfaces type="InterfaceField">
                 <Multiple>Y</Multiple>
-                <Default>wan</Default>
                 <Required>N</Required>
                 <Filters>
                     <if>/^(?!lo0$).*/</if>

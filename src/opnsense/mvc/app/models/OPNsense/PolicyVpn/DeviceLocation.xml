@@ -4,20 +4,23 @@
     <description>Location of this firewall (reference firewall: device latitude / longitude), used by VPN > VPN
         Map; automatic: the country of the firewall's public address in the local IP database</description>
     <items>
+        <!-- factory default: specified, London -->
         <mode type="OptionField">
             <Required>Y</Required>
-            <Default>auto</Default>
+            <Default>manual</Default>
             <OptionValues>
                 <auto>Automatic</auto>
                 <manual>Specify</manual>
             </OptionValues>
         </mode>
         <latitude type="NumericField">
+            <Default>51.5074</Default>
             <MinimumValue>-90</MinimumValue>
             <MaximumValue>90</MaximumValue>
             <ValidationMessage>Enter a latitude between -90 and 90 (decimal degrees, north positive, e.g. 51.5074).</ValidationMessage>
         </latitude>
         <longitude type="NumericField">
+            <Default>-0.1278</Default>
             <MinimumValue>-180</MinimumValue>
             <MaximumValue>180</MaximumValue>
             <ValidationMessage>Enter a longitude between -180 and 180 (decimal degrees, east positive, e.g. -0.1278).</ValidationMessage>

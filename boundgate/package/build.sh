@@ -80,6 +80,22 @@ awk 'NR == FNR { ex[++n] = $0; next }
     "${PATTERNS}" "${WRKSRC}/plist" > "${WRKSRC}/plist.new"
 mv "${WRKSRC}/plist.new" "${WRKSRC}/plist"
 
+# the country database of Geo Blocking (geoip.py, DB-IP IP to Country Lite, CC BY 4.0): BG_GEOIP names the file
+# geoip.py wrote; the GeoIP alias updater reads it while no other GeoIP source is configured
+if [ -n "${BG_GEOIP:-}" ]; then
+	GEODIR=${LOCALBASE}/share/boundgate
+	mkdir -p "${WRKSRC}${GEODIR}"
+	cp "${BG_GEOIP}" "${WRKSRC}${GEODIR}/geoip-country-lite.csv.gz"
+	chmod 644 "${WRKSRC}${GEODIR}/geoip-country-lite.csv.gz"
+	cat > "${WRKSRC}${GEODIR}/geoip-country-lite.LICENSE" <<'LICENSE'
+geoip-country-lite.csv.gz: IP Geolocation by DB-IP (https://db-ip.com), "IP to Country Lite" database,
+licensed under the Creative Commons Attribution 4.0 International License
+(https://creativecommons.org/licenses/by/4.0/). Converted from address ranges to networks.
+LICENSE
+	chmod 644 "${WRKSRC}${GEODIR}/geoip-country-lite.LICENSE"
+	printf '%s\n' "${GEODIR}/geoip-country-lite.csv.gz" "${GEODIR}/geoip-country-lite.LICENSE" >> "${WRKSRC}/plist"
+fi
+
 # the product theme must be the only theme left
 THEMES=$(cd "${WRKSRC}${LOCALBASE}/opnsense/www/themes" && ls)
 if [ "${THEMES}" != "slate" ]; then

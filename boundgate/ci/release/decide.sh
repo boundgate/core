@@ -1,8 +1,8 @@
 #!/bin/sh
 # Is there anything to release, and under which version?
 #
-# A release is made when the product branch has changes since the last full release (v*) outside
-# .github/ and boundgate/docs-internal/, or when there is no release yet. The version is
+# A release is made when the product branch has changes since the last full release (v*) in what is
+# shipped (source, packaging, extra packages, upstream record, image build), or when there is no release yet. The version is
 # YYYY.MM.DDHHMM: UTC date, hour and minute of this step (the concurrency group allows one release run at
 # a time; if a tag for that minute exists, the next minute is used, at most 3 tries).
 #
@@ -20,7 +20,10 @@ RELEASE=false
 if [ -z "${PREVIOUS}" ]; then
 	echo "no release yet"
 	RELEASE=true
-elif [ -n "$(git diff --name-only "${PREVIOUS}" HEAD -- . ':(exclude).github' ':(exclude)boundgate/docs-internal')" ]; then
+# only what ends up in the packages or the images counts (source, packaging, extra packages, the upstream
+# record, image build); CI, release tooling, tests and design notes alone make no release
+elif [ -n "$(git diff --name-only "${PREVIOUS}" HEAD -- src contrib Mk plist '+*' boundgate/package \
+    boundgate/bootstrap boundgate/ports boundgate/UPSTREAM boundgate/ci/image boundgate/ci/build-packages.sh)" ]; then
 	echo "changes since ${PREVIOUS}:"
 	git log --oneline --no-merges "${PREVIOUS}..HEAD" | head -n 50
 	RELEASE=true

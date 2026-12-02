@@ -5,8 +5,9 @@
     <description>Log &amp; Report: session log collector settings and saved log filters</description>
     <items>
         <general>
+            <!-- session logging, on by default -->
             <enabled type="BooleanField">
-                <Default>0</Default>
+                <Default>1</Default>
                 <Required>Y</Required>
             </enabled>
             <retention_days type="IntegerField">

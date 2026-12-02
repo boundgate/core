@@ -8,6 +8,7 @@
             <pattern>api/policy_ips/service/*</pattern>
         </patterns>
     </page-policy-ips-ips>
+    <!-- former Certificate Inspection page (redirects to SSL/SSH Inspection), kept for existing privileges -->
     <page-policy-ips-certificate>
         <name>Security Profiles: Certificate Inspection</name>
         <patterns>

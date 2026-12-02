@@ -5,7 +5,11 @@ usage: integration.py [--expect-version VERSION] [--only CHECK[,CHECK...]] [--re
 
 Checks (in this order):
   product     installed product, version, package database consistency
-  install     package install steps: takeover report, migrations re-run cleanly
+  defaults    factory defaults: policy engine on (stock rules taken over), AntiVirus always on, inspection CA,
+              GeoIP country data (Geo Blocking available), the firewall resolves pkg.boundgate.org; scenario
+              install also: violation logging off, session logging on, no ACME interface, security-only default
+              web filter, VPN map at London; --factory (Boundgate image) also: DNS query statistics on,
+              Network > DNS ISP / system DNS servers
   configd     configd knows the product's actions; read-only status actions answer
   filter      filter reload, generated rules accepted by pfctl -nf, policy anchors loaded
   api         API smoke tests of the product's modules (policies, zones, SD-WAN, IPsec, WireGuard,
@@ -370,6 +374,99 @@ def check_natmode(args):
     return "fresh configuration: %s; configuration without NAT mode migrated to central" % mode
 
 
+DEFAULTS_PHP = r"""
+require_once('script/load_phalcon.php');
+$policy = new OPNsense\Policy\Policy();
+$proxy = new OPNsense\PolicyProxy\PolicyProxy();
+$ca = OPNsense\PolicyProxy\InspectionCa::current($proxy);
+$wf = '';
+foreach ($proxy->webfilters->webfilter->iterateItems() as $node) {
+    if ((string)$node->name === 'default') {
+        $wf = (string)$node->block_categories;
+    }
+}
+$loc = new OPNsense\PolicyVpn\DeviceLocation();
+$geo = @json_decode((string)@file_get_contents('/usr/local/share/GeoIP/alias.stats'), true);
+$runs = OPNsense\Policy\Takeover::state()['runs'];
+$unbound = new OPNsense\Unbound\Unbound();
+echo json_encode([
+    'engine' => (string)$policy->general->enabled,
+    'localin' => (string)(new OPNsense\Policy\LocalIn())->general->enabled,
+    'takeover' => array_values(array_unique(array_column($runs, 'status'))),
+    'deny_log' => (string)$policy->general->implicit_deny_log,
+    'deny_log6' => (string)$policy->general->implicit_deny_log6,
+    'session_log' => (string)(new OPNsense\PolicyReport\PolicyReport())->general->enabled,
+    'acme_interfaces' => (string)(new OPNsense\PolicyCert\PolicyCert())->acme->interfaces,
+    'av_engine' => (string)$proxy->general->av_engine,
+    'av_failopen' => (string)$proxy->general->av_failopen,
+    'webfilter_default' => $wf,
+    'ca' => $ca ? $ca['descr'] : '',
+    'ca_usable' => $ca ? (bool)$ca['usable'] : false,
+    'dns_stats' => (string)$unbound->general->stats,
+    'dns_forwarding' => (string)$unbound->forwarding->enabled,
+    'dns_upstream' => (string)(new OPNsense\PolicyNet\NetServices())->dns->upstream,
+    'geo_networks' => (int)($geo['address_count'] ?? 0),
+    'location' => [(string)$loc->mode, (string)$loc->latitude, (string)$loc->longitude],
+]), "\n";
+"""
+
+SECURITY_CATEGORIES = ["cryptojacking", "ddos", "dialer", "malware", "phishing", "stalkerware"]
+
+
+def check_defaults(args):
+    """Factory defaults of a new installation (scenario install); an upgrade keeps stored settings and is checked
+    only for what is always true (engine on, AntiVirus on, inspection CA, GeoIP data, DNS)."""
+    d = json.loads(php(DEFAULTS_PHP).splitlines()[-1])
+    bad = []
+
+    def want(name, ok, detail):
+        if not ok:
+            bad.append("%s: %s" % (name, detail))
+
+    want("policy engine", d["engine"] == "1" and d["localin"] == "1",
+         "engine %r, Local-In %r (expected both on)" % (d["engine"], d["localin"]))
+    want("takeover", "done" in d["takeover"], "no completed takeover of the stock rules (runs: %s)" % d["takeover"])
+    want("AntiVirus", d["av_engine"] == "1", "engine setting %r (always on)" % d["av_engine"])
+    status, res = bgapi.call("GET", "/api/policy_proxy/service/get_settings")
+    want("AntiVirus setting", status == 200 and "av_engine" not in (res.get("settings") or {}),
+         "the settings API still offers av_engine (HTTP %d)" % status)
+    want("inspection CA", d["ca"] == "Boundgate Inspection CA" and d["ca_usable"],
+         "CA %r (usable %s), expected 'Boundgate Inspection CA'" % (d["ca"], d["ca_usable"]))
+    status, pem = bgapi.call("GET", "/api/policy_proxy/ssl/download_ca", raw=True)
+    want("inspection CA download", status == 200 and "BEGIN CERTIFICATE" in pem,
+         "GET /api/policy_proxy/ssl/download_ca answered HTTP %d" % status)
+    want("GeoIP", d["geo_networks"] > 100000, "%d networks loaded (Geo Blocking not available)" % d["geo_networks"])
+    status, res = bgapi.call("GET", "/api/policy_security/matrix/get")
+    geo = ((res or {}).get("engines") or {}).get("geoip") or {} if status == 200 and isinstance(res, dict) else {}
+    want("Geo Blocking", geo.get("available") is True, "Security Profiles report %s" % json.dumps(geo)[:300])
+    unbound = ssh("drill pkg.boundgate.org @127.0.0.1 2>&1", check=False)
+    want("DNS (firewall resolver)", "rcode: NOERROR" in unbound and re.search(r"IN\s+A\s+\d", unbound) is not None,
+         "pkg.boundgate.org through the firewall's DNS service:\n" + unbound[-800:])
+    system = ssh("host -t A pkg.boundgate.org 2>&1", check=False)
+    want("DNS (system resolver)", " has address " in system, "pkg.boundgate.org through resolv.conf:\n" + system[-500:])
+    if args.factory:
+        # Unbound is upstream code: on the upstream image (vmtest.sh) its first boot already stored its settings, only
+        # a Boundgate image starts from the product's DNS defaults
+        want("DNS statistics", d["dns_stats"] == "1", "Unbound statistics %r (expected on)" % d["dns_stats"])
+        status, rec = bgapi.call("GET", "/api/policy_dns/status/query_recording")
+        want("DNS statistics warning", status == 200 and isinstance(rec, dict) and rec.get("stats_enabled") is True,
+             "the Security Profiles overview would warn that DNS query statistics are off: %s" % json.dumps(rec)[:200])
+        want("DNS upstream", d["dns_upstream"] == "isp" and d["dns_forwarding"] == "1",
+             "Network > DNS %r, Unbound forwarding %r (expected isp / on)" % (d["dns_upstream"], d["dns_forwarding"]))
+    if args.scenario == "install":
+        want("violation logging", d["deny_log"] == "0" and d["deny_log6"] == "0",
+             "Log IPv4 / IPv6 Violation Traffic %r / %r (expected off)" % (d["deny_log"], d["deny_log6"]))
+        want("session logging", d["session_log"] == "1", "Log & Report session logging %r (expected on)" % d["session_log"])
+        want("ACME interface", d["acme_interfaces"] == "", "%r (expected none)" % d["acme_interfaces"])
+        want("web filter", sorted(filter(None, d["webfilter_default"].split(","))) == SECURITY_CATEGORIES,
+             "default profile blocks %r (expected the security categories only)" % d["webfilter_default"])
+        want("VPN map location", d["location"] == ["manual", "51.5074", "-0.1278"],
+             "%r (expected London, specified)" % d["location"])
+    expect(not bad, "factory defaults:\n" + "\n".join(bad))
+    return "engine on, takeover done, AV on, CA %r, %d GeoIP networks, DNS resolves pkg.boundgate.org%s" % (
+        d["ca"], d["geo_networks"], "; install defaults as listed" if args.scenario == "install" else "")
+
+
 def check_phplog(args):
     out = ssh("cat /var/lib/php/tmp/PHP_errors.log 2>/dev/null | tail -n 200")
     lines = [line for line in out.splitlines() if line.strip()]
@@ -377,7 +474,8 @@ def check_phplog(args):
     return "no PHP errors logged"
 
 
-CHECKS = ["product", "install", "unit", "configd", "filter", "api", "match", "gui", "console", "natmode", "phplog"]
+CHECKS = ["product", "install", "defaults", "unit", "configd", "filter", "api", "match", "gui", "console", "natmode",
+          "phplog"]
 
 
 def main():
@@ -387,6 +485,8 @@ def main():
     parser.add_argument("--no-config", action="store_true", help="the test configuration was not loaded")
     parser.add_argument("--report", default="")
     parser.add_argument("--scenario", default="install", help="install (fresh configuration) or upgrade")
+    parser.add_argument("--factory", action="store_true",
+                        help="the system was installed from a Boundgate image (factory configuration of the product)")
     args = parser.parse_args()
     checks = args.only.split(",") if args.only else CHECKS
     failed = 0

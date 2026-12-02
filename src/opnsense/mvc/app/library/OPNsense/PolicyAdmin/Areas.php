@@ -129,6 +129,8 @@ class Areas
         'page-policy-cli',
         'page-diagnostics-backup-restore',
         'page-diagnostics-configurationhistory',
+        'page-policyconfig-backup',
+        'page-policyconfig-revisions',
         'page-diagnostics-factorydefaults',
         'page-wizard-system',
         'page-xmlrpclibrary',

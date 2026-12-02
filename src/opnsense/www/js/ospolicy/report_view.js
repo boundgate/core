@@ -764,7 +764,7 @@ const PolicyReportView = (function () {
         ips: '/ui/policy_ips/ips', webfilter: '/ui/policy_proxy/webfilter', av: '/ui/policy_proxy/antivirus',
         dnsfilter: '/ui/policy_dns/profile', filefilter: '/ui/policy_proxy/filefilter', geoip: '/ui/policy_geo/profile'
     };
-    const SSL_PAGES = {proxy: '/ui/policy_proxy/ssl', flow: '/ui/policy_ips/certificate'};
+    const SSL_PAGES = {proxy: '/ui/policy_proxy/ssl', flow: '/ui/policy_proxy/ssl'};
     const ENGINE_ICONS = {
         ips: 'fa-shield', ssl: 'fa-unlock-alt', webfilter: 'fa-filter', av: 'fa-bug', dnsfilter: 'fa-globe', dnsbl: 'fa-globe',
         app: 'fa-th-large', filefilter: 'fa-file-o', geoip: 'fa-flag'

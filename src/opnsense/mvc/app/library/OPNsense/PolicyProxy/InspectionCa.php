@@ -100,8 +100,8 @@ class InspectionCa
         if ($existing !== null) {
             return $existing;
         }
-        $hostname = (string)(Config::getInstance()->object()->system->hostname ?? 'firewall');
-        $descr = 'Policy Inspection CA (' . $hostname . ')';
+        /* e.g. "Boundgate Inspection CA" (trust store name and common name, also the downloaded file name) */
+        $descr = self::productName() . ' Inspection CA';
         $data = Store::createCert(
             '2048',
             3650,

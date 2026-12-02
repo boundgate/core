@@ -49,6 +49,7 @@
             <pattern>ui/policy_report/settings*</pattern>
             <pattern>api/policy_report/settings/*</pattern>
             <pattern>api/policy_report/service/*</pattern>
+            <pattern>api/policy_report/remote/*</pattern>
             <pattern>ui/policylog/settings*</pattern>
         </patterns>
     </page-policylog-settings>

@@ -35,8 +35,9 @@ HOSTS=$(/usr/local/opnsense/scripts/firmware/hostnames.sh)
 HOST=${HOSTS%%'
 '*}
 
-IPV4=$(host -t A ${HOST} | head -n 1 | cut -d\  -f4)
-IPV6=$(host -t AAAA ${HOST} | head -n 1 | cut -d\  -f5)
+# Boundgate: the address lines only, the first line is "<host> is an alias for ..." when the host is a CNAME
+IPV4=$(host -t A ${HOST} | awk '/ has address / { print $NF; exit }')
+IPV6=$(host -t AAAA ${HOST} | awk '/ has IPv6 address / { print $NF; exit }')
 
 # do not taint existing repository state by using an isolated database folder
 export PKG_DBDIR=/tmp/firmware.repo.check

@@ -105,7 +105,7 @@
             blackholeHelp: "{{ lang._('Discard the traffic to this destination') }}",
             distanceHelp: "{{ lang._('Of several routes to the same destination the lowest distance is installed, the others are standby (1-255, default 10).') }}",
             priorityHelp: "{{ lang._('Tie-break among routes with the same distance (lower first). Default 1 (IPv4), 1024 (IPv6).') }}",
-            defaultHelp: "{{ lang._('A default route selects the default gateway of the firewall: the gateway of the default route with the lowest distance. Further default routes are standby (with gateway switching enabled they take over when the gateway is down). A change of the default route has to be confirmed, otherwise it is reverted after two minutes.') }}",
+            defaultHelp: "{{ lang._('A default route selects the default gateway of the firewall: the gateway of the default route with the lowest distance. Further default routes are standby (with gateway switching enabled they take over when the gateway is down).') }}",
             sdwanHelp: "{{ lang._('A default route to an SD-WAN zone: firewall policies to the zone are steered per session by the SD-WAN rules; traffic of the firewall itself and traffic without SD-WAN policy follow the best member (fallback priority, cost).') }}",
             routingMonitor: "{{ lang._('Routing Monitor') }}", gateways: "{{ lang._('Gateways (advanced)') }}"
         });

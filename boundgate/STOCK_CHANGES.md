@@ -66,3 +66,15 @@ module set).
 | `src/opnsense/mvc/app/models/OPNsense/Base/FieldTypes/NetworkField.php` | address input with dotted netmask and full IPv6 |
 | `src/opnsense/scripts/syslog/lockout_handler` | lockout settings and never-lock-out list of System > Settings |
 | `src/opnsense/mvc/app/views/layouts/default.volt` | administrator profile of the page (read-only pages hide their write actions) |
+
+## Factory defaults
+
+Defaults of a new installation. Stored settings of existing installations are not changed: the model defaults
+only apply where a setting was never written.
+
+| File | Change |
+|---|---|
+| `src/opnsense/mvc/app/models/OPNsense/Unbound/Unbound.xml` | `general.stats` default on (DNS query statistics of the DNS filter and Log & Report); `forwarding.enabled` default on, in step with Network > DNS "ISP / system DNS servers" |
+| `src/opnsense/service/templates/OPNsense/Filter/filter_geoip.conf` | without a configured GeoIP source: the country database the core package ships (`file:///usr/local/share/boundgate/geoip-country-lite.csv.gz`, DB-IP IP to Country Lite, CC BY 4.0) |
+| `src/opnsense/scripts/filter/lib/alias/geoip.py` | `file:///...gz` sources (local database in the gzip `network,country_code` format) |
+| `src/opnsense/scripts/firmware/connection.sh` | addresses of the repository host read from the `has address` lines of `host`, so a host name that is an alias (CNAME, e.g. a repository on a CDN) is checked too |

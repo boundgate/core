@@ -38,7 +38,7 @@ class SettingsController extends IndexController
 {
     public function indexAction()
     {
-        $this->view->settingsForm = $this->getForm('settings');
+        \OPNsense\Policy\Assets::bind($this->view);
         $this->view->pick('OPNsense/PolicyReport/settings');
     }
 }

@@ -78,7 +78,7 @@
         {"id": "webhosting", "label": "Web Hosting", "group": "business"}
     ],
     "defaults": {
-        "block": ["malware", "phishing", "cryptojacking", "ddos", "stalkerware", "dialer", "adult", "mixed_adult", "dangerous_material"],
+        "block": ["malware", "phishing", "cryptojacking", "ddos", "stalkerware", "dialer"],
         "ssl_exempt": ["bank", "financial", "update"]
     }
 }

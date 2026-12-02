@@ -50,7 +50,20 @@ foreach ($todos as $uuid => $work) {
         }
     } else {
         /* suspend only when we are changing the enabled status */
-        interface_reset($uuid, false, !empty($interfaces[$uuid]['enable']) && !empty($work['pending']['enable']));
+        $suspend = !empty($interfaces[$uuid]['enable']) && !empty($work['pending']['enable']);
+        interface_reset($uuid, false, $suspend);
+        if ($suspend) {
+            /*
+             * Suspend keeps static addresses and interface_configure() only flushes a family that is
+             * still configured, so an address family set to "none" would stay on the device: flush it.
+             * Virtual IPs of the interface are added again by interface_configure().
+             */
+            foreach (['ipaddr' => 4, 'ipaddrv6' => 6] as $field => $family) {
+                if (!empty($interfaces[$uuid][$field]) && empty($work['pending'][$field])) {
+                    interfaces_addresses_flush(get_real_interface($uuid, $family == 6 ? 'inet6' : 'all'), $family);
+                }
+            }
+        }
     }
 
     $uuids[] = $uuid;

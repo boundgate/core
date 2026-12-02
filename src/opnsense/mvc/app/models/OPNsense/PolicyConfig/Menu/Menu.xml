@@ -1,0 +1,17 @@
+<menu>
+    <!--
+        System > Configuration: Backup & Restore and Revisions (also in the user menu of the top bar, like the
+        reference firewall). Merged by node name into the stock System > Configuration group: its Backups and
+        History pages are removed from the menu (their URLs redirect here), the remaining stock pages move to To Sort.
+    -->
+    <System>
+        <Configuration order="50" VisibleName="Configuration" cssClass="fa fa-file-text-o fa-fw">
+            <BackupRestore order="10" VisibleName="Backup &amp; Restore" url="/ui/policy_config/backup">
+                <Hash url="/ui/policy_config/backup#*" visibility="hidden"/>
+            </BackupRestore>
+            <Revisions order="20" VisibleName="Revisions" url="/ui/policy_config/revisions"/>
+            <Backups visibility="delete"/>
+            <History visibility="delete"/>
+        </Configuration>
+    </System>
+</menu>

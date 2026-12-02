@@ -111,7 +111,10 @@ pkg update -f
 
 step "Core package boundgate-${VERSION}"
 cd "${TOP}"
-DEPS_FROM_REPO=1 sh boundgate/package/build.sh \
+# country database of Geo Blocking, shipped in the core package (boundgate/package/geoip.py)
+GEOIP_DB=$(mktemp -d -t boundgate-geoip)/geoip-country-lite.csv.gz
+"${PYTHON}" -I boundgate/package/geoip.py "${GEOIP_DB}"
+BG_GEOIP=${GEOIP_DB} DEPS_FROM_REPO=1 sh boundgate/package/build.sh \
     CORE_VERSION="${VERSION}" CORE_ABI="${SERIES}" CORE_SERIES="${SERIES}" \
     CORE_PHP="${CORE_PHP}" CORE_PYTHON="${CORE_PYTHON}" CORE_ARCH=amd64 \
     CORE_HASH="${CORE_HASH}" CORE_TREE="${CORE_TREE}" CORE_UPSTREAM_VERSION="${CORE_UPSTREAM_VERSION}"

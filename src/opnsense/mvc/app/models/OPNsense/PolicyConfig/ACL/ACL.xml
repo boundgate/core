@@ -1,0 +1,18 @@
+<acl>
+    <!-- System > Configuration (super_admin only, PolicyAdmin\Areas::SUPER_ONLY): download, restore, remote backup -->
+    <page-policyconfig-backup>
+        <name>System: Configuration: Backup &amp; Restore</name>
+        <patterns>
+            <pattern>ui/policy_config/backup*</pattern>
+            <pattern>api/policy_config/backup/*</pattern>
+        </patterns>
+    </page-policyconfig-backup>
+    <!-- revisions: list, compare, download, revert, delete, number kept -->
+    <page-policyconfig-revisions>
+        <name>System: Configuration: Revisions</name>
+        <patterns>
+            <pattern>ui/policy_config/revisions*</pattern>
+            <pattern>api/policy_config/revisions/*</pattern>
+        </patterns>
+    </page-policyconfig-revisions>
+</acl>

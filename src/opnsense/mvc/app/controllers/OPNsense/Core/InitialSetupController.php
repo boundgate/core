@@ -34,6 +34,10 @@ class InitialSetupController extends IndexController
 {
     public function indexAction()
     {
+        // Boundgate: replaced by System > Setup Wizard (PolicySetup)
+        if (class_exists('OPNsense\\PolicySetup\\Wizard')) {
+            return $this->response->redirect('/ui/policy_setup/wizard', true);
+        }
         $this->view->all_tabs = [
             'step_0' => [
                 'title' => gettext('Welcome'),

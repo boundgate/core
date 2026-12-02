@@ -32,6 +32,12 @@ require_once('guiconfig.inc');
 
 $product = product::getInstance();
 
+/* Boundgate: the first login after installation opens our Setup Wizard (System > Setup Wizard) */
+if (file_exists('/usr/local/opnsense/mvc/app/library/OPNsense/PolicySetup/Wizard.php')) {
+    header('Location: ' . (isset($config['trigger_initial_wizard']) ? '/ui/policy_setup/wizard' : '/ui/core/dashboard'));
+    exit;
+}
+
 if (isset($config['trigger_initial_wizard']) || isset($_GET['wizard_done'])):
   include("head.inc");
   ?>

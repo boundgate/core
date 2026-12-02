@@ -12,7 +12,9 @@
                 <Default>53</Default>
                 <Required>Y</Required>
             </port>
-            <stats type="BooleanField"/>
+            <stats type="BooleanField">
+                <Default>1</Default>
+            </stats>
             <active_interface type=".\UnboundInterfaceField">
                 <Multiple>Y</Multiple>
             </active_interface>
@@ -273,7 +275,9 @@
             </blocklist>
         </dnsbl>
         <forwarding>
-            <enabled type="BooleanField"/>
+            <enabled type="BooleanField">
+                <Default>1</Default>
+            </enabled>
         </forwarding>
         <dots>
             <dot type="ArrayField">

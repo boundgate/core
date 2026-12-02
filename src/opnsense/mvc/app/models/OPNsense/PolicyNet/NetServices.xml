@@ -1,6 +1,6 @@
 <model>
     <mount>//OPNsense/PolicyNet/NetServices</mount>
-    <version>1.0.6</version>
+    <version>1.0.7</version>
     <description>Simplified DHCP and DNS settings, applied to the dnsmasq (DHCP, RA) and Unbound (DNS) models</description>
     <items>
         <dhcp>
@@ -215,9 +215,12 @@
             </scope>
         </dhcp>
         <dns>
+            <!-- factory default isp: the DNS servers of the uplink (DHCP) or the system DNS servers, recursion only
+                 when there are none (stock Unbound forwarding). Networks that block or intercept DNS to other
+                 servers break the recursive resolver, and the firewall's own lookups (updates) with it. -->
             <upstream type="OptionField">
                 <Required>Y</Required>
-                <Default>resolver</Default>
+                <Default>isp</Default>
                 <OptionValues>
                     <resolver>Recursive resolver (root servers)</resolver>
                     <isp>ISP / system DNS servers</isp>

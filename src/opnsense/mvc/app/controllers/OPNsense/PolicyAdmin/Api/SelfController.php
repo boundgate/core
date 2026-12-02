@@ -47,8 +47,8 @@ class SelfController extends ApiControllerBase
         'general' => ['/system_general.php', null],
         'firmware' => ['/ui/policy_updates', null],
         'activity' => ['/ui/diagnostics/activity', null],
-        'backup' => ['/diag_backup.php', null],
-        'history' => ['/ui/core/backup/history/this', null],
+        'backup' => ['/ui/policy_config/backup', null],
+        'history' => ['/ui/policy_config/revisions', null],
     ];
 
     public function menuAction()

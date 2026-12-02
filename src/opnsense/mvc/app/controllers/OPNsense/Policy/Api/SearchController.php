@@ -431,7 +431,6 @@ class SearchController extends ApiControllerBase
             ['webfilter', 'OPNsense\\PolicyProxy\\PolicyProxy', 'webfilters.webfilter', '/ui/policy_proxy/webfilter', '/api/policy_proxy/webfilter/list'],
             ['dnsfilter', 'OPNsense\\PolicyDns\\PolicyDns', 'profiles.profile', '/ui/policy_dns/profile', '/api/policy_dns/profiles/list'],
             ['ips', 'OPNsense\\PolicyIps\\PolicyIps', 'profiles.profile', '/ui/policy_ips/ips', '/api/policy_ips/ips/list'],
-            ['certinspect', 'OPNsense\\PolicyIps\\PolicyIps', 'certprofiles.profile', '/ui/policy_ips/certificate', '/api/policy_ips/certificate/list'],
             ['ssl', 'OPNsense\\PolicyProxy\\PolicyProxy', 'sslprofiles.ssl', '/ui/policy_proxy/ssl', '/api/policy_proxy/ssl/list'],
         ];
         $items = [];

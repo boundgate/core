@@ -31,6 +31,7 @@ namespace OPNsense\PolicyProxy\Api;
 use OPNsense\Base\UserException;
 use OPNsense\Core\Config;
 use OPNsense\PolicyProxy\InspectionCa;
+use OPNsense\PolicyProxy\SslCertChecks;
 
 /**
  * Security Profiles: SSL/SSH Inspection (none / certificate inspection / full SSL inspection) and the inspection CA
@@ -62,6 +63,70 @@ class SslController extends ProfileBase
     {
         /* copies of read-only profiles are editable */
         return ['builtin' => '0'];
+    }
+
+    /**
+     * the profile plus its certificate checks ("cert_" fields, kept by the IPS module, see SslCertChecks)
+     */
+    public function getItemAction($uuid = null)
+    {
+        $result = parent::getItemAction($uuid);
+        if (!empty($result[static::$internalModelName])) {
+            $result[static::$internalModelName] = array_merge(
+                $result[static::$internalModelName],
+                SslCertChecks::record($uuid)
+            );
+        }
+        return $result;
+    }
+
+    public function addItemAction()
+    {
+        return $this->saveWithChecks(null);
+    }
+
+    public function setItemAction($uuid)
+    {
+        return $this->saveWithChecks($uuid);
+    }
+
+    public function delItemAction($uuid)
+    {
+        $result = parent::delItemAction($uuid);
+        if (($result['result'] ?? '') === 'deleted') {
+            Config::getInstance()->lock();
+            $removed = SslCertChecks::remove(explode(',', (string)$uuid));
+            if (SslCertChecks::sync() || $removed) {
+                Config::getInstance()->save();
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * save the profile (base class), then its certificate checks; the checks are validated first
+     */
+    private function saveWithChecks($uuid)
+    {
+        $posted = is_array($_POST[static::$internalModelName] ?? null) ? $_POST[static::$internalModelName] : [];
+        [$profile, $checks] = SslCertChecks::split($posted);
+        $_POST[static::$internalModelName] = $profile;
+        $messages = SslCertChecks::validate($checks);
+        if (!empty($messages)) {
+            $validations = [];
+            foreach ($messages as $field => $msg) {
+                $validations[static::$internalModelName . '.' . $field] = $msg;
+            }
+            return ['result' => 'failed', 'validations' => $validations];
+        }
+        $result = $uuid === null ? parent::addItemAction() : parent::setItemAction($uuid);
+        if (($result['result'] ?? '') === 'saved') {
+            Config::getInstance()->lock();
+            if (SslCertChecks::sync($uuid ?? ($result['uuid'] ?? null), $checks)) {
+                Config::getInstance()->save();
+            }
+        }
+        return $result;
     }
 
     /**

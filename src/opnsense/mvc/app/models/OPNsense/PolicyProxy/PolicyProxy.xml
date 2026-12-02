@@ -1,6 +1,6 @@
 <model>
     <mount>//OPNsense/PolicyProxy</mount>
-    <version>1.0.1</version>
+    <version>1.0.3</version>
     <description>Proxy-based inspection: web filter, SSL inspection and antivirus profiles and their listeners</description>
     <items>
         <general>
@@ -21,8 +21,9 @@
                     <never>Manual only</never>
                 </OptionValues>
             </categories_update>
+            <!-- the AntiVirus engine is always on (no setting in the GUI or API, M1_0_3 switches it on) -->
             <av_engine type="BooleanField">
-                <Default>0</Default>
+                <Default>1</Default>
                 <Required>Y</Required>
             </av_engine>
             <av_failopen type="BooleanField">

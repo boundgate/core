@@ -42,6 +42,8 @@ class Geoip extends Provider
 {
     private const STATS = '/usr/local/share/GeoIP/alias.stats';
     private const DIR = '/usr/local/share/GeoIP/alias';
+    /* shipped with the core package, used while no source URL is configured */
+    private const BUNDLED = '/usr/local/share/boundgate/geoip-country-lite.csv.gz';
 
     public function id(): string
     {
@@ -84,12 +86,21 @@ class Geoip extends Provider
                 'licence_url' => 'https://www.maxmind.com/en/geolite2/eula', 'commercial' => 'yes',
             ];
         }
+        if ($url === '' && is_file(self::BUNDLED)) {
+            /* no source configured: the country database the product package ships (filter_geoip.conf) */
+            return [
+                'name' => 'DB-IP IP to Country Lite (' . gettext('included') . ')', 'home' => 'https://db-ip.com',
+                'url' => 'https://db-ip.com/db/download/ip-to-country-lite',
+                'licence' => 'CC BY 4.0 (' . gettext('IP Geolocation by DB-IP') . ')',
+                'licence_url' => 'https://creativecommons.org/licenses/by/4.0/', 'commercial' => 'yes',
+            ];
+        }
         return ['name' => $url !== '' ? gettext('Custom URL') : gettext('Not configured'), 'url' => Util::url($url)];
     }
 
     public function enabled(): bool
     {
-        return $this->url() !== '';
+        return $this->url() !== '' || is_file(self::BUNDLED);
     }
 
     public function disabledReason(): string

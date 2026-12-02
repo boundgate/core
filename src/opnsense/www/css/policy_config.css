@@ -1,0 +1,191 @@
+/*
+ * System > Configuration: Backup & Restore, Revisions (js/policy_config/*.js)
+ */
+
+.pcf-page [hidden],
+.pcr-page [hidden] {
+    display: none !important;
+}
+
+/* ---------- Backup & Restore: one form per tab, footer band with the action ---------- */
+
+.pcf-panel {
+    padding-top: .75rem;
+}
+
+.pcf-panel .osp-section {
+    max-width: 52rem;
+}
+
+.pcf-panel .osp-footer.pcf-footer {
+    position: static;
+    display: flex;
+    justify-content: center;
+    gap: .5rem;
+    margin-top: 1rem;
+    padding: .6rem 1rem;
+    background: var(--slate-surface-2, #f3f4f6);
+    border-top: 1px solid var(--slate-border, #dde2e6);
+}
+
+.pcf-panel .osp-footer.pcf-footer .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+    min-width: 9rem;
+}
+
+.pcf-alert {
+    max-width: 52rem;
+    margin: 0 0 .75rem;
+}
+
+.pcf-provider + .pcf-provider {
+    margin-top: 1.5rem;
+}
+
+.pcf-loading,
+.pcr-loading {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: 1rem 0;
+    color: var(--slate-muted, #6b747c);
+}
+
+/* file chooser: the native input stays focusable but invisible, the label is the button */
+.pcf-file {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6rem;
+}
+
+.pcf-file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+}
+
+.pcf-file-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    margin: 0;
+    font-weight: normal;
+}
+
+.pcf-file-input:focus-visible + .pcf-file-btn {
+    outline: 2px solid var(--slate-accent, #C03E14);
+    outline-offset: 2px;
+}
+
+.pcf-file-name {
+    overflow-wrap: anywhere;
+}
+
+.pcf-file-name.is-empty {
+    color: var(--slate-muted, #6b747c);
+}
+
+/* ---------- Revisions ---------- */
+
+.pcr-num {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+}
+
+.pcr-badge {
+    padding: .05rem .45rem;
+    border-radius: .7rem;
+    background: #2E8B57;
+    color: #fff;
+    font-size: .8em;
+    white-space: nowrap;
+}
+
+.pcr-note {
+    color: var(--slate-muted, #6b747c);
+}
+
+.pcr-check {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    font-weight: normal;
+}
+
+.osp-slideout.pcr-diff-panel {
+    width: min(72rem, 100vw);
+}
+
+.pcr-diff-head {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: .5rem;
+    margin-bottom: .75rem;
+}
+
+.pcr-diff-side {
+    padding: .4rem .6rem;
+    border-radius: 3px;
+    overflow-wrap: anywhere;
+}
+
+.pcr-diff-count,
+.pcr-same {
+    margin-bottom: .5rem;
+    color: var(--slate-muted, #6b747c);
+}
+
+.pcr-diff-wrap {
+    overflow-x: auto;
+}
+
+.pcr-diff {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: .82rem;
+    line-height: 1.45;
+}
+
+.pcr-diff td {
+    padding: 0 .5rem;
+    vertical-align: top;
+}
+
+.pcr-diff .pcr-no {
+    width: 1%;
+    color: var(--slate-muted, #6b747c);
+    text-align: right;
+    white-space: nowrap;
+    user-select: none;
+    border-right: 1px solid var(--slate-border, #dde2e6);
+}
+
+.pcr-diff .pcr-code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.pcr-add,
+.pcr-diff tr.pcr-add td {
+    background: #e6f4ea;
+}
+
+.pcr-del,
+.pcr-diff tr.pcr-del td {
+    background: #fce8e6;
+}
+
+.pcr-diff tr.pcr-hunk td {
+    padding: .2rem .5rem;
+    background: #eef1f4;
+    color: var(--slate-muted, #6b747c);
+}

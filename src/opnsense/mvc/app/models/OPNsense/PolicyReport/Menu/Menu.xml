@@ -23,4 +23,10 @@
         </TopViews>
         <Settings order="60" VisibleName="Settings" url="/ui/policy_report/settings" cssClass="fa fa-cog fa-fw"/>
     </LogReport>
+    <!-- the stock syslog settings page (local retention, remote destinations) is replaced by Log &amp; Report > Settings -->
+    <System>
+        <Settings>
+            <Logging visibility="delete"/>
+        </Settings>
+    </System>
 </menu>

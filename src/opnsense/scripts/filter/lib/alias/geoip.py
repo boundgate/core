@@ -158,7 +158,15 @@ class GEOIP(BaseContentParser):
             'locations_filename': None,
             'address_sources': {'IPv4': None, 'IPv6': None}
         }
-        if url is not None and url.lower().startswith('http'):
+        if url is not None and url.startswith('file:///') and url.endswith('.gz'):
+            # local database in the gzip (network,country_code) format, e.g. the one the product package ships
+            if os.path.isfile(url[7:]):
+                with open(url[7:], 'rb') as local_stream:
+                    cls.process_gzip(local_stream, result)
+                open(cls._src_hash_file, 'w').write(cls._source_hash())
+            else:
+                syslog.syslog(syslog.LOG_ERR, 'geoip update failed : %s not found' % url[7:])
+        elif url is not None and url.lower().startswith('http'):
             # flush data from remote url to temp file and unpack from there
             with tempfile.NamedTemporaryFile() as tmp_stream:
                 try:

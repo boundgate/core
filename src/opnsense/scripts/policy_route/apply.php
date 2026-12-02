@@ -28,12 +28,12 @@
  */
 
 /*
- * Static routes apply with "revert unless confirmed" for default route changes.
+ * Static routes apply. A change of the default route is applied like any other change, without a confirmation
+ * (no rollback timer is armed any more); confirm / status / wait remain for a timer an earlier version armed.
  *
  *   apply.php apply                 write the routes into the gateways / system static routes and reconfigure the
- *                                   routing; when the kernel default route of a family changes, a rollback timer is
- *                                   armed: JSON {applied, confirm: {token, deadline}}
- *   apply.php confirm <token>       keep the applied routing (stops the timer, records it as confirmed)
+ *                                   routing: JSON {applied, changed}
+ *   apply.php confirm <token>       keep the applied routing (stops a running timer, records it as confirmed)
  *   apply.php status                JSON {armed, remaining, token, defaults}
  *   apply.php snapshot              record the current routing configuration as confirmed
  *   apply.php wait <token> <secs>   (internal) the timer: restores the confirmed configuration when not confirmed
@@ -242,20 +242,11 @@ switch ($cmd) {
             foreach ($sync['deletes'] as $i => $network) {
                 file_put_contents(sprintf('/tmp/delete_route_ospolicy%d.todo', $i), $network);
             }
-            $after = selected_defaults();
-            $changed = [];
-            foreach ($after as $family => $address) {
+            foreach (selected_defaults() as $family => $address) {
                 if ($address !== '' && $address !== $before[$family]) {
-                    $changed[$family] = ['from' => $before[$family], 'to' => $address];
+                    syslog(LOG_NOTICE, sprintf('static routes: default route (%s) changed from %s to %s', $family,
+                        $before[$family] !== '' ? $before[$family] : 'none', $address));
                 }
-            }
-            if (!empty($changed) && !armed($state)) {
-                $token = bin2hex(random_bytes(16));
-                $state = ['token' => $token, 'deadline' => time() + ROLLBACK_SECONDS, 'changed' => $changed];
-                state_write($state);
-                exec(sprintf('/usr/sbin/daemon -f /usr/local/bin/php %s wait %s %d', escapeshellarg(__FILE__),
-                    escapeshellarg($token), ROLLBACK_SECONDS));
-                syslog(LOG_NOTICE, 'static routes: default route change applied, reverts in ' . ROLLBACK_SECONDS . ' s unless confirmed');
             }
             $rc = reconfigure_routing();
             $out = ['applied' => $rc === 0, 'changed' => $sync['changed']];

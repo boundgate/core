@@ -77,11 +77,19 @@ set -a
 set +a
 
 FIRST=${PKGDIR}
+FACTORY_FAILED=
 [ "${SCENARIO}" = upgrade ] && [ -n "${PREVDIR}" ] && FIRST=$(cd "${PREVDIR}" && pwd)
 
 step "Install $(cd "${FIRST}" && ls boundgate-[0-9]*.pkg)"
 sh "${HERE}/vm/push-packages.sh" "${FIRST}" /var/tmp/bgpkg
 ${VM} ssh 'sh /var/tmp/bgci/install-packages.sh install /var/tmp/bgpkg'
+
+if [ "${SCENARIO}" = install ]; then
+	# the factory defaults as the installation left them, before the test configuration changes settings
+	step "Factory defaults"
+	python3 -u "${HERE}/tests/integration.py" --scenario install --only defaults --report "${LOGS}/report-defaults.json" || \
+	    FACTORY_FAILED=1
+fi
 
 step "Test configuration"
 python3 -u "${HERE}/vm/setup_config.py"
@@ -103,4 +111,7 @@ sleep 20
 ${VM} wait 600
 
 step "Integration checks (expected version ${EXPECT_VERSION})"
-python3 -u "${HERE}/tests/integration.py" --expect-version "${EXPECT_VERSION}" --scenario "${SCENARIO}" --report "${LOGS}/report.json"
+R=0
+python3 -u "${HERE}/tests/integration.py" --expect-version "${EXPECT_VERSION}" --scenario "${SCENARIO}" --report "${LOGS}/report.json" || R=$?
+[ -z "${FACTORY_FAILED:-}" ] || { echo "factory defaults check failed (before the test configuration)"; R=$((R + 1)); }
+exit "${R}"

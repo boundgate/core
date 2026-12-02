@@ -31,6 +31,13 @@
  */
 
 require_once("guiconfig.inc");
+
+/* os-policy: replaced by System > Configuration > Backup & Restore (PolicyConfig) */
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && class_exists('OPNsense\\PolicyConfig\\Backup')) {
+    header('Location: /ui/policy_config/backup');
+    exit;
+}
+
 require_once("interfaces.inc");
 require_once("console.inc");
 require_once("filter.inc");

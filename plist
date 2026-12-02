@@ -162,6 +162,7 @@
 /usr/local/etc/rc.syshook.d/start/10-newwanip
 /usr/local/etc/rc.syshook.d/start/20-freebsd
 /usr/local/etc/rc.syshook.d/start/25-syslog
+/usr/local/etc/rc.syshook.d/start/60-policy-firstboot
 /usr/local/etc/rc.syshook.d/start/90-carp
 /usr/local/etc/rc.syshook.d/start/90-cron
 /usr/local/etc/rc.syshook.d/start/90-openvpn
@@ -530,6 +531,10 @@
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyCli/Api/SettingsController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyCli/ConsoleController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyCli/forms/settings.xml
+/usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyConfig/Api/BackupController.php
+/usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyConfig/Api/RevisionsController.php
+/usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyConfig/BackupController.php
+/usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyConfig/RevisionsController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyDashboard/Api/DashboardController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyDashboard/Api/StatusController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyDashboard/StatusController.php
@@ -552,7 +557,6 @@
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyIps/Api/ServiceController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyIps/CertificateController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyIps/IpsController.php
-/usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyIps/forms/dialogCertProfile.xml
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyIps/forms/dialogIpsProfile.xml
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyIsdb/Api/CatalogController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyIsdb/Api/CustomController.php
@@ -614,6 +618,7 @@
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyReport/Api/FiltersController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyReport/Api/IpinfoController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyReport/Api/RecordsController.php
+/usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyReport/Api/RemoteController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyReport/Api/ServiceController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyReport/Api/SettingsController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyReport/DashboardController.php
@@ -624,7 +629,6 @@
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyReport/SecurityController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyReport/SettingsController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyReport/TopController.php
-/usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyReport/forms/settings.xml
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyRoute/Api/MonitorController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyRoute/Api/PolicyRoutesController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyRoute/Api/RoutesController.php
@@ -644,6 +648,8 @@
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicySecurity/AppControlController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicySecurity/DiagnosticsController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicySecurity/OverviewController.php
+/usr/local/opnsense/mvc/app/controllers/OPNsense/PolicySetup/Api/WizardController.php
+/usr/local/opnsense/mvc/app/controllers/OPNsense/PolicySetup/WizardController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyShaper/Api/ImportController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyShaper/Api/MonitorController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyShaper/Api/ObjectsController.php
@@ -868,6 +874,7 @@
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyAppControl/Service.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyCert/Acme.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyCert/TrustStore.php
+/usr/local/opnsense/mvc/app/library/OPNsense/PolicyConfig/Backup.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyDiag/ApiSupport.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyDiag/DiagMatcher.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyDiag/Environment.php
@@ -909,6 +916,7 @@
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyProxy/InspectionCa.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyProxy/Listeners.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyProxy/ProxyConfig.php
+/usr/local/opnsense/mvc/app/library/OPNsense/PolicyProxy/SslCertChecks.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyRating/Ratings.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyRoute/PolicyRoutes.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyRoute/Sync.php
@@ -924,6 +932,7 @@
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicySecurity/Lookup.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicySecurity/Profiles.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicySecurity/SecurityProfilesProvider.php
+/usr/local/opnsense/mvc/app/library/OPNsense/PolicySetup/Wizard.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyShaper/Monitor.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyShaper/ShapingCompiler.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyShaper/ShapingMatcher.php
@@ -1368,6 +1377,8 @@
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyCli/Menu/Menu.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyCli/PolicyCli.php
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyCli/PolicyCli.xml
+/usr/local/opnsense/mvc/app/models/OPNsense/PolicyConfig/ACL/ACL.xml
+/usr/local/opnsense/mvc/app/models/OPNsense/PolicyConfig/Menu/Menu.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyDashboard/ACL/ACL.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyDashboard/Menu/Menu.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyDiag/ACL/ACL.xml
@@ -1417,6 +1428,7 @@
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyNet/Migrations/M1_0_4.php
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyNet/Migrations/M1_0_5.php
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyNet/Migrations/M1_0_6.php
+/usr/local/opnsense/mvc/app/models/OPNsense/PolicyNet/Migrations/M1_0_7.php
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyNet/NetServices.php
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyNet/NetServices.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyObjects/ACL/ACL.xml
@@ -1434,6 +1446,8 @@
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyProxy/Menu/Menu.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyProxy/Migrations/M1_0_0.php
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyProxy/Migrations/M1_0_1.php
+/usr/local/opnsense/mvc/app/models/OPNsense/PolicyProxy/Migrations/M1_0_2.php
+/usr/local/opnsense/mvc/app/models/OPNsense/PolicyProxy/Migrations/M1_0_3.php
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyProxy/PolicyProxy.php
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyProxy/PolicyProxy.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyRating/ACL/ACL.xml
@@ -1460,6 +1474,8 @@
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicySearch/ACL/ACL.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicySecurity/ACL/ACL.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicySecurity/Menu/Menu.xml
+/usr/local/opnsense/mvc/app/models/OPNsense/PolicySetup/ACL/ACL.xml
+/usr/local/opnsense/mvc/app/models/OPNsense/PolicySetup/Menu/Menu.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyShaper/ACL/ACL.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyShaper/Menu/Menu.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyShaper/Migrations/M1_0_1.php
@@ -1680,12 +1696,13 @@
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyAppControl/signatures.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyCert/index.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyCli/console.volt
+/usr/local/opnsense/mvc/app/views/OPNsense/PolicyConfig/backup.volt
+/usr/local/opnsense/mvc/app/views/OPNsense/PolicyConfig/revisions.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyDashboard/status.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyDiag/index.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyDns/profile.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyDns/recording_assets.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyGeo/profile.volt
-/usr/local/opnsense/mvc/app/views/OPNsense/PolicyIps/certificate.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyIps/ips.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyIsdb/database.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyLb/health_check.volt
@@ -1712,6 +1729,7 @@
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicySdwan/index.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicySecurity/diagnostics.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicySecurity/overview.volt
+/usr/local/opnsense/mvc/app/views/OPNsense/PolicySetup/wizard.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyShaper/index.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyShaper/monitor.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicySnmp/index.volt
@@ -2067,6 +2085,8 @@
 /usr/local/opnsense/scripts/openvpn/user_pass_verify.php
 /usr/local/opnsense/scripts/policy/admin_services.php
 /usr/local/opnsense/scripts/policy/autoapply.php
+/usr/local/opnsense/scripts/policy/factory_defaults.php
+/usr/local/opnsense/scripts/policy/firstboot.sh
 /usr/local/opnsense/scripts/policy/localin_rollback.php
 /usr/local/opnsense/scripts/policy/lockout.py
 /usr/local/opnsense/scripts/policy/mailtest.py
@@ -2163,6 +2183,7 @@
 /usr/local/opnsense/scripts/policy_sdwan/policy_sdwand.sh
 /usr/local/opnsense/scripts/policy_sdwan/probes.py
 /usr/local/opnsense/scripts/policy_sdwan/reconfigure.php
+/usr/local/opnsense/scripts/policy_setup/apply.php
 /usr/local/opnsense/scripts/policy_snmp/apply.php
 /usr/local/opnsense/scripts/policy_snmp/usage.sh
 /usr/local/opnsense/scripts/policy_threat/table_stats.py
@@ -2346,6 +2367,7 @@
 /usr/local/opnsense/service/conf/actions.d/actions_policy_report.conf
 /usr/local/opnsense/service/conf/actions.d/actions_policy_route.conf
 /usr/local/opnsense/service/conf/actions.d/actions_policy_sdwan.conf
+/usr/local/opnsense/service/conf/actions.d/actions_policy_setup.conf
 /usr/local/opnsense/service/conf/actions.d/actions_policy_snmp.conf
 /usr/local/opnsense/service/conf/actions.d/actions_policy_threat.conf
 /usr/local/opnsense/service/conf/actions.d/actions_policy_updates.conf
@@ -3103,6 +3125,7 @@
 /usr/local/opnsense/www/css/policy_admin.css
 /usr/local/opnsense/www/css/policy_appcontrol.css
 /usr/local/opnsense/www/css/policy_assets.css
+/usr/local/opnsense/www/css/policy_config.css
 /usr/local/opnsense/www/css/policy_dashboard.css
 /usr/local/opnsense/www/css/policy_diag.css
 /usr/local/opnsense/www/css/policy_dns.css
@@ -3116,6 +3139,7 @@
 /usr/local/opnsense/www/css/policy_sdwan.css
 /usr/local/opnsense/www/css/policy_security.css
 /usr/local/opnsense/www/css/policy_security_diag.css
+/usr/local/opnsense/www/css/policy_setup.css
 /usr/local/opnsense/www/css/policy_shaper.css
 /usr/local/opnsense/www/css/policy_snmp.css
 /usr/local/opnsense/www/css/policy_user.css
@@ -3195,6 +3219,8 @@
 /usr/local/opnsense/www/js/policy_admin/admins.js
 /usr/local/opnsense/www/js/policy_admin/profiles.js
 /usr/local/opnsense/www/js/policy_appcontrol.js
+/usr/local/opnsense/www/js/policy_config/backup.js
+/usr/local/opnsense/www/js/policy_config/revisions.js
 /usr/local/opnsense/www/js/policy_diag/diag.js
 /usr/local/opnsense/www/js/policy_dns.js
 /usr/local/opnsense/www/js/policy_geo.js
@@ -3211,6 +3237,7 @@
 /usr/local/opnsense/www/js/policy_security/diagnostics.js
 /usr/local/opnsense/www/js/policy_security/overview.js
 /usr/local/opnsense/www/js/policy_security/profiles.js
+/usr/local/opnsense/www/js/policy_setup/wizard.js
 /usr/local/opnsense/www/js/policy_shaper/shaping.js
 /usr/local/opnsense/www/js/policy_snmp/snmp.js
 /usr/local/opnsense/www/js/policy_user/common.js

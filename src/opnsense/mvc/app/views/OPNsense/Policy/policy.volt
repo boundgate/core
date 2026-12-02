@@ -83,7 +83,8 @@
             enabled: "{{ lang._('Enabled') }}",
             disabled: "{{ lang._('Disabled') }}",
             engineOff: "{{ lang._('The policy engine is disabled: policies are not enforced.') }}",
-            engineOffHint: "{{ lang._('It is always on in normal operation. To recover, enable it from the console (CLI Console: set the firewall policy engine general setting enabled to 1) or with the API: POST /api/policy/policy/set {"policy":{"general":{"enabled":"1"}}}.') }}",
+            engineOn: "{{ lang._('Enable') }}",
+            engineOnFailed: "{{ lang._('The policy engine could not be enabled.') }}",
             natOn: "{{ lang._('NAT') }}",
             natOff: "{{ lang._('Disabled') }}",
             nat46: "{{ lang._('NAT46') }}",
@@ -452,8 +453,7 @@
                 /* a profile of the other mode (e.g. after a mode change) still gets its name */
                 const other = (profileCache[mode === 'flow' ? 'proxy' : 'flow'] || {})[p.type] || null;
                 const name = (info && info.names[uuid]) || (other && other.names[uuid]) || '';
-                /* flow-based SSL inspection is the certificate inspection of the IPS module */
-                let page = p.type === 'ssl' && mode === 'flow' ? '/ui/policy_ips/certificate' : (info ? info.page : '');
+                let page = info ? info.page : '';
                 if (!page && other) {
                     page = other.page;
                 }
@@ -866,10 +866,24 @@
 
         function paintEngineState() {
             if (general && general.enabled === '0') {
-                /* the engine is always on; general.enabled stays for console / API recovery only */
+                /* on in normal operation (factory default, takeover of the stock rules); off only after a removal of
+                   the package or a failed takeover: switched on again here */
+                const enable = el('button', {type: 'button', class: 'btn btn-primary btn-xs', on: {click: function () {
+                    enable.disabled = true;
+                    autoApply.wrap(L.api.post(endpoint + 'set', {policy: {general: {enabled: '1'}}})).then(function (res) {
+                        if (!(res && res.ok && res.data && res.data.result === 'saved')) {
+                            enable.disabled = false;
+                            BootstrapDialog.show({type: BootstrapDialog.TYPE_WARNING, title: tr.engineOff, message: tr.engineOnFailed});
+                            return;
+                        }
+                        general.enabled = '1';
+                        list.reload();
+                    });
+                }}}, el('span', {text: tr.engineOn}));
                 list.setNotice([
                     util.icon('fa-exclamation-triangle'),
-                    el('span', {text: ' ' + tr.engineOff + ' ' + tr.engineOffHint})
+                    el('span', {text: ' ' + tr.engineOff + ' '}),
+                    enable
                 ], 'warning');
             } else if (statsFailed || generalFailed) {
                 const parts = [];

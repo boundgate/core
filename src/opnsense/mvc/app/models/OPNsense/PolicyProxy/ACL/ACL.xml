@@ -3,7 +3,7 @@
         The service API is split by what a call can change:
         - every page: read-only state (status, capabilities, listeners, lookup, get_settings) and apply
           (apply only renders what the page already edited);
-        - AntiVirus page: set_av_settings (av_engine, av_failopen, av_max_size only), avdb/status (one-line status);
+        - AntiVirus page: set_av_settings (av_failopen, av_max_size only), avdb/status (one-line status);
         - File Filter page: get_settings, set_service_settings (fail_closed only);
         - System: Firmware & Updates: AntiVirus database settings: avdb/* (hash feed, Auth-Key, retention, update now);
         - Web Filter page: update_categories (downloads from the configured, admin-set address);
@@ -36,6 +36,8 @@
             <pattern>api/policy_proxy/service/lookup*</pattern>
             <pattern>api/policy_proxy/service/get_settings*</pattern>
             <pattern>api/policy_proxy/service/apply*</pattern>
+            <!-- certificate checks of the profiles run in the IPS inspection instances: apply them there too -->
+            <pattern>api/policy_ips/service/reconfigure*</pattern>
         </patterns>
     </page-security-profiles-ssl>
     <page-security-profiles-antivirus>

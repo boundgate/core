@@ -1,0 +1,11 @@
+<acl>
+    <page-policy-setup>
+        <name>System: Setup Wizard</name>
+        <patterns>
+            <pattern>ui/policy_setup/*</pattern>
+            <pattern>api/policy_setup/*</pattern>
+            <!-- the stock initial setup wizard redirects to this page -->
+            <pattern>ui/core/initial_setup</pattern>
+        </patterns>
+    </page-policy-setup>
+</acl>

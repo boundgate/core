@@ -56,7 +56,7 @@ class Lookup
     const PAGES = [
         'webfilter' => '/ui/policy_proxy/webfilter', 'dnsfilter' => '/ui/policy_dns/profile',
         'appcontrol' => '/ui/policy_appcontrol/profiles', 'ips' => '/ui/policy_ips/ips',
-        'ssl_proxy' => '/ui/policy_proxy/ssl', 'ssl_flow' => '/ui/policy_ips/certificate',
+        'ssl_proxy' => '/ui/policy_proxy/ssl', 'ssl_flow' => '/ui/policy_proxy/ssl',
         'antivirus' => '/ui/policy_proxy/antivirus', 'filefilter' => '/ui/policy_proxy/filefilter',
     ];
 

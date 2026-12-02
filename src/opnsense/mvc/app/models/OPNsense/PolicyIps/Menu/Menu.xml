@@ -2,14 +2,12 @@
     <!--
         "Security Profiles" section, merged by node name with the other security profile modules (same section
         attributes as PolicySecurity/Menu/Menu.xml). Intrusion Prevention follows Application Control and Geo
-        Blocking, Certificate Inspection (the flow-based TLS profile) sits right after SSL/SSH Inspection.
+        Blocking. Certificate inspection is an inspection method of SSL/SSH Inspection (PolicyProxy/Menu/Menu.xml);
+        /ui/policy_ips/certificate redirects there.
     -->
     <SecurityProfiles order="26" VisibleName="Security Profiles" cssClass="fa fa-lock">
         <IntrusionPrevention order="50" VisibleName="Intrusion Prevention" url="/ui/policy_ips/ips" cssClass="fa fa-shield fa-fw">
             <Edit url="/ui/policy_ips/ips#*" visibility="hidden"/>
         </IntrusionPrevention>
-        <CertificateInspection order="91" VisibleName="Certificate Inspection" url="/ui/policy_ips/certificate" cssClass="fa fa-certificate fa-fw">
-            <Edit url="/ui/policy_ips/certificate#*" visibility="hidden"/>
-        </CertificateInspection>
     </SecurityProfiles>
 </menu>

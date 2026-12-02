@@ -36,6 +36,10 @@ class BackupController extends \OPNsense\Base\IndexController
 {
     public function historyAction($selected_host = null)
     {
+        /* os-policy: replaced by System > Configuration > Revisions (PolicyConfig) */
+        if (class_exists('OPNsense\\PolicyConfig\\Backup')) {
+            return $this->response->redirect('/ui/policy_config/revisions', true);
+        }
         $this->view->selected_host = $selected_host;
         $this->view->pick('OPNsense/Core/backup_history');
     }

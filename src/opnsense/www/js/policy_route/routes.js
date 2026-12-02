@@ -29,8 +29,8 @@
  *
  * Static Routes: tabs IPv4 / IPv6 like the reference firewall, list (Destination, Gateway IP, Interface, Status,
  * Comments; Distance, Priority in the column chooser), full page editor (#new, #edit=<uuid>, #clone=<uuid>).
- * A change of the kernel default route is applied with a rollback timer: the page offers "Keep" while it runs,
- * without confirmation the previous routing comes back.
+ * Changes, including the default route, are applied at once; the "Keep" bar only appears for a rollback timer an
+ * earlier version armed.
  *
  *   OSPolicy.Routes.init(strings)       static routes page
  *   OSPolicy.Routes.monitor(strings)    routing monitor
