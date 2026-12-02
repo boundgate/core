@@ -77,8 +77,9 @@ echo "PHP ${CORE_PHP}, Python ${CORE_PYTHON} (${PYTHON})"
 step "Build tools"
 # pkg itself first: a different pkg version in the repository ends the first run after its own upgrade
 env ASSUME_ALWAYS_YES=yes pkg install -r OPNsense pkg || true
-env ASSUME_ALWAYS_YES=yes pkg install -r OPNsense "python${CORE_PYTHON}" krb5 ca_root_nss
-for T in "python${CORE_PYTHON}" krb5 ca_root_nss; do
+# (libwebsockets, json-c, libuv: headers and libraries ttyd is compiled against)
+env ASSUME_ALWAYS_YES=yes pkg install -r OPNsense "python${CORE_PYTHON}" krb5 ca_root_nss libwebsockets json-c libuv
+for T in "python${CORE_PYTHON}" krb5 ca_root_nss libwebsockets json-c libuv; do
 	pkg info -e "${T}" || { echo "build tool ${T} is not installed" >&2; exit 1; }
 done
 export SSL_CERT_FILE=/usr/local/share/certs/ca-root-nss.crt
@@ -88,6 +89,7 @@ step "Extra packages (boundgate/ports)"
 PYTHON=${PYTHON} sh "${TOP}/boundgate/ports/winrm/build.sh" "${OUT}"
 PYTHON=${PYTHON} sh "${TOP}/boundgate/ports/maxminddb/build.sh" "${OUT}"
 PYTHON=${PYTHON} sh "${TOP}/boundgate/ports/openvpn-auth-oauth2/build.sh" "${OUT}"
+PYTHON=${PYTHON} sh "${TOP}/boundgate/ports/ttyd/build.sh" "${OUT}"
 rm -rf "${OUT}/wheels"
 
 step "boundgate-repo"

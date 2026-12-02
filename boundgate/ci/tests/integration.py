@@ -13,6 +13,7 @@ Checks (in this order):
   match       policy match: which policy a packet would hit
   gui         login to the web GUI over HTTPS, every menu page returns 200 without PHP errors
   unit        the PHP unit tests of boundgate/tests (they need the firewall's framework)
+  console     CLI console: ttyd is installed and a console session opens and answers through the web GUI
   natmode     NAT mode: a fresh factory configuration is in policy-based NAT mode (install scenario); a
               configuration with policy settings but without a NAT mode migrates to central SNAT
   phplog      no PHP errors were logged during the run
@@ -310,6 +311,24 @@ def check_unit(args):
     return "%d PHP unit test files passed" % len(tests)
 
 
+def check_console(args):
+    version = ssh("/usr/local/bin/ttyd --version 2>&1 || echo MISSING").strip()
+    expect("MISSING" not in version and "ttyd" in version.lower(), "ttyd is not installed: %s" % version)
+    out = ssh("configctl policy_cli open ci-test 192.0.2.2 5").strip()
+    try:
+        session = json.loads(out.splitlines()[-1])
+    except (ValueError, IndexError):
+        raise CheckFailed("console open answered no JSON: %s" % out[-500:])
+    expect(session.get("status") == "ok", "the console did not open: %s" % out[-500:])
+    try:
+        status, page = bgapi.call("GET", session["path"], raw=True)
+        expect(status == 200 and "<html" in page.lower(),
+               "the console page %s answered HTTP %d: %s" % (session["path"], status, page[:200]))
+    finally:
+        ssh("configctl policy_cli close %s %s" % (session.get("slot"), session.get("token")), check=False)
+    return "%s; session opened, page served through the web GUI" % version
+
+
 NAT_MODE_PHP = r"""
 require_once('script/load_phalcon.php');
 $mdl = new OPNsense\Policy\Policy();
@@ -358,7 +377,7 @@ def check_phplog(args):
     return "no PHP errors logged"
 
 
-CHECKS = ["product", "install", "unit", "configd", "filter", "api", "match", "gui", "natmode", "phplog"]
+CHECKS = ["product", "install", "unit", "configd", "filter", "api", "match", "gui", "console", "natmode", "phplog"]
 
 
 def main():

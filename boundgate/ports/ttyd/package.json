@@ -1,0 +1,12 @@
+{
+  "comment": "Web terminal of the CLI console (top bar >_, scripts/policy_cli/console.py). FreeBSD has the port sysutils/ttyd, but the OPNsense package set does not ship it. Built here from the pinned upstream release (sha256 the same as the port's distinfo) against the upstream repository's libwebsockets (libuv and OpenSSL support), libuv and json-c, the way the port builds it; same package name and origin as the port, so an official package replaces it later.",
+  "name": "ttyd",
+  "version": "1.7.7",
+  "origin": "sysutils/ttyd",
+  "license": "MIT",
+  "comment_short": "Share a terminal over the web",
+  "www": "https://github.com/tsl0922/ttyd",
+  "url": "https://codeload.github.com/tsl0922/ttyd/tar.gz/refs/tags/1.7.7",
+  "sha256": "039dd995229377caee919898b7bd54484accec3bba49c118e2d5cd6ec51e3650",
+  "depends": ["libwebsockets", "json-c", "libuv"]
+}

@@ -7,7 +7,7 @@
 set -eu
 FIELD=${1:?usage: upstream-record.sh version|commit|source [COMMIT]}
 REV=${2:-}
-TOP=$(git rev-parse --show-toplevel)
+TOP=$(cd "$(dirname "$0")/../../.." && pwd)
 if [ -n "${REV}" ]; then
 	TEXT=$(git -C "${TOP}" show "${REV}:boundgate/UPSTREAM" 2> /dev/null || true)
 else

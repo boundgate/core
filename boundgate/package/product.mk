@@ -38,12 +38,13 @@ CORE_CONFLICTS?=	firewall wireguard wireguard-go \
 # dependencies of the product's modules, appended to CORE_DEPENDS by Mk/version.mk:
 # - engines of the security profiles, DNS over HTTPS upstream, the virtual servers (load balancer), the SNMP
 #   agent (upstream repository)
-# - logged-on user detection (WinRM client, NTLM or Kerberos), city level locations of the VPN Location Map and
-#   OIDC single sign-on of OpenVPN: not in the upstream package set yet, built from boundgate/ports and
+# - logged-on user detection (WinRM client, NTLM or Kerberos), city level locations of the VPN Location Map,
+#   OIDC single sign-on of OpenVPN and the CLI console (ttyd): not in the upstream package set yet, built from
+#   boundgate/ports and
 #   published in the Boundgate repository
 # - boundgate-repo: the configuration and keys of the Boundgate repository
 CORE_ADDITIONS?=	squid c-icap c-icap-modules clamav dnscrypt-proxy2 \
 			os-acme-client os-lldpd os-haproxy os-net-snmp \
 			py${CORE_PYTHON}-pywinrm py${CORE_PYTHON}-requests_ntlm py${CORE_PYTHON}-pyspnego \
 			py${CORE_PYTHON}-xmltodict py${CORE_PYTHON}-pykerberos krb5 \
-			py${CORE_PYTHON}-maxminddb openvpn-auth-oauth2 boundgate-repo
+			py${CORE_PYTHON}-maxminddb openvpn-auth-oauth2 ttyd boundgate-repo
