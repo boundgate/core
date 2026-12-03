@@ -309,7 +309,8 @@ def check_gui(args):
     res = bgapi.post("/api/policy_setup/wizard/skip")
     expect(res.get("result") == "done", "wizard skip answered %s" % json.dumps(res)[:200])
     status, final, page = fetch("/ui/policy_setup/wizard")
-    expect(status == 200 and urllib.parse.urlparse(final).path in ("/", "/index.php") and "passwordfld" not in page,
+    expect(status == 200 and urllib.parse.urlparse(final).path in ("/", "/index.php", "/ui/core/dashboard")
+           and "passwordfld" not in page,
            "after the wizard was skipped, /ui/policy_setup/wizard answered HTTP %d at %s instead of the dashboard"
            % (status, final))
     return "logged in, %d menu pages answered 200 in %d s; setup wizard: no menu entry, leads to the dashboard " \
