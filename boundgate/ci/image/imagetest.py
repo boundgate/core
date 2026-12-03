@@ -106,10 +106,10 @@ class Vm:
         if self.screen is not None:
             try:
                 self.stream.feed(text)
-            except (TypeError, ValueError) as exc:
+            except Exception as exc:  # noqa: BLE001
                 # pyte does not know every control sequence (the screen is only needed for the installer
                 # dialogs); keep the stream going and say so
-                log("terminal emulation skipped a sequence: %s" % exc)
+                log("terminal emulation skipped a sequence: %r" % exc)
         plain = ANSI.sub("", text).replace("\r", "")
         self.text += plain
         self.buf = (self.buf + plain)[-30000:]
@@ -185,9 +185,24 @@ class Vm:
         else:
             log("VGA screenshot %s: QEMU wrote no image" % name)
             return ""
-        time.sleep(0.3)
+        # QEMU may still be writing the file: wait until its size is stable and the pixel data complete
+        width = height = 0
+        pixels = b""
+        for _ in range(20):
+            size = os.path.getsize(ppm)
+            time.sleep(0.3)
+            if os.path.getsize(ppm) != size:
+                continue
+            try:
+                width, height, pixels = read_ppm(ppm)
+            except Exception:  # noqa: BLE001 - incomplete header
+                continue
+            if len(pixels) == width * height * 3:
+                break
+        else:
+            log("VGA screenshot %s: incomplete image from QEMU" % name)
+            return ""
         png = os.path.join(self.out, name + ".png")
-        width, height, pixels = read_ppm(ppm)
         write_png(png, width, height, pixels)
         text = ocr(ppm, width, height, pixels)
         os.unlink(ppm)
@@ -232,11 +247,13 @@ def read_ppm(path):
     while len(parts) < 4:
         while data[pos:pos + 1].isspace():
             pos += 1
+        if pos >= len(data):
+            raise RuntimeError("incomplete screendump header")
         if data[pos:pos + 1] == b"#":
             pos = data.index(b"\n", pos) + 1
             continue
         end = pos
-        while not data[end:end + 1].isspace():
+        while end < len(data) and not data[end:end + 1].isspace():
             end += 1
         parts.append(data[pos:end])
         pos = end
@@ -530,7 +547,9 @@ def do_boot(args):
         if args.https:
             log(gui_login(args.port))
     except Exception as exc:  # report and fail
-        log("FAIL: %s" % exc)
+        import traceback
+        log("FAIL: %s: %s" % (type(exc).__name__, exc))
+        traceback.print_exc()
         result = 1
     finally:
         vm.stop()
