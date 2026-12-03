@@ -108,6 +108,7 @@ class RevisionsController extends ApiControllerBase
             return ['result' => 'failed', 'message' => gettext('The revision could not be restored.')];
         }
         $reboot = $this->request->getPost('reboot') === '1';
+        Backup::restored($reboot);
         if ($reboot) {
             (new Backend())->configdRun('system reboot', true);
         }

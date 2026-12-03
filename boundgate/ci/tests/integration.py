@@ -20,6 +20,9 @@ Checks (in this order):
   console     CLI console: ttyd is installed and a console session opens and answers through the web GUI
   natmode     NAT mode: a fresh factory configuration is in policy-based NAT mode (install scenario); a
               configuration with policy settings but without a NAT mode migrates to central SNAT
+  restore     System > Configuration restore of another firewall's configuration (the stock configuration
+              before the takeover) and of the original one, with pf on: SSH and the web GUI keep answering,
+              the policy engine is on with a takeover done for each, the restored Local-In is the confirmed one
   phplog      no PHP errors were logged during the run
 
 Credentials and URL come from the environment (vm.sh creds). Exit code: number of failed checks.
@@ -30,9 +33,11 @@ import http.cookiejar
 import json
 import os
 import re
+import shutil
 import ssl
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.parse
 import urllib.request
@@ -374,6 +379,93 @@ def check_natmode(args):
     return "fresh configuration: %s; configuration without NAT mode migrated to central" % mode
 
 
+RESTORE_STATE_PHP = r"""
+require_once('script/load_phalcon.php');
+echo OPNsense\Policy\LocalInCompiler::pending() ? "pending" : "confirmed", "\n";
+"""
+
+
+def upload_restore(path_on_host):
+    """ POST the configuration file to System > Configuration > Restore (whole file, no reboot) """
+    boundary = "----bgci%d" % int(time.time() * 1000)
+    content = open(path_on_host, "rb").read()
+    parts = []
+    for name, value in (("areas", "[]"), ("keep_console", "1"), ("flush_history", "0"), ("reboot", "0")):
+        parts.append(("--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n"
+                      % (boundary, name, value)).encode())
+    parts.append(("--%s\r\nContent-Disposition: form-data; name=\"file\"; filename=\"config.xml\"\r\n"
+                  "Content-Type: application/xml\r\n\r\n" % boundary).encode() + content + b"\r\n")
+    parts.append(("--%s--\r\n" % boundary).encode())
+    req = urllib.request.Request(bgapi.BASE + "/api/policy_config/backup/restore", data=b"".join(parts),
+                                 method="POST", headers={"Authorization": bgapi.AUTH,
+                                                         "Content-Type": "multipart/form-data; boundary=" + boundary})
+    with urllib.request.urlopen(req, context=bgapi.CTX, timeout=300) as resp:
+        return json.loads(resp.read().decode("utf-8", "replace") or "{}")
+
+
+def restored_state(label, before):
+    """ wait for the background step of the restore (config_restored.sh), then: management access with pf on,
+    policy engine on with a takeover done for this configuration, no unapplied Local-In changes """
+    deadline = time.time() + 420
+    while True:
+        try:
+            out = ssh("grep -c 'configuration restored' /var/db/ospolicy/firstboot.log; "
+                      "pgrep -f 'config_restored.sh|takeover.php' > /dev/null && echo BUSY || echo IDLE",
+                      check=False, timeout=60)
+            lines = out.strip().splitlines()
+            if len(lines) >= 2 and int(lines[0] or 0) > before and lines[-1] == "IDLE":
+                break
+        except Exception:  # noqa: BLE001 - management access may be gone: that is what the check reports
+            pass
+        if time.time() > deadline:
+            raise CheckFailed("%s: the firewall did not finish applying the restored configuration within 7 "
+                              "minutes (or SSH no longer answers)" % label)
+        time.sleep(10)
+    pf = ssh("pfctl -si | head -n 1")
+    expect("Enabled" in pf, "%s: pf is not enabled: %s" % (label, pf))
+    state = ssh("/usr/local/opnsense/scripts/policy/takeover_state.php").strip()
+    expect(state == "on done", "%s: policy engine / takeover state %r, expected 'on done'" % (label, state))
+    localin = php(RESTORE_STATE_PHP).splitlines()[-1]
+    expect(localin == "confirmed", "%s: the restored Local-In is not the confirmed one (%s)" % (label, localin))
+    info = bgapi.get("/api/core/firmware/info")
+    expect(bool(info), "%s: the web GUI API did not answer" % label)
+    return state
+
+
+def check_restore(args):
+    # a configuration of another firewall: the takeover's own backup of the stock configuration (policy engine
+    # off, stock rules on, Local-In off, none of this configuration's policies), restored through
+    # System > Configuration with pf on; then the original configuration back
+    runs = json.loads(ssh("cat /var/db/ospolicy/takeover.json")).get("runs", [])
+    backups = [b for run in runs if run.get("status") == "done" for b in run.get("backup", [])
+               if b.startswith("/root/backups/")]
+    expect(backups, "no takeover backup of the stock configuration to restore")
+
+    def count():
+        return int(ssh("grep -c 'configuration restored' /var/db/ospolicy/firstboot.log || true").strip() or 0)
+
+    tmp = tempfile.mkdtemp(prefix="bgci-restore-")
+    try:
+        foreign, original = os.path.join(tmp, "foreign.xml"), os.path.join(tmp, "original.xml")
+        with open(foreign, "w") as fh:
+            fh.write(ssh("cat %s" % backups[0]))
+        with open(original, "w") as fh:
+            fh.write(ssh("cat /conf/config.xml"))
+        before = count()
+        res = upload_restore(foreign)
+        expect(res.get("result") == "restored", "restore of the stock configuration failed: %s" % json.dumps(res)[:400])
+        restored_state("stock configuration restored", before)
+        before = count()
+        res = upload_restore(original)
+        expect(res.get("result") == "restored", "restore of the original configuration failed: %s"
+               % json.dumps(res)[:400])
+        restored_state("original configuration restored", before)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return "stock configuration and the original restored with pf on: management access kept, engine on, " \
+        "takeover done for each, Local-In confirmed"
+
+
 DEFAULTS_PHP = r"""
 require_once('script/load_phalcon.php');
 $policy = new OPNsense\Policy\Policy();
@@ -474,8 +566,8 @@ def check_phplog(args):
     return "no PHP errors logged"
 
 
-CHECKS = ["product", "install", "defaults", "unit", "configd", "filter", "api", "match", "gui", "console", "natmode",
-          "phplog"]
+CHECKS = ["product", "install", "defaults", "unit", "configd", "filter", "api", "match", "gui", "console",
+          "natmode", "restore", "phplog"]
 
 
 def main():

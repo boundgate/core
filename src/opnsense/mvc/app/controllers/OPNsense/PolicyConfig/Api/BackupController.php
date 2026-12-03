@@ -142,6 +142,9 @@ class BackupController extends ApiControllerBase
         }
         /* missing interfaces: no reboot, the interfaces have to be assigned first (as the stock page) */
         $reboot = $this->request->getPost('reboot') === '1' && !$mismatch;
+        if (empty($areas)) {
+            Backup::restored($reboot);
+        }
         if ($reboot) {
             (new Backend())->configdRun('system reboot', true);
         }

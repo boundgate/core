@@ -41,37 +41,22 @@ mkdir -p /var/db/ospolicy
 
 # a takeover counts as done for this configuration when the policies it created are in it: after the whole
 # configuration was replaced (a configuration copied onto an installed image, an imported or restored one)
-# the takeover state and the confirmed Local-In snapshot belong to the former configuration ("off foreign")
-STATE=$(/usr/local/bin/php -r '
-require_once("script/load_phalcon.php");
-$mdl = new OPNsense\Policy\Policy();
-$engine = (string)$mdl->general->enabled;
-$live = [];
-foreach ($mdl->policies->policy->iterateItems() as $uuid => $item) {
-    $live[] = $uuid;
-}
-$done = $foreign = false;
-foreach (OPNsense\Policy\Takeover::state()["runs"] as $run) {
-    if (($run["status"] ?? "") !== "done") {
-        continue;
-    }
-    $created = $run["created"]["policy"] ?? [];
-    if (empty($created) || array_intersect($created, $live)) {
-        $done = true;
-    } else {
-        $foreign = true;
-    }
-}
-echo ($engine === "1" ? "on" : "off") . ($done ? " done" : ($foreign ? " foreign" : " none"));
-' 2> /dev/null)
+# the takeover state and the confirmed Local-In snapshot belong to the former configuration ("foreign")
+STATE=$(/usr/local/opnsense/scripts/policy/takeover_state.php 2> /dev/null)
 
-if [ "${STATE}" = "off foreign" ]; then
+case "${STATE}" in
+*" foreign")
 	# the confirmed Local-In policies of the former configuration would be compiled in place of this one's
-	# (unapplied changes) and could lock out the management access it grants
-	echo "takeover: done for a former configuration, Local-In state of that configuration removed" >> "${LOG}"
-	rm -f /var/db/ospolicy/localin.confirmed.xml /var/db/ospolicy/localin.active.pf
-	STATE="off none"
-fi
+	# (unapplied changes) and could lock out the management access it grants: this configuration's Local-In
+	# becomes the confirmed one (an engine left off is taken over below, which confirms again)
+	echo "takeover: done for a former configuration, Local-In of this configuration confirmed" >> "${LOG}"
+	rm -f /var/db/ospolicy/localin.active.pf
+	/usr/local/opnsense/scripts/policy/localin_rollback.php snapshot > /dev/null 2>&1 || \
+	    rm -f /var/db/ospolicy/localin.confirmed.xml
+	[ "${STATE}" = "on foreign" ] && /usr/local/sbin/configctl filter reload > /dev/null
+	STATE="${STATE% foreign} none"
+	;;
+esac
 
 if [ "${STATE}" = "off none" ]; then
 	echo "Taking over the stock filter rules"

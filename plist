@@ -2085,6 +2085,7 @@
 /usr/local/opnsense/scripts/openvpn/user_pass_verify.php
 /usr/local/opnsense/scripts/policy/admin_services.php
 /usr/local/opnsense/scripts/policy/autoapply.php
+/usr/local/opnsense/scripts/policy/config_restored.sh
 /usr/local/opnsense/scripts/policy/factory_defaults.php
 /usr/local/opnsense/scripts/policy/firstboot.sh
 /usr/local/opnsense/scripts/policy/localin_rollback.php
@@ -2097,6 +2098,7 @@
 /usr/local/opnsense/scripts/policy/scanwatchd.sh
 /usr/local/opnsense/scripts/policy/settime.php
 /usr/local/opnsense/scripts/policy/takeover.php
+/usr/local/opnsense/scripts/policy/takeover_state.php
 /usr/local/opnsense/scripts/policy/theme_default.php
 /usr/local/opnsense/scripts/policy_appcontrol/appctl.py
 /usr/local/opnsense/scripts/policy_appcontrol/catalogue.json

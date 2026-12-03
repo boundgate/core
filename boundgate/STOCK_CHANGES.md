@@ -67,6 +67,7 @@ module set).
 | `src/opnsense/mvc/app/models/OPNsense/Base/FieldTypes/NetworkField.php` | address input with dotted netmask and full IPv6 |
 | `src/opnsense/scripts/syslog/lockout_handler` | lockout settings and never-lock-out list of System > Settings |
 | `src/opnsense/mvc/app/views/layouts/default.volt` | administrator profile of the page (read-only pages hide their write actions) |
+| `src/www/diag_backup.php`, `src/opnsense/mvc/app/controllers/OPNsense/Core/Api/BackupController.php` | after a whole-file restore / revision revert: Local-In of the restored configuration confirmed, its stock rules taken over (`scripts/policy/config_restored.sh`) |
 
 ## Factory defaults
 

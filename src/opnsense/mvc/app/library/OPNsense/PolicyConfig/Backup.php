@@ -375,6 +375,23 @@ class Backup
     }
 
     /**
+     * The whole configuration was replaced (restore of a whole file, revision revert): its Local-In becomes the
+     * confirmed one, so the confirmed policies of the former configuration can not lock out the management
+     * access it grants, and stock rules not taken over yet are taken over (scripts/policy/config_restored.sh).
+     * Before a reboot only the Local-In part runs (the first boot does the takeover), else all of it in the
+     * background.
+     * @param bool $reboot the system restarts right away
+     */
+    public static function restored(bool $reboot): void
+    {
+        if ($reboot) {
+            (new Backend())->configdRun('policy config.restored reboot');
+        } else {
+            (new Backend())->configdRun('policy config.restored apply', true);
+        }
+    }
+
+    /**
      * revert to a revision (the running configuration is replaced; services follow on the next apply or reboot)
      * @return bool
      */
