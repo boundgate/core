@@ -410,7 +410,8 @@ def restored_state(label, before):
     while True:
         try:
             out = ssh("grep -c 'configuration restored' /var/db/ospolicy/firstboot.log; "
-                      "pgrep -f 'config_restored.sh|takeover.php' > /dev/null && echo BUSY || echo IDLE",
+                      # bracketed first letters: the pattern does not match this shell's own command line
+                      "pgrep -f '[c]onfig_restored[.]sh|[t]akeover[.]php' > /dev/null && echo BUSY || echo IDLE",
                       check=False, timeout=60)
             lines = out.strip().splitlines()
             if len(lines) >= 2 and int(lines[0] or 0) > before and lines[-1] == "IDLE":

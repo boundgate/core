@@ -385,9 +385,9 @@ class Backup
     public static function restored(bool $reboot): void
     {
         if ($reboot) {
-            (new Backend())->configdRun('policy config.restored reboot');
+            (new Backend())->configdRun('policy config restored reboot');
         } else {
-            (new Backend())->configdRun('policy config.restored apply', true);
+            (new Backend())->configdRun('policy config restored apply', true);
         }
     }
 

@@ -168,7 +168,7 @@ class BackupController extends ApiControllerBase
                 $cnf->restoreBackup($filename);
                 $cnf->save();
                 /* os-policy: Local-In and takeover of the restored configuration (scripts/policy/config_restored.sh) */
-                (new \OPNsense\Core\Backend())->configdRun('policy config.restored apply', true);
+                (new \OPNsense\Core\Backend())->configdRun('policy config restored apply', true);
                 return ['status' => 'reverted'];
             }
         }
