@@ -22,7 +22,8 @@ Checks (in this order):
               configuration with policy settings but without a NAT mode migrates to central SNAT
   restore     System > Configuration restore of another firewall's configuration (the stock configuration
               before the takeover) and of the original one, with pf on: SSH and the web GUI keep answering,
-              the policy engine is on with a takeover done for each, the restored Local-In is the confirmed one
+              the policy engine is on (the stock configuration taken over), the restored Local-In is the
+              confirmed one
   phplog      no PHP errors were logged during the run
 
 Credentials and URL come from the environment (vm.sh creds). Exit code: number of failed checks.
@@ -403,7 +404,7 @@ def upload_restore(path_on_host):
         return json.loads(resp.read().decode("utf-8", "replace") or "{}")
 
 
-def restored_state(label, before):
+def restored_state(label, before, takeover):
     """ wait for the background step of the restore (config_restored.sh), then: management access with pf on,
     policy engine on with a takeover done for this configuration, no unapplied Local-In changes """
     deadline = time.time() + 420
@@ -425,7 +426,9 @@ def restored_state(label, before):
     pf = ssh("pfctl -si | head -n 1")
     expect("Enabled" in pf, "%s: pf is not enabled: %s" % (label, pf))
     state = ssh("/usr/local/opnsense/scripts/policy/takeover_state.php").strip()
-    expect(state == "on done", "%s: policy engine / takeover state %r, expected 'on done'" % (label, state))
+    # a configuration whose engine was already on needs no takeover (its policies may have been edited since)
+    want = "on done" if takeover else "on "
+    expect(state.startswith(want), "%s: policy engine / takeover state %r, expected %r" % (label, state, want.strip()))
     localin = php(RESTORE_STATE_PHP).splitlines()[-1]
     expect(localin == "confirmed", "%s: the restored Local-In is not the confirmed one (%s)" % (label, localin))
     info = bgapi.get("/api/core/firmware/info")
@@ -455,16 +458,16 @@ def check_restore(args):
         before = count()
         res = upload_restore(foreign)
         expect(res.get("result") == "restored", "restore of the stock configuration failed: %s" % json.dumps(res)[:400])
-        restored_state("stock configuration restored", before)
+        restored_state("stock configuration restored", before, True)
         before = count()
         res = upload_restore(original)
         expect(res.get("result") == "restored", "restore of the original configuration failed: %s"
                % json.dumps(res)[:400])
-        restored_state("original configuration restored", before)
+        restored_state("original configuration restored", before, False)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    return "stock configuration and the original restored with pf on: management access kept, engine on, " \
-        "takeover done for each, Local-In confirmed"
+    return "stock configuration (taken over) and the original restored with pf on: management access kept, " \
+        "engine on, Local-In confirmed"
 
 
 DEFAULTS_PHP = r"""
