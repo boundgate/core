@@ -49,6 +49,12 @@ if [ "${FREE}" -lt "${BG_MIN_FREE_GB:-20}" ]; then
 fi
 cleanup()
 {
+	# a VM still running (a failed or interrupted test) is stopped before its disk goes: powered off, killed
+	# after 2 minutes (vm.sh stop)
+	if [ -f "${T}/vm-${SCENARIO}/vm.pid" ]; then
+		BG_VM_DIR=${T}/vm-${SCENARIO} sh "${CI}/vm/vm.sh" stop > /dev/null 2>&1 ||
+		    kill "$(cat "${T}/vm-${SCENARIO}/vm.pid")" 2> /dev/null || true
+	fi
 	# test disks and unpacked images are not kept (shared hosts)
 	rm -rf "${T}/vm-${SCENARIO}" "${T}/installed-${SCENARIO}.qcow2" "${T}/vm.qcow2" \
 	    "${T}/Boundgate-${VERSION}-${SCENARIO}"-amd64.img "${T}/Boundgate-${VERSION}-${SCENARIO}"-amd64.iso
