@@ -16,12 +16,13 @@
 #   * the installer screens are titled "Boundgate Setup" (see BRANDING below);
 #   * volume labels Boundgate_Install / BOUNDGATE_INSTALL / Boundgate_Nano, new entropy, new file list for
 #     the installer's verification.
-# BG_IMAGE_TYPES limits the run to some of serial, vga (also builds dvd), nano (also builds vm).
+# BG_IMAGE_TYPES limits the run to some of serial, vga (also builds dvd), dvd (only the ISO), nano (also
+# builds vm).
 # The images are then built the way upstream's image build (opnsense/tools build/*.sh) builds them:
 #   OUTDIR/Boundgate-VERSION-dvd-amd64.iso      UEFI + BIOS ISO, live system and installer, VGA console
 #   OUTDIR/Boundgate-VERSION-vga-amd64.img      USB installer, VGA console
 #   OUTDIR/Boundgate-VERSION-serial-amd64.img   USB installer, serial console 115200
-#   OUTDIR/Boundgate-VERSION-nano-amd64.img     preinstalled system (3 GB, grows to the medium)
+#   OUTDIR/Boundgate-VERSION-nano-amd64.img     preinstalled system (4 GB, grows to the medium)
 #   OUTDIR/Boundgate-VERSION-vm-amd64.qcow2     preinstalled virtual machine disk (20 GB, UEFI + BIOS)
 set -eu
 
@@ -124,6 +125,7 @@ copy_tree()
 	mount -o ro "${DEV}" "${SRC}"
 	[ -f "${SRC}/usr/local/sbin/opnsense-version" ] || { echo "${DEV} holds no upstream root file system" >&2; exit 1; }
 	echo "upstream: $(sed -n 's/.*"CORE_PRODUCT": "\(.*\)".*/\1/p; s/.*"CORE_PKGVERSION": "\(.*\)".*/\1/p' "${SRC}/usr/local/opnsense/version/core" | tr '\n' ' ')"
+	[ -d "${R}" ] && chflags -R 0 "${R}"
 	rm -rf "${R}"
 	mkdir -p "${R}"
 	tar -C "${SRC}" -cf - . | tar -C "${R}" -xpf -
@@ -200,6 +202,12 @@ CONF
 		xml_insert "${R}" system "${WORK}/x.xml"
 		echo "-S${COMSPEED} -h" > "${R}/boot.config"
 		;;
+	vga)
+		# beyond upstream: the VGA installers (USB and ISO) also run a login on the serial port, so they can be
+		# used on machines without a screen (VGA first, serial second; the loader writes to both)
+		printf '    <serialspeed>%s</serialspeed>\n    <primaryconsole>video</primaryconsole>\n    <secondaryconsole>serial</secondaryconsole>\n' "${COMSPEED}" > "${WORK}/x.xml"
+		xml_insert "${R}" system "${WORK}/x.xml"
+		;;
 	nano)
 		printf '    <use_mfs_tmp/>\n    <use_mfs_var/>\n    <serialspeed>%s</serialspeed>\n    <primaryconsole>serial</primaryconsole>\n    <secondaryconsole>video</secondaryconsole>\n' "${COMSPEED}" > "${WORK}/x.xml"
 		xml_insert "${R}" system "${WORK}/x.xml"
@@ -215,6 +223,9 @@ CONF
 	case "${TYPE}" in
 	serial)
 		printf 'comconsole_speed="%s"\nconsole="comconsole"\nboot_serial="YES"\n' "${COMSPEED}" >> "${R}/boot/loader.conf"
+		;;
+	vga)
+		printf 'comconsole_speed="%s"\nconsole="vidconsole,comconsole"\nboot_multicons="YES"\n' "${COMSPEED}" >> "${R}/boot/loader.conf"
 		;;
 	nano)
 		printf 'comconsole_speed="%s"\nconsole="comconsole,vidconsole"\nboot_multicons="YES"\nboot_serial="YES"\n' "${COMSPEED}" >> "${R}/boot/loader.conf"
@@ -246,6 +257,13 @@ for n in sorted(os.listdir(d)):
     os.chmod(p, st.st_mode)
     print(\"installer title:\", n, \"(binary)\" if binary else \"\")
 '"
+	# the FreeBSD parts of the installer (keymap, boot configuration, error dialogs) name the system by OSNAME
+	# ("FreeBSD" by default): the product name, and their titles read the same as ours
+	sed -i '' -e 's/^: \${OSNAME:=FreeBSD}$/: ${OSNAME:=Boundgate}/' "${R}/usr/share/bsdconfig/common.subr"
+	grep -q '^: \${OSNAME:=Boundgate}$' "${R}/usr/share/bsdconfig/common.subr" || { echo "OSNAME default not set" >&2; exit 1; }
+	for F in $(grep -rlF '$OSNAME Installer' "${R}/usr/libexec/bsdinstall/" || true); do
+		sed -i '' -e 's/\$OSNAME Installer/Boundgate Setup/g' "${F}"
+	done
 	! grep -rl 'OPNsense Installer' "${R}/usr/libexec/bsdinstall/" || { echo "installer title not replaced" >&2; exit 1; }
 	grep -rl 'OPNsense' "${R}/usr/libexec/bsdinstall/" | sed 's/^/installer: still names the upstream project (not shown as a title): /' || true
 
@@ -325,7 +343,7 @@ nano()
 	step "nano: image ${IMG}"
 	printf '# Device\t\tMountpoint\tFStype\tOptions\t\tDump\tPass#\n/dev/ufs/%s\t/\t\tufs\trw,noatime\t1\t1\t# notrim\n' "${LABEL}" > "${R}/etc/fstab"
 	touch "${R}/.probe.for.growfs"
-	makefs -s 3g -B little -f 400000 -o version=2 -o label="${LABEL}" "${IMG}" "${R}"
+	makefs -s 4g -B little -f 400000 -o version=2 -o label="${LABEL}" "${IMG}" "${R}"
 	MD=$(mdconfig -a -t vnode -f "${IMG}")
 	gpart create -s BSD "${MD}"
 	gpart bootcode -b "${R}/boot/boot" "${MD}"
@@ -380,6 +398,13 @@ for T in ${BG_IMAGE_TYPES:-serial vga nano}; do
 		memstick vga
 		dvd
 		;;
+	dvd)
+		# only the ISO (from the vga image's tree)
+		copy_tree vga "${VGA_DEV}"
+		customize vga
+		dvd
+		T=vga
+		;;
 	nano)
 		copy_tree nano "${NANO_DEV}"
 		customize nano
@@ -391,6 +416,8 @@ for T in ${BG_IMAGE_TYPES:-serial vga nano}; do
 		exit 2
 		;;
 	esac
+	# system files carry schg flags
+	chflags -R 0 "${WORK}/tree-${T}"
 	rm -rf "${WORK}/tree-${T}"
 done
 

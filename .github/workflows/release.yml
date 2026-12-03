@@ -18,6 +18,11 @@ name: Release
 #
 # Triggers: daily schedule, an "Upstream release X available" issue (also dispatched by upstream-sync.yml,
 # because issues opened with the workflow token start no workflows), manual dispatch.
+#
+# The release files: the installer and disk images (built and boot-tested by images.yml, called from ci.yml),
+# the packages as one archive, SHA256SUMS and its signature SHA256SUMS.sig (release key, see
+# boundgate/ci/release/assets.sh). Manual dispatch with "images_for" builds, tests and attaches the images of
+# an existing release instead (its packages, its notes' change list) and replaces its files with that layout.
 
 on:
   schedule:
@@ -30,6 +35,10 @@ on:
         description: "Publish as a pre-release (testing channel) instead of a release (latest)"
         type: boolean
         default: false
+      images_for:
+        description: "Only build, test and attach the images of this existing release (tag vYYYY.MM.DDHHMM)"
+        type: string
+        default: ""
       upstream:
         description: "Upstream version to merge instead of the one the upstream repository ships (empty: shipped)"
         required: false
@@ -53,7 +62,7 @@ env:
 jobs:
   prepare:
     name: Merge upstream and decide
-    if: github.event_name != 'issues' || startsWith(github.event.issue.title, 'Upstream release ')
+    if: (github.event_name != 'issues' || startsWith(github.event.issue.title, 'Upstream release ')) && inputs.images_for == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -103,6 +112,7 @@ jobs:
     with:
       version: ${{ needs.prepare.outputs.version }}
       ref: ${{ needs.prepare.outputs.sha }}
+      images: true
 
   release:
     name: Publish ${{ needs.prepare.outputs.version }}
@@ -131,19 +141,31 @@ jobs:
           name: packages
           path: ${{ runner.temp }}/packages
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-[dnsv]*
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+
       - name: Check the packages
         run: |
           set -eu
           cd "$RUNNER_TEMP/packages"
           sha256sum -c SHA256SUMS
           ls "boundgate-${VERSION}.pkg" "boundgate-repo-${VERSION}.pkg"
+          ls -l "$RUNNER_TEMP/images"
 
       - name: Signing identity
         env:
           RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
         run: sh boundgate/ci/release/git-identity.sh
 
+      - name: Release files
+        run: sh boundgate/ci/release/assets.sh "$VERSION" "$RUNNER_TEMP/packages" "$RUNNER_TEMP/images" "$RUNNER_TEMP/assets"
+
       - name: Release notes
+        env:
+          ASSETS: ${{ runner.temp }}/assets
         run: sh boundgate/ci/release/notes.sh > "$RUNNER_TEMP/notes.md" && cat "$RUNNER_TEMP/notes.md"
 
       - name: Product branch
@@ -168,9 +190,12 @@ jobs:
           git tag -v "$tag"
           git push origin "refs/tags/$tag"
           kind=--latest; [ "$PRERELEASE" = true ] && kind=--prerelease
+          a="$RUNNER_TEMP/assets/Boundgate-${VERSION}"
+          # images first, then the package archive and the checksums
           gh release create "$tag" --verify-tag $kind --title "Boundgate ${VERSION}" \
             --notes-file "$RUNNER_TEMP/notes.md" \
-            "$RUNNER_TEMP"/packages/*.pkg "$RUNNER_TEMP/packages/SHA256SUMS"
+            "$a-dvd-amd64.iso.bz2" "$a-vga-amd64.img.bz2" "$a-serial-amd64.img.bz2" "$a-nano-amd64.img.bz2" \
+            "$a-vm-amd64.qcow2" "$a-packages-amd64.tar" "$RUNNER_TEMP/assets/SHA256SUMS" "$RUNNER_TEMP/assets/SHA256SUMS.sig"
 
       - name: Published in the package repository
         # boundgate/pkg pulls new releases every 15 minutes (no token here); wait until the signed catalogue
@@ -197,9 +222,117 @@ jobs:
         if: inputs.prerelease != true
         run: sh boundgate/ci/release/close-issues.sh
 
+  existing:
+    name: Existing release ${{ inputs.images_for }}
+    if: inputs.images_for != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      sha: ${{ steps.v.outputs.sha }}
+    env:
+      TAG: ${{ inputs.images_for }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - id: v
+        run: |
+          set -eu
+          echo "$TAG" | grep -Eq '^v[0-9]{4}\.[0-9]{2}\.[0-9]{6}$' || { echo "::error::invalid tag $TAG"; exit 1; }
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json tagName > /dev/null
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" >> "$GITHUB_OUTPUT"
+
+  existing-images:
+    name: Images
+    needs: existing
+    permissions:
+      contents: read
+    uses: ./.github/workflows/images.yml
+    with:
+      version: ${{ needs.existing.outputs.version }}
+      # the image scripts of the branch, the packages of the release
+      ref: ${{ github.sha }}
+      release: ${{ inputs.images_for }}
+
+  existing-attach:
+    name: Attach the images to ${{ inputs.images_for }}
+    needs: [existing, existing-images]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.images_for }}
+      VERSION: ${{ needs.existing.outputs.version }}
+      SHA: ${{ needs.existing.outputs.sha }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-[dnsv]*
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+
+      - name: Packages of the release
+        run: |
+          set -eu
+          dir="$RUNNER_TEMP/packages"
+          mkdir -p "$dir"
+          cd "$dir"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p SHA256SUMS
+          if grep -q "  Boundgate-${VERSION}-packages-amd64.tar\$" SHA256SUMS; then
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "Boundgate-${VERSION}-packages-amd64.tar"
+            sha256sum -c --ignore-missing SHA256SUMS
+            rm SHA256SUMS
+            tar -xf "Boundgate-${VERSION}-packages-amd64.tar"
+            rm -f "Boundgate-${VERSION}-packages-amd64.tar"
+          else
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*.pkg'
+          fi
+          sha256sum -c SHA256SUMS
+          rm SHA256SUMS
+
+      - name: Signing identity
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: sh boundgate/ci/release/git-identity.sh
+
+      - name: Release files and notes
+        run: |
+          set -eu
+          sh boundgate/ci/release/assets.sh "$VERSION" "$RUNNER_TEMP/packages" "$RUNNER_TEMP/images" "$RUNNER_TEMP/assets"
+          # the change list of the published notes stays as it is
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body --jq .body | tr -d '\r' |
+            awk '/^## Changes/ { on = 1; next } /^## / { on = 0 } on' > "$RUNNER_TEMP/changes.md"
+          sed -i -e :a -e '/^\n*$/{$d;N;ba' -e '}' "$RUNNER_TEMP/changes.md"
+          sed -i '1{/^$/d}' "$RUNNER_TEMP/changes.md"
+          [ -s "$RUNNER_TEMP/changes.md" ] || echo "- See the commit history." > "$RUNNER_TEMP/changes.md"
+          UPSTREAM_VERSION=$(git describe --tags --abbrev=0 --match "${SERIES}*" "$TAG") \
+          PREVIOUS="" ASSETS="$RUNNER_TEMP/assets" CHANGES_FILE="$RUNNER_TEMP/changes.md" \
+            sh boundgate/ci/release/notes.sh > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+
+      - name: Replace the release files
+        run: |
+          set -eu
+          a="$RUNNER_TEMP/assets/Boundgate-${VERSION}"
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber \
+            "$a-dvd-amd64.iso.bz2" "$a-vga-amd64.img.bz2" "$a-serial-amd64.img.bz2" "$a-nano-amd64.img.bz2" \
+            "$a-vm-amd64.qcow2" "$a-packages-amd64.tar" "$RUNNER_TEMP/assets/SHA256SUMS" "$RUNNER_TEMP/assets/SHA256SUMS.sig"
+          # the single packages are in the archive now
+          for f in $(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep '\.pkg$' || true); do
+            gh release delete-asset "$TAG" "$f" -R "$GITHUB_REPOSITORY" -y
+          done
+          gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'
+
   report:
     name: Report a failure
-    needs: [prepare, ci, release]
+    needs: [prepare, ci, release, existing, existing-images, existing-attach]
     if: failure() || cancelled()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -209,7 +342,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       VERSION: ${{ needs.prepare.outputs.version }}
-      RESULTS: "prepare=${{ needs.prepare.result }} ci=${{ needs.ci.result }} release=${{ needs.release.result }}"
+      RESULTS: "prepare=${{ needs.prepare.result }} ci=${{ needs.ci.result }} release=${{ needs.release.result }} existing-images=${{ needs.existing-images.result }} existing-attach=${{ needs.existing-attach.result }}"
       MERGED: ${{ needs.prepare.outputs.merged }}
       CI_RESULT: ${{ needs.ci.result }}
     steps:

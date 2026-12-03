@@ -1,0 +1,186 @@
+name: Images
+
+# Installer and disk images of one version, built from the official upstream images of the series and the
+# version's packages (boundgate/ci/image/build-images.sh), then boot-tested under QEMU/KVM
+# (boundgate/ci/image/test-images.sh). Called by ci.yml (packages of the same run, artifact "packages") and
+# by release.yml (packages of a published release). Artifacts: image-<type> (the compressed image files),
+# image-test-<scenario> (console transcripts, installer screens, VGA screenshots, check reports).
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version (YYYY.MM.DDHHMM)"
+        type: string
+        required: true
+      ref:
+        description: "Commit of the image scripts"
+        type: string
+        required: true
+      release:
+        description: "Take the packages from this release instead of the run's artifact 'packages'"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  SERIES: "26.7"
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  build:
+    name: Build images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      BG_IMAGE_DIR: /mnt/bgimage
+      BG_CACHE: /mnt/bgimage-cache
+      BG_MEM: "8192"
+      BG_CPUS: "4"
+      GH_TOKEN: ${{ github.token }}
+      RELEASE: ${{ inputs.release }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Packages of the run
+        if: inputs.release == ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: ${{ runner.temp }}/packages
+
+      - name: Packages of release ${{ inputs.release }}
+        if: inputs.release != ''
+        run: |
+          set -eu
+          dir="$RUNNER_TEMP/packages"
+          mkdir -p "$dir"
+          cd "$dir"
+          gh release download "$RELEASE" -R "$GITHUB_REPOSITORY" -p SHA256SUMS
+          if grep -q "  Boundgate-${VERSION}-packages-amd64.tar\$" SHA256SUMS; then
+            gh release download "$RELEASE" -R "$GITHUB_REPOSITORY" -p "Boundgate-${VERSION}-packages-amd64.tar"
+            sha256sum -c --ignore-missing SHA256SUMS
+            rm SHA256SUMS
+            tar -xf "Boundgate-${VERSION}-packages-amd64.tar"
+            rm -f "Boundgate-${VERSION}-packages-amd64.tar"
+          else
+            gh release download "$RELEASE" -R "$GITHUB_REPOSITORY" -p '*.pkg'
+          fi
+          sha256sum -c SHA256SUMS
+          ls -l
+
+      - name: Host
+        run: |
+          set -eu
+          sh boundgate/ci/image/host-setup.sh
+          sudo mkdir -p "$BG_IMAGE_DIR" "$BG_CACHE"
+          sudo chown "$(id -u):$(id -g)" "$BG_IMAGE_DIR" "$BG_CACHE"
+          df -h / /mnt
+
+      - name: Upstream image cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /mnt/bgimage-cache
+          key: image-sources-${{ env.SERIES }}-v1
+
+      - name: Build
+        run: sh boundgate/ci/image/build-images.sh "$VERSION" "$RUNNER_TEMP/packages" "$RUNNER_TEMP/images"
+
+      - name: Result
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP/images"
+          ls -l
+          { echo "### Images ${VERSION}"; echo '```'; ls -l; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-dvd
+          path: ${{ runner.temp }}/images/Boundgate-*-dvd-amd64.iso.bz2
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-vga
+          path: ${{ runner.temp }}/images/Boundgate-*-vga-amd64.img.bz2
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-serial
+          path: ${{ runner.temp }}/images/Boundgate-*-serial-amd64.img.bz2
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-nano
+          path: ${{ runner.temp }}/images/Boundgate-*-nano-amd64.img.bz2
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-vm
+          path: ${{ runner.temp }}/images/Boundgate-*-vm-amd64.qcow2
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  test:
+    name: Image test (${{ matrix.scenario }})
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [nano, serial, dvd, vga, vm]
+    env:
+      SCENARIO: ${{ matrix.scenario }}
+      BG_TEST_DIR: /mnt/bgimagetest
+      BG_LOGS: /mnt/bgimagetest-logs
+      BG_MEM: "6144"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Host
+        run: |
+          set -eu
+          sh boundgate/ci/image/host-setup.sh
+          sudo mkdir -p "$BG_TEST_DIR" "$BG_LOGS"
+          sudo chown "$(id -u):$(id -g)" "$BG_TEST_DIR" "$BG_LOGS"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image-${{ matrix.scenario }}
+          path: ${{ runner.temp }}/images
+
+      - name: Test
+        run: sh boundgate/ci/image/test-images.sh "$SCENARIO" "$RUNNER_TEMP/images" "$VERSION"
+
+      - name: Summary
+        if: always()
+        run: |
+          set -u
+          [ -f "$BG_LOGS/image-checks.md" ] && { echo "### Image checks ($SCENARIO)"; cat "$BG_LOGS/image-checks.md"; } >> "$GITHUB_STEP_SUMMARY"
+          find "$BG_LOGS" -name '*.png' | sort | sed 's|^|screenshot: |'
+          true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: image-test-${{ matrix.scenario }}
+          path: /mnt/bgimagetest-logs
+          if-no-files-found: ignore
+          retention-days: 14

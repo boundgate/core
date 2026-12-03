@@ -42,13 +42,13 @@ if [ -n "${ASSETS:-}" ] && ls "${ASSETS}"/Boundgate-"${VERSION}"-*-amd64.* > /de
 	for KIND in dvd vga serial nano vm packages; do
 		case "${KIND}" in
 		dvd) F=Boundgate-${VERSION}-dvd-amd64.iso.bz2
-		     USE="Installer and live system on DVD or virtual media (ISO, UEFI and BIOS), VGA console" ;;
+		     USE="Installer and live system on DVD or virtual media (ISO, UEFI and BIOS), VGA and serial console (115200 baud)" ;;
 		vga) F=Boundgate-${VERSION}-vga-amd64.img.bz2
-		     USE="Installer and live system on a USB stick (UEFI and BIOS), VGA console" ;;
+		     USE="Installer and live system on a USB stick (UEFI and BIOS), VGA and serial console (115200 baud)" ;;
 		serial) F=Boundgate-${VERSION}-serial-amd64.img.bz2
 		     USE="Installer and live system on a USB stick (UEFI and BIOS), serial console 115200 baud" ;;
 		nano) F=Boundgate-${VERSION}-nano-amd64.img.bz2
-		     USE="Preinstalled system for a USB stick, SD/CF card or SSD (3 GB, grows to the size of the medium on first boot), serial console with VGA as second console" ;;
+		     USE="Preinstalled system for a USB stick, SD/CF card or SSD (4 GB, grows to the size of the medium on first boot), serial console with VGA as second console" ;;
 		vm) F=Boundgate-${VERSION}-vm-amd64.qcow2
 		     USE="Preinstalled virtual machine disk (qcow2, 20 GB, UEFI and BIOS, VGA console) for KVM, Proxmox VE and others (convert with qemu-img for other hypervisors)" ;;
 		packages) F=Boundgate-${VERSION}-packages-amd64.tar

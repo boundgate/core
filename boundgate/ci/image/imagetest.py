@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Boot tests of the Boundgate images under QEMU/KVM (Linux host). Called by test-images.sh.
 
-  imagetest.py install --media FILE --kind serial|dvd --disk TARGET.qcow2 --out DIR
-        boot the installer (memstick as USB disk, or ISO as CD), log in as "installer" on the serial console
-        (the ISO's VGA-only loader is switched to the serial console at its prompt), install with UFS onto
-        the virtio disk TARGET, power off. Saves the console transcript and the installer screens.
-  imagetest.py boot --disk FILE [--cdrom] [--usb] [--uefi] --out DIR [--https]
+  imagetest.py install --media FILE --kind serial|dvd [--serial-only] --disk TARGET.qcow2 --out DIR
+        boot the installer (memstick as ATA disk, or ISO as CD; --serial-only: a machine without a graphics
+        device), log in as "installer" on the serial console, install with UFS onto the virtio disk TARGET,
+        power off. Saves the console transcript and the installer screens.
+  imagetest.py boot --disk FILE [--cdrom] [--ide] [--uefi] --out DIR [--https]
         boot an image with a VGA display, wait for the console login prompt, take VGA screenshots;
         --https: the factory configuration's web GUI (LAN address --lan, from the factory config.xml) must show
         the Boundgate login page
@@ -104,7 +104,12 @@ class Vm:
         self.raw.flush()
         text = data.decode("utf-8", "replace")
         if self.screen is not None:
-            self.stream.feed(text)
+            try:
+                self.stream.feed(text)
+            except (TypeError, ValueError) as exc:
+                # pyte does not know every control sequence (the screen is only needed for the installer
+                # dialogs); keep the stream going and say so
+                log("terminal emulation skipped a sequence: %s" % exc)
         plain = ANSI.sub("", text).replace("\r", "")
         self.text += plain
         self.buf = (self.buf + plain)[-30000:]
@@ -169,11 +174,17 @@ class Vm:
         ppm = os.path.join(self.out, name + ".ppm")
         if os.path.exists(ppm):
             os.unlink(ppm)
-        self.monitor("screendump " + ppm)
-        for _ in range(50):
+        for attempt in range(3):
+            self.monitor("screendump " + ppm)
+            for _ in range(100):
+                if os.path.exists(ppm) and os.path.getsize(ppm) > 0:
+                    break
+                time.sleep(0.1)
             if os.path.exists(ppm) and os.path.getsize(ppm) > 0:
                 break
-            time.sleep(0.1)
+        else:
+            log("VGA screenshot %s: QEMU wrote no image" % name)
+            return ""
         time.sleep(0.3)
         png = os.path.join(self.out, name + ".png")
         width, height, pixels = read_ppm(ppm)
@@ -289,34 +300,6 @@ def lan_net(lan):
 
 
 # ------------------------------------------------------------------------------------------- install
-def loader_to_serial(vm):
-    """ stop the VGA loader menu's countdown and boot with serial + VGA console """
-    log("waiting for the boot loader menu (VGA)")
-    deadline = time.time() + 120
-    seen = False
-    n = 0
-    while time.time() < deadline:
-        vm.monitor("sendkey spc")
-        n += 1
-        if n % 6 == 0:
-            text = vm.screendump("boot-loader-menu")
-            if re.search(r"Boot Multi|Autoboot|Escape to loader|Boot Options", text, re.I):
-                seen = True
-                break
-        time.sleep(0.3)
-    if not seen:
-        log("loader menu not recognised by OCR, continuing with the key sequence")
-    vm.screendump("boot-loader-menu")
-    vm.sendkeys("3")
-    time.sleep(2)
-    vm.sendkeys("\n")
-    vm.sendkeys("set console=comconsole,vidconsole\n")
-    vm.sendkeys("set boot_multicons=YES\n")
-    vm.sendkeys("set comconsole_speed=115200\n")
-    vm.screendump("boot-loader-prompt")
-    vm.sendkeys("boot\n")
-
-
 def do_install(args):
     os.makedirs(args.out, exist_ok=True)
     if not os.path.exists(args.disk):
@@ -329,33 +312,39 @@ def do_install(args):
              "-device", "virtio-net-pci,netdev=lan",
              "-netdev", "user,id=wan,ipv6=off", "-device", "virtio-net-pci,netdev=wan"]
     if args.kind == "dvd":
+        # a machine without a screen: the ISO must offer its console and the installer on the serial port
         qargs += ["-drive", "if=none,id=cd,media=cdrom,readonly=on,file=" + args.media,
                   "-device", "ide-cd,drive=cd,bootindex=0"]
+        if args.serial_only:
+            qargs += ["-vga", "none"]
     else:
-        qargs += ["-device", "qemu-xhci", "-drive", "if=none,id=inst,format=raw,readonly=on,file=" + args.media,
-                  "-device", "usb-storage,drive=inst,bootindex=0"]
+        # the memstick as an ATA disk (ada0): SeaBIOS reads large USB disks unreliably; the target is vtbd0
+        qargs += ["-drive", "if=none,id=inst,format=raw,snapshot=on,file=" + args.media,
+                  "-device", "ide-hd,drive=inst,bootindex=0"]
     findings = []
     try:
         vm.start(qargs)
-        if args.kind == "dvd":
-            loader_to_serial(vm)
         vm.expect(r"login:", 900)
         vm.snap("01-live-login")
-        vm.screendump("01-live-login-vga")
+        if not (args.kind == "dvd" and args.serial_only):
+            vm.screendump("01-live-login-vga")
         vm.send("installer\r")
         vm.expect(r"Password:", 60)
         vm.send("opnsense\r")
-        vm.expect(r"[Kk]eymap", 300)
-        vm.settle(3)
-        vm.snap("02-keymap")
-        vm.send("\r")
-        vm.expect(r"Choose one of the following tasks", 120)
+        # the keymap selection only appears on a VGA console
+        m = vm.expect(r"(Keymap Selection|Choose one of the following tasks)", 300)
+        if m.group(1).startswith("Keymap"):
+            vm.settle(3)
+            vm.snap("02-keymap")
+            vm.send("\r")
+            vm.expect(r"Choose one of the following tasks", 120)
         vm.settle(2)
         menu = vm.snap("03-main-menu")
         if "Boundgate" not in menu and vm.screen is not None:
             raise RuntimeError("installer menu does not name Boundgate")
-        # first entry Install (ZFS), second Install (UFS)
-        vm.send("\x1b[B")
+        # keys: the dialogs run in keypad application mode, so menu items are chosen by their first letter
+        # (arrow keys would arrive as escape sequences); first entry Install (ZFS), the next "I" Install (UFS)
+        vm.send("I")
         vm.settle(1)
         vm.send("\r")
         # memory warning below 3 GB of RAM ("Proceed anyway" is the default button)
@@ -367,7 +356,7 @@ def do_install(args):
             vm.expect(r"Please select a disk", 120)
         vm.settle(2)
         disks = vm.snap("05-disk")
-        # the virtio disk is the target (the medium is da0 / cd0)
+        # the virtio disk is the target (the medium is ada0 / cd0)
         vm.send("v")
         vm.settle(1)
         vm.send("\r")
@@ -377,25 +366,55 @@ def do_install(args):
             vm.expect(r"Last Chance", 120)
         vm.settle(2)
         vm.snap("06-confirm")
-        # default button is NO
-        vm.send("\x1b[D")
+        # default button is NO; Y picks YES
+        vm.send("Y")
         vm.settle(1)
-        vm.send("\r")
+        if not re.search(r"Installation Progress|Cloning", vm.buf):
+            vm.send("\r")
         vm.expect(r"Installation Progress|Cloning current system", 300)
         vm.settle(5)
         vm.snap("07-progress")
-        vm.expect(r"Final Configuration|Complete Install", 3600)
-        vm.settle(3)
-        vm.snap("08-final")
-        vm.send("\x1b[B")
-        vm.settle(1)
-        vm.send("\r")
-        vm.expect(r"Installation Complete|Halt now", 600)
-        vm.settle(2)
-        vm.snap("09-complete")
-        vm.send("\x1b[B")
-        vm.settle(1)
-        vm.send("\r")
+        # after the copy: root password (kept at the factory default), final menu, power off. The dialogs are
+        # told apart on the rendered screen (pyte): each new dialog is answered once
+        states = [("select a password", "password", "opnsense\r"), ("confirm the password", "password-confirm",
+                  "opnsense\r"), ("did not match", None, None), ("Final Configuration", "final", "C\r"),
+                  ("Installation Complete", "complete", "H\r")]
+        if vm.screen is None:
+            raise RuntimeError("the installer test needs pyte (python3-pyte) to read the dialogs")
+        last = None
+        deadline = time.time() + 3600
+        while True:
+            if time.time() > deadline:
+                raise RuntimeError("the installer did not finish within an hour")
+            if not vm.running():
+                raise RuntimeError("VM stopped during the installation")
+            vm.pump(0.5)
+            screen = "\n".join(vm.screen.display)
+            hit = next((st for st in states if st[0] in screen), None)
+            if hit is None or hit[1] == last:
+                continue
+            vm.settle(2)
+            if hit[1] == "final" and "Set Password" in "\n".join(vm.screen.display):
+                # the installer opens the root password dialog on its own after showing the final menu
+                continue
+            if hit[1] is None:
+                vm.snap("08-password-mismatch")
+                raise RuntimeError("the installer did not accept the root password")
+            vm.snap("08-" + hit[1])
+            last = hit[1]
+            keys = hit[2]
+            # menus: the hotkey letter, then Enter; password boxes: the text and Enter
+            if len(keys) == 2:
+                vm.send(keys[0])
+                vm.settle(1)
+                vm.send("\r")
+            else:
+                # typed one key at a time: the dialog drops characters that arrive in one burst
+                for ch in keys:
+                    vm.send(ch)
+                    vm.settle(0.15)
+            if last == "complete":
+                break
         deadline = time.time() + 300
         while vm.running() and time.time() < deadline:
             vm.pump(1)
@@ -461,9 +480,9 @@ def do_boot(args):
              "-netdev", "user,id=wan,ipv6=off", "-device", "virtio-net-pci,netdev=wan"]
     if args.cdrom:
         qargs += ["-drive", "if=none,id=cd,media=cdrom,readonly=on,file=" + disk, "-device", "ide-cd,drive=cd,bootindex=0"]
-    elif args.usb:
-        qargs += ["-device", "qemu-xhci", "-drive", "if=none,id=d0,format=%s,readonly=on,file=%s" % (fmt, disk),
-                  "-device", "usb-storage,drive=d0,bootindex=0"]
+    elif args.ide:
+        qargs += ["-drive", "if=none,id=d0,format=%s,snapshot=on,file=%s" % (fmt, disk),
+                  "-device", "ide-hd,drive=d0,bootindex=0"]
     else:
         qargs += ["-drive", "if=none,id=d0,format=%s,cache=unsafe,file=%s" % (fmt, disk),
                   "-device", "virtio-blk-pci,drive=d0,bootindex=0"]
@@ -471,7 +490,14 @@ def do_boot(args):
         code = next((p for p in ("/usr/share/OVMF/OVMF_CODE_4M.fd", "/usr/share/OVMF/OVMF_CODE.fd") if os.path.exists(p)), None)
         if not code:
             raise RuntimeError("no OVMF firmware (apt install ovmf)")
-        qargs += ["-drive", "if=pflash,format=raw,readonly=on,file=" + code]
+        varsrc = code.replace("CODE", "VARS")
+        if not os.path.exists(varsrc):
+            raise RuntimeError("no OVMF variable store next to " + code)
+        vars_copy = os.path.join(args.out, args.name + ".ovmf-vars.fd")
+        with open(varsrc, "rb") as src, open(vars_copy, "wb") as dst:
+            dst.write(src.read())
+        qargs += ["-drive", "if=pflash,format=raw,readonly=on,file=" + code,
+                  "-drive", "if=pflash,format=raw,file=" + vars_copy]
     findings = []
     result = 0
     try:
@@ -480,7 +506,7 @@ def do_boot(args):
         shot = False
         deadline = time.time() + 120
         while time.time() < deadline and not shot:
-            time.sleep(1)
+            vm.settle(1)
             text = vm.screendump("01-loader")
             if re.search(r"Boot Multi|Autoboot|Boot Options", text, re.I) or not text and time.time() > deadline - 100:
                 shot = True
@@ -488,15 +514,15 @@ def do_boot(args):
         deadline = time.time() + 1200
         text = ""
         while time.time() < deadline:
-            time.sleep(15)
-            vm.pump(0.1)
+            # keep reading the serial port: a full socket buffer stalls the guest's console output
+            vm.settle(15)
             text = vm.screendump("02-console")
             if re.search(r"login:|Enter an option", text):
                 break
         else:
             if subprocess.run(["sh", "-c", "command -v tesseract"], capture_output=True).returncode == 0:
                 raise RuntimeError("no login prompt on the VGA console after 20 minutes")
-        time.sleep(5)
+        vm.settle(5)
         text = vm.screendump("02-console")
         if text and "Boundgate" not in text and "boundgate" not in text:
             findings.append("VGA console does not show Boundgate")
@@ -531,6 +557,7 @@ def main():
     p = sub.add_parser("install")
     p.add_argument("--media", required=True)
     p.add_argument("--kind", choices=["serial", "dvd"], required=True)
+    p.add_argument("--serial-only", action="store_true", help="no graphics device (-vga none)")
     p.add_argument("--disk", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--lan", required=True, help="factory LAN address of the firewall")
@@ -538,7 +565,7 @@ def main():
     p.add_argument("--disk", required=True)
     p.add_argument("--name", default="boot")
     p.add_argument("--cdrom", action="store_true")
-    p.add_argument("--usb", action="store_true")
+    p.add_argument("--ide", action="store_true", help="attach as a read-only ATA disk (installer memsticks)")
     p.add_argument("--uefi", action="store_true")
     p.add_argument("--https", action="store_true")
     p.add_argument("--port", type=int, default=10543)

@@ -9,10 +9,11 @@
 #            serial console; the integration checks of boundgate/ci/tests run; image checks (below)
 #   serial   the serial installer installs onto a virtio disk (console driven, installer screens saved);
 #            the installed system then gets the nano scenario's checks
-#   dvd      the ISO boots (BIOS) to the loader menu (screenshot), is switched to the serial console at the
-#            loader prompt and installs onto a virtio disk; the installed system boots with its VGA console
-#            (screenshot, OCR) and serves the Boundgate login page on the factory LAN address with the
-#            factory login; the ISO also boots under UEFI to its loader menu (screenshot)
+#   dvd      the ISO boots (BIOS) to the live login on the VGA console (screenshots, OCR); on a machine without
+#            a graphics device it offers the login and the installer on the serial console and installs onto a
+#            virtio disk; the installed system boots with its VGA console (screenshot, OCR) and serves the
+#            Boundgate login page on the factory LAN address with the factory login; the ISO also boots under
+#            UEFI to the live login (screenshots)
 #   vga      the USB installer boots to the live system's VGA login prompt (screenshots, OCR)
 #   vm       the VM disk boots (UEFI) with its VGA console (screenshots, OCR) and serves the login page
 #
@@ -40,6 +41,19 @@ LAN=$(sed -n '/<lan>/,/<\/lan>/s/.*<ipaddr>\([0-9.]*\)<\/ipaddr>.*/\1/p' "${CI}/
 [ -n "${LAN}" ] || { echo "no factory LAN address in src/etc/config.xml.sample" >&2; exit 1; }
 mkdir -p "${T}" "${LOGS}"
 LOGS=$(cd "${LOGS}" && pwd)
+# disk space: an unpacked image (up to 4 GB) and a 20 GB thin disk that grows to about 6 GB per scenario
+FREE=$(df -Pk "${T}" | awk 'NR == 2 { print int($4 / 1048576) }')
+if [ "${FREE}" -lt "${BG_MIN_FREE_GB:-20}" ]; then
+	echo "test-images.sh: only ${FREE} GB free on the file system of ${T}, ${BG_MIN_FREE_GB:-20} GB needed" >&2
+	exit 1
+fi
+cleanup()
+{
+	# test disks and unpacked images are not kept (shared hosts)
+	rm -rf "${T}/vm-${SCENARIO}" "${T}/installed-${SCENARIO}.qcow2" "${T}/vm.qcow2" \
+	    "${T}/Boundgate-${VERSION}-${SCENARIO}"-amd64.img "${T}/Boundgate-${VERSION}-${SCENARIO}"-amd64.iso
+}
+trap cleanup EXIT
 
 step()
 {
@@ -80,8 +94,8 @@ image_checks()
 	check version ${VM} ssh "opnsense-version | grep -x 'Boundgate ${VERSION} (amd64)'"
 	check core-repository ${VM} ssh "pkg query '%R' boundgate | grep -x Boundgate && ! pkg info -e opnsense"
 	check repositories ${VM} ssh "printf 'nameserver 203.0.113.3\n' > /etc/resolv.conf; pkg -vv | sed -n '/^Repositories:/,\$p' > /tmp/r; cat /tmp/r;
-	    grep -A2 '^  OPNsense: {' /tmp/r | grep -q 'pkg.opnsense.org/\${ABI}/26.7/latest' &&
-	    grep -A2 '^  Boundgate: {' /tmp/r | grep -q 'pkg.boundgate.org/\${ABI}/26.7/latest' &&
+	    grep -A2 '^  OPNsense: {' /tmp/r | grep -Eq 'pkg.opnsense.org/FreeBSD:[0-9]+:amd64/26.7/latest' &&
+	    grep -A2 '^  Boundgate: {' /tmp/r | grep -Eq 'pkg.boundgate.org/FreeBSD:[0-9]+:amd64/26.7/latest' &&
 	    [ \$(grep -c 'enabled *: yes' /tmp/r) -eq 2 ] && echo 'OPNsense + Boundgate latest, nothing else enabled'"
 	check signed-catalogues ${VM} ssh "pkg update -f 2>&1 | tee /tmp/u; grep -q 'Boundgate repository update completed' /tmp/u &&
 	    grep -q 'OPNsense repository update completed' /tmp/u && ! grep -qi 'signature\|error' /tmp/u && echo 'both catalogues verified'"
@@ -111,6 +125,11 @@ integration()
 	. "${BG_VM_DIR}/creds.env"
 	set +a
 	R=0
+	# the product's factory defaults as the first boot left them (takeover of the stock rules, DNS, GeoIP,
+	# inspection CA ...), before the image checks touch resolv.conf and the test configuration changes settings
+	step "Factory defaults"
+	python3 -u "${CI}/tests/integration.py" --scenario install --factory --only defaults \
+	    --report "${LOGS}/report-defaults.json" || R=$((R + $?))
 	image_checks || R=$((R + $?))
 	step "Test configuration"
 	python3 -u "${CI}/vm/setup_config.py" || R=$((R + 1))
@@ -143,10 +162,13 @@ serial)
 	integration
 	;;
 dvd)
-	step "dvd installer (BIOS)"
+	step "dvd: live system on the VGA console (BIOS)"
 	MEDIA=$(unpack "${P}-dvd-amd64.iso.bz2")
+	python3 -u "${HERE}/imagetest.py" boot --disk "${MEDIA}" --cdrom --name dvd-vga --port 10543 \
+	    --lan "${LAN}" --out "${LOGS}/vga"
+	step "dvd installer on a machine without a screen (serial console only, BIOS)"
 	rm -f "${T}/installed-dvd.qcow2"
-	python3 -u "${HERE}/imagetest.py" install --media "${MEDIA}" --kind dvd \
+	python3 -u "${HERE}/imagetest.py" install --media "${MEDIA}" --kind dvd --serial-only \
 	    --disk "${T}/installed-dvd.qcow2" --lan "${LAN}" --out "${LOGS}"
 	step "installed system (VGA console, factory configuration)"
 	python3 -u "${HERE}/imagetest.py" boot --disk "${T}/installed-dvd.qcow2" --name installed-dvd --port 10543 \
@@ -161,7 +183,7 @@ dvd)
 vga)
 	step "vga installer: live system"
 	MEDIA=$(unpack "${P}-vga-amd64.img.bz2")
-	python3 -u "${HERE}/imagetest.py" boot --disk "${MEDIA}" --usb --name vga --port 10544 --lan "${LAN}" --out "${LOGS}"
+	python3 -u "${HERE}/imagetest.py" boot --disk "${MEDIA}" --ide --name vga --port 10544 --lan "${LAN}" --out "${LOGS}"
 	rm -f "${MEDIA}"
 	;;
 vm)

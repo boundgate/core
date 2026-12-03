@@ -14,6 +14,11 @@ on:
   pull_request:
     branches: [boundgate]
   workflow_dispatch:
+    inputs:
+      images:
+        description: "Build and test the installer and disk images"
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       version:
@@ -24,6 +29,10 @@ on:
         description: "Commit to build"
         type: string
         required: true
+      images:
+        description: "Build and test the installer and disk images"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -45,6 +54,7 @@ jobs:
     timeout-minutes: 20
     outputs:
       version: ${{ steps.version.outputs.version }}
+      images: ${{ steps.images.outputs.images }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,12 +74,32 @@ jobs:
           echo "version=$v" >> "$GITHUB_OUTPUT"
           echo "Package version: $v" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Images wanted
+        # the release and a manual run ask for them; a push builds them when it changes the image scripts
+        id: images
+        env:
+          INPUT_IMAGES: ${{ inputs.images }}
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -eu
+          images=false
+          [ "${INPUT_IMAGES:-false}" = true ] && images=true
+          if [ "$EVENT" = push ] && [ "$images" = false ]; then
+            base=$BEFORE
+            git cat-file -e "$base^{commit}" 2>/dev/null || base=$(git rev-parse HEAD~1)
+            if git diff --name-only "$base" HEAD | grep -Eq '^(boundgate/ci/image/|\.github/workflows/images\.yml$)'; then
+              images=true
+            fi
+          fi
+          echo "images=$images" | tee -a "$GITHUB_OUTPUT"
+
       - name: Workflow allow-list
         # an upstream merge must never bring a workflow that runs with this repository's secrets
         run: |
           set -eu
           found=$(cd .github/workflows && ls | sort | tr '\n' ' ')
-          want="ci.yml release.yml upstream-sync.yml "
+          want="ci.yml images.yml release.yml upstream-sync.yml "
           [ "$found" = "$want" ] || { echo "::error::unexpected workflow files: $found (allowed: $want)"; exit 1; }
 
       - name: Content check (vendor names)
@@ -367,3 +397,14 @@ jobs:
           path: ${{ runner.temp }}/logs
           if-no-files-found: ignore
           retention-days: 14
+
+  images:
+    name: Images
+    needs: [static, build]
+    if: needs.static.outputs.images == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/images.yml
+    with:
+      version: ${{ needs.static.outputs.version }}
+      ref: ${{ inputs.ref || github.sha }}

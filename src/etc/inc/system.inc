@@ -871,12 +871,11 @@ function system_firmware_configure($verbose = false)
 
          /* offer visibility of errors only */
          pass_safe($script . '> /dev/null');
-
-        /* make a note about repo being handled */
-        service_log(' ' . preg_replace('/\..*?$/', '', $basename));
     }
 
-    service_log("\n");
+    /* Boundgate: the repository scripts are named after their repositories (upstream's included), the boot
+     * console only reports completion */
+    service_log(" done.\n");
 }
 
 function system_trust_configure($verbose = false)

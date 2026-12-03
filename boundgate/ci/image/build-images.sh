@@ -10,7 +10,8 @@
 #
 # Environment: BG_SERIES (default 26.7), BG_IMAGE_DIR (work directory, default /tmp/bgimage), BG_CACHE
 # (download cache, default BG_IMAGE_DIR/cache), BG_MEM (MB, default 2048), BG_CPUS (default 2),
-# BG_IMAGE_TYPES (default "serial vga nano"; vga also builds dvd, nano also builds vm).
+# BG_IMAGE_TYPES (default "serial vga nano"; vga also builds dvd, dvd builds only the ISO, nano also builds vm), BG_MIN_FREE_GB (free
+# space required in BG_IMAGE_DIR before starting, default 10 + 14 per type).
 # Host requirements: qemu-system-x86_64 with KVM, qemu-img, lbzip2, xz, genisoimage, curl, openssl, ssh.
 set -eu
 
@@ -38,11 +39,27 @@ step()
 	echo "==> [$(date -u +%H:%M:%S)] ${*}"
 }
 
+# disk space: the build VM's disk grows to about 12 GB per image type (tree, images, packages), plus the
+# decompressed upstream images and the results; refuse to start when the work directory's file system has
+# less than that plus a reserve (shared hosts run other VMs on the same disk)
+NTYPES=$(echo "${TYPES}" | wc -w)
+NEED=${BG_MIN_FREE_GB:-$((10 + 14 * NTYPES))}
+FREE=$(df -Pk "${D}" | awk 'NR == 2 { print int($4 / 1048576) }')
+if [ "${FREE}" -lt "${NEED}" ]; then
+	echo "build-images.sh: only ${FREE} GB free on the file system of ${D}, ${NEED} GB needed for '${TYPES}'" \
+	    "(BG_MIN_FREE_GB overrides; build fewer types with BG_IMAGE_TYPES)" >&2
+	exit 1
+fi
+echo "disk: ${FREE} GB free, ${NEED} GB needed"
+
 step "Upstream ${SERIES} images"
-sh "${HERE}/upstream.sh" "${SERIES}" "${CACHE}" ${TYPES}
+# shellcheck disable=SC2046
+sh "${HERE}/upstream.sh" "${SERIES}" "${CACHE}" $(echo " ${TYPES} " | sed 's/ dvd / vga /')
 for T in serial vga nano; do
 	rm -f "${D}/up-${T}.img"
-	case " ${TYPES} " in *" ${T} "*) ;; *) truncate -s 1M "${D}/up-${T}.img"; continue ;; esac
+	# the ISO is made from the vga image's tree
+	case " ${TYPES} " in *" ${T} "*) ;; *" dvd "*) [ "${T}" = vga ] || { truncate -s 1M "${D}/up-${T}.img"; continue; } ;;
+	*) truncate -s 1M "${D}/up-${T}.img"; continue ;; esac
 	lbzip2 -dc "${CACHE}/OPNsense-${SERIES}-${T}-amd64.img.bz2" > "${D}/up-${T}.img"
 done
 ls -l "${D}"/up-*.img
@@ -69,6 +86,9 @@ mkdir -p seed
 echo "instance-id: boundgate-image-$(date +%s)" > seed/meta-data
 cat > seed/user-data <<EOF
 #cloud-config
+# no first-boot upgrade of the build machine's own base system (time and disk; it is thrown away)
+package_update: false
+package_upgrade: false
 runcmd:
   - mkdir -p /root/.ssh
   - echo '$(cat id_ed25519.pub)' > /root/.ssh/authorized_keys
@@ -120,6 +140,8 @@ for F in $(${SSH} 'cd /root/bg/out && ls'); do
 done
 ${SSH} 'shutdown -p now' > /dev/null 2>&1 || true
 sleep 5
+# the build VM's disk is not needed again
+rm -f "${D}/disk.qcow2" "${D}"/up-*.img
 
 step "Result"
 cd "${OUT}"
