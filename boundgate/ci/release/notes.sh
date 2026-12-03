@@ -60,9 +60,9 @@ if [ -n "${ASSETS:-}" ] && ls "${ASSETS}"/Boundgate-"${VERSION}"-*-amd64.* > /de
 	echo
 	echo "Decompress a \`.bz2\` image before use (\`bunzip2\`, or 7-Zip on Windows) and write the USB images to the"
 	echo "whole stick (for example \`dd if=Boundgate-${VERSION}-vga-amd64.img of=/dev/<stick> bs=1M\`). The installer"
-	echo "starts after logging in as \`installer\` (password \`opnsense\`); the factory login of the installed system"
+	echo "starts after logging in as \`installer\` (password \`boundgate\`); the factory login of the installed system"
 	LAN=$(sed -n '/<lan>/,/<\/lan>/s/.*<ipaddr>\([0-9.]*\)<\/ipaddr>.*/\1/p' "${HERE}/../../../src/etc/config.xml.sample" | head -n 1)
-	echo "is \`root\` with password \`opnsense\`, the web interface is on https://${LAN} (LAN)."
+	echo "is \`root\` with password \`boundgate\`, the web interface is on https://${LAN} (LAN)."
 	echo
 	echo "## Verify your download"
 	echo
@@ -83,6 +83,8 @@ if [ -n "${ASSETS:-}" ] && ls "${ASSETS}"/Boundgate-"${VERSION}"-*-amd64.* > /de
 fi
 
 echo "## Upgrade"
+echo
+echo "Default login: root / boundgate (change it in the setup wizard)"
 echo
 echo "Firewalls running Boundgate update from **System > Firmware** (or option 12 on the console). The update"
 echo "comes from the signed package repository https://pkg.boundgate.org/ together with the upstream packages."

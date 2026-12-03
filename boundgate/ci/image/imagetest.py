@@ -31,6 +31,11 @@ import ssl
 import http.cookiejar
 import zlib
 
+# factory password of Boundgate (src/etc/config.xml.sample, root; the live system's installer login uses the
+# same) and the upstream one, which must not work
+FACTORY_PASSWORD = "boundgate"
+FORMER_PASSWORD = "opnsense"
+
 ANSI = re.compile(r"\x1b(\[[0-9;?]*[ -/]*[@-~]|\][^\x07]*\x07|[()][0-9A-Za-z]|[=>78DEHMc])")
 # "OPNsense" may appear only in the credit / licence wording and in the kernel's build identifier, which is
 # part of the upstream-signed kernel set
@@ -345,9 +350,26 @@ def do_install(args):
         vm.snap("01-live-login")
         if not (args.kind == "dvd" and args.serial_only):
             vm.screendump("01-live-login-vga")
+        # factory logins of the live system: the upstream password is refused for root and installer,
+        # Boundgate's opens the console menu (root) and starts the installer (installer)
+        for user in ("root", "installer"):
+            vm.send(user + "\r")
+            vm.expect(r"Password:", 60)
+            vm.send(FORMER_PASSWORD + "\r")
+            vm.expect(r"Login incorrect", 60)
+            vm.expect(r"login:", 60)
+        vm.send("root\r")
+        vm.expect(r"Password:", 60)
+        vm.send(FACTORY_PASSWORD + "\r")
+        vm.expect(r"Enter an option", 120)
+        vm.send("0\r")
+        vm.expect(r"login:", 60)
+        login_note = "live system: root / %s and installer / %s refused, root / %s accepted" % (
+            FORMER_PASSWORD, FORMER_PASSWORD, FACTORY_PASSWORD)
+        log(login_note)
         vm.send("installer\r")
         vm.expect(r"Password:", 60)
-        vm.send("opnsense\r")
+        vm.send(FACTORY_PASSWORD + "\r")
         # the keymap selection only appears on a VGA console
         m = vm.expect(r"(Keymap Selection|Choose one of the following tasks)", 300)
         if m.group(1).startswith("Keymap"):
@@ -393,8 +415,8 @@ def do_install(args):
         vm.snap("07-progress")
         # after the copy: root password (kept at the factory default), final menu, power off. The dialogs are
         # told apart on the rendered screen (pyte): each new dialog is answered once
-        states = [("select a password", "password", "opnsense\r"), ("confirm the password", "password-confirm",
-                  "opnsense\r"), ("did not match", None, None), ("Final Configuration", "final", "C\r"),
+        states = [("select a password", "password", FACTORY_PASSWORD + "\r"), ("confirm the password",
+                  "password-confirm", FACTORY_PASSWORD + "\r"), ("did not match", None, None), ("Final Configuration", "final", "C\r"),
                   ("Installation Complete", "complete", "H\r")]
         if vm.screen is None:
             raise RuntimeError("the installer test needs pyte (python3-pyte) to read the dialogs")
@@ -476,13 +498,23 @@ def gui_login(port):
     title = title.group(1).strip() if title else ""
     if "Boundgate" not in page or brand_findings(re.sub(r"<[^>]+>", " ", page)):
         raise RuntimeError("login page is not Boundgate's (title %r)" % title)
-    hidden = dict(re.findall(r'<input[^>]*type="hidden"[^>]*name="([^"]+)"[^>]*value="([^"]*)"', page))
-    hidden.update({"usernamefld": "root", "passwordfld": "opnsense", "login": "1"})
-    with opener.open(base + "/", urllib.parse.urlencode(hidden).encode(), timeout=60) as resp:
-        after = resp.read().decode("utf-8", "replace")
-    if "passwordfld" in after:
-        raise RuntimeError("factory login root / opnsense was refused")
-    return "login page %r, factory login accepted" % title
+
+    def attempt(password):
+        """ a login with a fresh form (CSRF token): True when accepted """
+        with opener.open(base + "/", timeout=60) as resp:
+            form = resp.read().decode("utf-8", "replace")
+        hidden = dict(re.findall(r'<input[^>]*type="hidden"[^>]*name="([^"]+)"[^>]*value="([^"]*)"', form))
+        hidden.update({"usernamefld": "root", "passwordfld": password, "login": "1"})
+        with opener.open(base + "/", urllib.parse.urlencode(hidden).encode(), timeout=60) as resp:
+            after = resp.read().decode("utf-8", "replace")
+        return "passwordfld" not in after
+
+    # the upstream factory password is not Boundgate's
+    if attempt(FORMER_PASSWORD):
+        raise RuntimeError("the web GUI accepted root / %s (the upstream factory password)" % FORMER_PASSWORD)
+    if not attempt(FACTORY_PASSWORD):
+        raise RuntimeError("factory login root / %s was refused" % FACTORY_PASSWORD)
+    return "login page %r, root / %s accepted, root / %s refused" % (title, FACTORY_PASSWORD, FORMER_PASSWORD)
 
 
 def do_boot(args):

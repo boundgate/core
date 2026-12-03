@@ -198,8 +198,16 @@ provision()
 	# BG_FACTORY_STATE=1: record the factory system's state first (policy takeover, filter rules, NAT mode)
 	FACTORY="sleep=0"
 	[ -n "${BG_FACTORY_STATE:-}" ] && FACTORY="send=sh -c '/usr/local/opnsense/scripts/policy/takeover.php --status | head -c 1500; echo; echo RULES \`pfctl -s rules | wc -l\`; pfctl -s rules | head -n 40; echo FACTORY-\"\"STATE'\r"
+	# factory password: the upstream image's, or Boundgate's on a Boundgate image, which must refuse the
+	# upstream one (checked first)
+	PASS=opnsense
+	set -- "expect=login:@1100"
+	if [ -n "${BG_IMAGE:-}" ]; then
+		PASS=boundgate
+		set -- "$@" "send=root\r" "expect=Password:@60" "send=opnsense\r" "expect=Login incorrect@60" "expect=login:@60"
+	fi
 	timeout 1200 python3 "${HERE}/console.py" "${D}/console.sock" \
-	    "expect=login:@1100" "send=root\r" "expect=Password:@60" "send=opnsense\r" \
+	    "$@" "send=root\r" "expect=Password:@60" "send=${PASS}\r" \
 	    "expect=Enter an option:@120" "send=8\r" "expect=# @60" "${FACTORY}" "sleep=5" \
 	    "send=mkdir -p /tmp/imp; mount_msdosfs -o ro /dev/vtbd1 /tmp/imp && cp /tmp/imp/conf/config.xml /conf/config.xml && umount /tmp/imp && echo COPIED-\"\"OK\r" \
 	    "expect=COPIED-OK@60" "send=shutdown -p now\r" "sleep=5" > "${D}/provision.log" 2>&1 || {

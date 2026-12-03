@@ -15,7 +15,8 @@ Checks (in this order):
   api         API smoke tests of the product's modules (policies, zones, SD-WAN, IPsec, WireGuard,
               OpenVPN, Wi-Fi, users)
   match       policy match: which policy a packet would hit
-  gui         login to the web GUI over HTTPS, every menu page returns 200 without PHP errors
+  gui         login to the web GUI over HTTPS, every menu page returns 200 without PHP errors; the setup wizard
+              has no menu entry and, once skipped, its page leads to the dashboard
   unit        the PHP unit tests of boundgate/tests (they need the firewall's framework)
   console     CLI console: ttyd is installed and a console session opens and answers through the web GUI
   natmode     NAT mode: a fresh factory configuration is in policy-based NAT mode (install scenario); a
@@ -303,7 +304,16 @@ def check_gui(args):
                 bad.append("%s: PHP error in the page: %s" % (url, re.sub(r"<[^>]+>", "", page[start:m.end() + 200])
                                                               .replace("\n", " ")[:300]))
     expect(not bad, "%d of %d menu pages failed:\n%s" % (len(bad), len(urls), "\n".join(bad)))
-    return "logged in, %d menu pages answered 200 in %d s" % (len(urls), time.time() - started)
+    # the setup wizard runs once: no menu entry, and once skipped (or finished) its page leads to the dashboard
+    expect(not any("/ui/policy_setup/wizard" in url for url in urls), "the menu has a Setup Wizard entry")
+    res = bgapi.post("/api/policy_setup/wizard/skip")
+    expect(res.get("result") == "done", "wizard skip answered %s" % json.dumps(res)[:200])
+    status, final, page = fetch("/ui/policy_setup/wizard")
+    expect(status == 200 and urllib.parse.urlparse(final).path in ("/", "/index.php") and "passwordfld" not in page,
+           "after the wizard was skipped, /ui/policy_setup/wizard answered HTTP %d at %s instead of the dashboard"
+           % (status, final))
+    return "logged in, %d menu pages answered 200 in %d s; setup wizard: no menu entry, leads to the dashboard " \
+        "once skipped" % (len(urls), time.time() - started)
 
 
 def check_unit(args):

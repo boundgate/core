@@ -29,13 +29,17 @@
 namespace OPNsense\PolicySetup;
 
 /**
- * System > Setup Wizard page
+ * Setup wizard page (shown once, on the first login after installation)
  * @package OPNsense\PolicySetup
  */
 class WizardController extends \OPNsense\Base\IndexController
 {
     public function indexAction()
     {
+        // one-time: only offered while the installer's first boot marker is set (cleared on finish or skip)
+        if (!Wizard::firstBoot()) {
+            return $this->response->redirect('/', true);
+        }
         \OPNsense\Policy\Assets::bind($this->view);
         $this->view->firstBoot = Wizard::firstBoot() ? '1' : '0';
         $this->view->pick('OPNsense/PolicySetup/wizard');
