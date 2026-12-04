@@ -686,7 +686,7 @@
         const columns = [
             {id: 'name', title: tr.name, minWidth: 140, grow: 1.4, fixed: true,
                 render: (r) => O.nameCell(r.name, null, L.plainText(r.comments || '')), text: (r) => r.name},
-            {id: 'servers', title: tr.detectServer, minWidth: 130, grow: 1.2, priority: 1, render: (r) => O.lines(L.splitList(r.servers)), text: (r) => r.servers},
+            {id: 'servers', title: tr.detectServer, minWidth: 130, grow: 1.2, priority: 1, render: (r) => O.lines(serverList(r)), text: (r) => serverList(r).join(', ')},
             {id: 'protocol', title: tr.protocol, minWidth: 70, grow: 0.5, priority: 2,
                 text: (r) => (protoText[r.protocol] || r.protocol) + (r.family === 'inet6' ? ' (IPv6)' : '')},
             {id: 'latency', title: tr.latency, minWidth: 150, grow: 1.2, priority: 1, render: (r) => liveCell(r, 'latency', fmtMs), text: (r) => liveText(r, 'latency', fmtMs)},
@@ -729,6 +729,14 @@
     }
 
     /** measurement window of an SLA: "last 30 probes ≈ 15 s" */
+    /* servers of a check: ping and DNS checks may probe the system DNS servers instead of their own list */
+    function serverList(r) {
+        if (r.server_source === 'system_dns' && ['ping', 'dns'].indexOf(r.protocol) !== -1) {
+            return (Array.isArray(r.system_servers) ? r.system_servers : []).concat(['(' + tr.systemDns + ')']);
+        }
+        return L.splitList(r.servers);
+    }
+
     function windowText(r) {
         const count = parseInt(r.probe_count, 10) || 30;
         const seconds = count * (parseInt(r.interval, 10) || 500) / 1000;
@@ -896,7 +904,7 @@
                     hint.hidden = !!row;
                     panel.hidden = !row;
                     if (row) {
-                        title.textContent = row.name + ' · ' + L.splitList(row.servers).join(', ') + ' · ' + windowText(row);
+                        title.textContent = row.name + ' · ' + serverList(row).join(', ') + ' · ' + windowText(row);
                         if (changed) {
                             refresh();
                         }
@@ -1096,8 +1104,11 @@
                         {id: 'name', type: 'text', label: tr.name, required: true, maxlength: 35},
                         {id: 'family', type: 'toggle', label: tr.ipVersion},
                         {id: 'protocol', type: 'toggle', label: tr.protocol, help: tr.protocolHelp},
+                        /* ping and DNS checks: own servers or the system DNS servers (like the reference's System DNS) */
+                        {id: 'server_source', type: 'toggle', label: tr.server, help: tr.serverSourceHelp, visibleWhen: proto(['ping', 'dns'])},
                         /* one or two servers, one per row (shared multitext field), stored comma separated */
-                        {id: 'servers', type: 'multitext', ip: 'host', label: tr.server, required: true, help: tr.serverHelp, hint: '203.0.113.53',
+                        {id: 'servers', type: 'multitext', ip: 'host', label: tr.servers, required: true, help: tr.serverHelp, hint: '203.0.113.53',
+                            visibleWhen: (v) => v.server_source !== 'system_dns' || ['ping', 'dns'].indexOf(v.protocol) === -1,
                             max: 2, addLabel: tr.addServer,
                             validateItem: (v) => (OSP.util.addressFamily(v) && v.indexOf('/') === -1 || OSP.util.isFqdn(v) ? '' : tr.badServer)},
                         {id: 'port', type: 'number', label: tr.port, help: tr.portHelp, visibleWhen: proto(['http', 'https', 'dns', 'tcp_connect'])},

@@ -34,7 +34,7 @@ use OPNsense\Firewall\Util;
 
 /**
  * SD-WAN: zones (virtual interfaces for policies), members (interface + gateways), performance SLAs (health
- * checks run by policy_sdwand) and steering rules. See boundgate/docs-internal/sdwan-design.md.
+ * checks run by policy_sdwand) and steering rules. See os-policy/docs/sdwan-design.md.
  * Kept apart from the policy model, the policy engine keeps loading when this module is absent.
  * @package OPNsense\PolicySdwan
  */
@@ -74,6 +74,15 @@ class PolicySdwan extends BaseModel
     public static function listOf(string $raw): array
     {
         return array_values(array_filter(array_map('trim', explode(',', $raw)), fn($v) => $v !== ''));
+    }
+
+    /**
+     * @param \OPNsense\Base\FieldTypes\BaseField $check checks.check node
+     * @return bool the check probes the system DNS servers instead of its own server list (ping and DNS checks only)
+     */
+    public static function usesSystemDns($check): bool
+    {
+        return (string)$check->server_source === 'system_dns' && in_array((string)$check->protocol, ['ping', 'dns'], true);
     }
 
     /**
@@ -178,7 +187,10 @@ class PolicySdwan extends BaseModel
                 continue;
             }
             $family = (string)$check->family;
-            foreach (self::listOf((string)$check->servers) as $server) {
+            if (!self::usesSystemDns($check) && $check->servers->isEmpty()) {
+                $messages->appendMessage(new Message(gettext('Enter one or two servers.'), $check->servers->__reference));
+            }
+            foreach (self::usesSystemDns($check) ? [] : self::listOf((string)$check->servers) as $server) {
                 if (Util::isIpAddress($server)) {
                     $is_v6 = strpos($server, ':') !== false;
                     if ($is_v6 !== ($family == 'inet6')) {

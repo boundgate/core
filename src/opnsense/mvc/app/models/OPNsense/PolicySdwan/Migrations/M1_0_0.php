@@ -32,14 +32,41 @@ use OPNsense\Base\BaseModelMigration;
 use OPNsense\PolicySdwan\PolicySdwan;
 
 /**
- * Factory zone (PolicySdwan::DEFAULT_ZONE), always present.
+ * Factory content, created once when the SD-WAN configuration is first set up (a new installation):
+ * the factory zone (PolicySdwan::DEFAULT_ZONE, always present) and the default performance SLA "Default_DNS",
+ * which pings the system DNS servers from every SD-WAN member, with the reference firewall's default timing and
+ * SLA target. Existing installations are left alone: on a configuration with members an added SLA would start
+ * probing and take dead members out of the routes on an upgrade.
  */
 class M1_0_0 extends BaseModelMigration
 {
+    const DEFAULT_SLA = 'Default_DNS';
+
     public function run($model)
     {
         if (!in_array(PolicySdwan::DEFAULT_ZONE, $model->zoneNames(), true)) {
             $model->zones->zone->Add()->setNodes(['name' => PolicySdwan::DEFAULT_ZONE]);
         }
+        foreach ($model->checks->check->iterateItems() as $check) {
+            if ((string)$check->name === self::DEFAULT_SLA) {
+                return;
+            }
+        }
+        $model->checks->check->Add()->setNodes([
+            'enabled' => '1',
+            'name' => self::DEFAULT_SLA,
+            'family' => 'inet',
+            'protocol' => 'ping',
+            'server_source' => 'system_dns',
+            'servers' => '',
+            'members' => '',            /* all SD-WAN members */
+            'interval' => '1000',
+            'timeout' => '1000',
+            'failtime' => '5',
+            'recoverytime' => '10',
+            'probe_count' => '30',
+            'update_routes' => '1',
+            'sla_targets' => '250:50:5', /* latency ms : jitter ms : packet loss % */
+        ]);
     }
 }

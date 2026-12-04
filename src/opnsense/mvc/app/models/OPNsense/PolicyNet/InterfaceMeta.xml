@@ -1,6 +1,6 @@
 <model>
     <mount>//OPNsense/PolicyNet/Interfaces</mount>
-    <version>1.0.2</version>
+    <version>1.0.8</version>
     <description>Interface role and administrative access, keyed by interface identifier (lan, wan, optN)</description>
     <items>
         <!-- global escape hatch, API only, like a CLI-only setting: overlapping interface subnets are rejected unless set -->

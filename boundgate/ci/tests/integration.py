@@ -5,6 +5,7 @@ usage: integration.py [--expect-version VERSION] [--only CHECK[,CHECK...]] [--re
 
 Checks (in this order):
   product     installed product, version, package database consistency
+  install     package install steps: takeover report, migrations re-run cleanly
   defaults    factory defaults: policy engine on (stock rules taken over), AntiVirus always on, inspection CA,
               GeoIP country data (Geo Blocking available), the firewall resolves pkg.boundgate.org; scenario
               install also: violation logging off, session logging on, no ACME interface, security-only default
@@ -551,6 +552,42 @@ def check_defaults(args):
          "pkg.boundgate.org through the firewall's DNS service:\n" + unbound[-800:])
     system = ssh("host -t A pkg.boundgate.org 2>&1", check=False)
     want("DNS (system resolver)", " has address " in system, "pkg.boundgate.org through resolv.conf:\n" + system[-500:])
+    # System > Configuration (Backup & Restore, Revisions): user menu only, no sidebar entry; the stock pages are gone
+    def shown(nodes, out):
+        # visible sidebar entries (hidden nodes only give pages their title and breadcrumb)
+        for node in nodes or []:
+            if (node.get("Visibility") or node.get("visibility") or "") not in ("hidden", "delete"):
+                out.append(node.get("Url") or node.get("url") or "")
+                shown(node.get("Children") or node.get("children"), out)
+        return out
+    tree = bgapi.get("/api/core/menu/tree")
+    urls = shown(tree if isinstance(tree, list) else tree.get("items", tree.get("menu", [])), [])
+    listed = [u for u in urls if u.startswith(("/ui/policy_config", "/diag_backup.php", "/ui/core/backup/history"))]
+    want("configuration pages", not listed, "in the sidebar menu: %s (expected user menu only)" % ", ".join(listed))
+    status, res = bgapi.call("GET", "/api/policy_config/revisions/settings")
+    want("configuration revisions", status == 200 and isinstance(res, dict) and "count" in res,
+         "GET /api/policy_config/revisions/settings answered HTTP %d" % status)
+    # setup wizard (validation only: an invalid host name keeps every call from saving anything)
+    wiz = (bgapi.get("/api/policy_setup/wizard/get") or {}).get("setup") or {}
+    want("wizard interfaces", wiz.get("wan_label") and wiz.get("lan_label"),
+         "WAN / LAN names as on the Interfaces page: %r / %r" % (wiz.get("wan_label"), wiz.get("lan_label")))
+    want("wizard DNS step", wiz.get("dns_mode") in ("resolver", "isp", "custom") and "dns_proto_dns" in wiz,
+         "DNS step values %r (expected the Network > DNS modes and protocols)" % {k: v for k, v in wiz.items() if k.startswith("dns")})
+    if args.factory:
+        want("wizard DNS default", wiz.get("dns_mode") == "isp", "DNS step starts at %r (expected ISP / WAN)" % wiz.get("dns_mode"))
+
+    def wizard_check(values):
+        res = bgapi.post("/api/policy_setup/wizard/finish", {"setup": dict(values, hostname="invalid_name!")})
+        return (res or {}).get("validations") or {}
+    v = wizard_check({"lan_v6": "none"})
+    want("wizard LAN without IPv6", "setup.dhcp6_mode" not in v and "setup.hostname" in v,
+         "LAN IPv6 None with IPv6 for clients unchanged: %s" % json.dumps(v)[:300])
+    other = "managed" if wiz.get("dhcp6_mode") != "managed" else "slaac"
+    v = wizard_check({"lan_v6": "none", "dhcp6_mode": other})
+    want("wizard IPv6 for clients", "setup.dhcp6_mode" in v, "IPv6 for clients without a LAN IPv6 address accepted: %s" % json.dumps(v)[:300])
+    v = wizard_check({"dns_mode": "custom", "dns_servers": "192.0.2.53", "dns_proto_dns": "0", "dns_proto_dot": "0",
+                      "dns_proto_doh": "0"})
+    want("wizard DNS protocols", "setup.dns_proto_dns" in v, "no DNS protocol accepted: %s" % json.dumps(v)[:300])
     if args.factory:
         # Unbound is upstream code: on the upstream image (vmtest.sh) its first boot already stored its settings, only
         # a Boundgate image starts from the product's DNS defaults
@@ -569,6 +606,47 @@ def check_defaults(args):
              "default profile blocks %r (expected the security categories only)" % d["webfilter_default"])
         want("VPN map location", d["location"] == ["manual", "51.5074", "-0.1278"],
              "%r (expected London, specified)" % d["location"])
+    # Log & Report: multicast and broadcast that stays on its link is Local Traffic, never Forward Traffic
+    link = ssh("cd /usr/local/opnsense/scripts/policylog && /usr/local/bin/python3 -c '"
+               "from lib import enrich; e = enrich.Enricher.__new__(enrich.Enricher); e.networks = []; "
+               "print([a for a in (\"224.0.0.251\", \"239.255.255.250\", \"ff02::fb\", \"255.255.255.255\") "
+               "if not e.not_routed(a)], [a for a in (\"192.0.2.1\", \"2001:db8::1\") if e.not_routed(a)])' 2>&1",
+               check=False).strip()
+    want("multicast in Forward Traffic", link.endswith("[] []"),
+         "link-local multicast / broadcast classed as forwarded (or unicast as local): %s" % link[-300:])
+    # Network > Interfaces: the factory LAN and WAN carry their roles; device detection never on WAN interfaces
+    if args.scenario == "install":
+        for ifkey in ("lan", "wan"):
+            info = (bgapi.get("/api/policy_net/interfaces/info/%s" % ifkey) or {}).get("interface") or {}
+            want("interface role %s" % ifkey, info.get("role") == ifkey,
+                 "role %r, alias %r (expected %s)" % (info.get("role"), info.get("descr"), ifkey))
+        wan = (bgapi.get("/api/policy_net/interfaces/get_item/wan") or {}).get("netif") or {}
+        want("WAN device detection", wan.get("device_detection") == "0", "%r (expected off)" % wan.get("device_detection"))
+        res = bgapi.post("/api/policy_net/interfaces/set_item/wan", {"netif": {"device_detection": "1"}})
+        want("WAN device detection refused", "netif.device_detection" in ((res or {}).get("validations") or {}),
+             "switching it on was not refused: %s" % json.dumps(res)[:300])
+    # Local-In always on, no anti-lockout rule: GUI and SSH on LAN come from its administrative access; a factory
+    # configuration starts without forward policies (implicit deny only)
+    rules = ssh("grep -ci 'anti-lockout' /tmp/rules.debug", check=False).strip()
+    want("anti-lockout", rules == "0", "%s anti-lockout rule(s) in /tmp/rules.debug (expected none)" % rules)
+    local = ssh("pfctl -a ospolicy_local -sr 2>/dev/null", check=False)
+    want("LAN administrative access", "admin:lan:https" in local and "admin:lan:ssh" in local,
+         "no HTTPS / SSH administrative access on LAN in the Local-In anchor:\n" + local[-600:])
+    if args.scenario == "install":
+        count = php("require_once('script/load_phalcon.php'); "
+                    "echo count(iterator_to_array((new OPNsense\\Policy\\Policy())->policies->policy->iterateItems())), "
+                    "\"\\n\";").strip().splitlines()[-1]
+        want("forward policies", count == "0", "%s firewall policies (expected none: implicit deny only)" % count)
+    # SD-WAN: the factory performance SLA pings the system DNS servers from every member (none at first)
+    if args.scenario == "install":
+        res = bgapi.post("/api/policy_sdwan/checks/search_check", {"current": 1, "rowCount": -1}) or {}
+        sla = [r for r in res.get("rows") or [] if r.get("name") == "Default_DNS"]
+        want("SD-WAN Default_DNS", len(sla) == 1 and sla[0].get("server_source") == "system_dns"
+             and sla[0].get("protocol") == "ping" and sla[0].get("members") in ("", None)
+             and sla[0].get("sla_targets") == "250:50:5" and sla[0].get("enabled") == "1",
+             "performance SLAs: %s" % json.dumps([{k: r.get(k) for k in ("name", "protocol", "server_source", "members",
+                                                                          "sla_targets", "enabled")}
+                                                    for r in res.get("rows") or []])[:400])
     expect(not bad, "factory defaults:\n" + "\n".join(bad))
     return "engine on, takeover done, AV on, CA %r, %d GeoIP networks, DNS resolves pkg.boundgate.org%s" % (
         d["ca"], d["geo_networks"], "; install defaults as listed" if args.scenario == "install" else "")

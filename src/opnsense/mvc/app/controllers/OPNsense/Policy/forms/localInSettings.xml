@@ -1,15 +1,9 @@
 <form>
     <field>
-        <id>localin.general.enabled</id>
-        <label>Enable Local-In policy</label>
-        <type>checkbox</type>
-        <help>Local-In policies decide traffic to the firewall itself, followed by the administrative access set per interface (Interfaces page), the automatic system services (DHCP/DHCPv6, neighbour discovery, DNS and NTP where the firewall serves them, VPN listeners) and the implicit deny. A hidden anti-lockout rule always keeps HTTPS (GUI) and SSH reachable on the LAN interface ahead of all Local-In policies; it is not listed here and can only be turned off with System: Settings: Administration "Disable anti-lockout" (do that only after an Administrative Access or Local-In policy lets you in). Changes are applied with a 60 second rollback timer.</help>
-    </field>
-    <field>
         <id>localin.general.implicit_deny</id>
         <label>Implicit deny</label>
         <type>dropdown</type>
-        <help>What happens to traffic to the firewall that no Local-In policy, administrative access or system service accepted.</help>
+        <help>Traffic to the firewall itself is decided in this order: the Local-In policies (first match: DENY drops, ACCEPT only exempts the traffic from later denies), the automatic system services (DHCP/DHCPv6, neighbour discovery, DNS and NTP where the firewall serves them, VPN listeners), the Administrative Access of each interface (Network: Interfaces), which is the only thing that opens HTTPS and SSH to the firewall, then the implicit deny. The implicit deny decides what happens to traffic none of them accepted. Changes are applied with a 60 second rollback timer: confirm them from a working session, or they are undone.</help>
     </field>
     <field>
         <id>localin.general.implicit_deny_log</id>
@@ -39,7 +33,7 @@
         <id>localin.general.scan_enabled</id>
         <label>Block port scanners</label>
         <type>checkbox</type>
-        <help>Sources whose connection attempts are blocked on many different ports within a short time are blocked on the selected interfaces for the block duration: to this firewall and through it (port forwards, routed networks). Before the Geo Blocking and the Local-In policies, also while the Local-In policies are off. Private addresses, the networks of the firewall's interfaces, the Never lock out list and the exceptions are never blocked. Detection reads the logged blocks: keep logging of the default deny (or of the Local-In implicit deny) on. Off by default.</help>
+        <help>Sources whose connection attempts are blocked on many different ports within a short time are blocked on the selected interfaces for the block duration: to this firewall and through it (port forwards, routed networks). Before the Geo Blocking and the Local-In policies. Private addresses, the networks of the firewall's interfaces, the Never lock out list and the exceptions are never blocked. Detection reads the logged blocks: keep logging of the default deny (or of the Local-In implicit deny) on. Off by default.</help>
     </field>
     <field>
         <id>localin.general.scan_interfaces</id>

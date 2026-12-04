@@ -59,7 +59,9 @@ use OPNsense\Firewall\Util;
  *  - the stock default rules ("Default allow LAN (IPv6) to any rule") are factory defaults, not user
  *    policy: like the internal port of the reference firewall they become administrative access HTTPS / SSH / PING on
  *    their interface (other services to the firewall come from the implicit system services); their
- *    forwarded part is only imported when the policy engine was not deciding forwarded traffic yet.
+ *    forwarded part is only imported when the policy engine was not deciding forwarded traffic yet and the
+ *    configuration is not a factory one (setup not run yet, or no rules but these defaults): a fresh
+ *    installation starts with the implicit deny only.
  * Converted originals are disabled (never deleted); the list is stored, restore() enables them again.
  */
 class Takeover
@@ -868,6 +870,19 @@ class Takeover
             }
         }
 
+        /* a factory configuration (first boot before the setup, or no rules but the stock defaults) gets no
+           forwarding policies from the stock default rules: only the implicit deny, like the reference firewall */
+        $factory = isset(Config::getInstance()->object()->trigger_initial_wizard);
+        if (!$factory) {
+            $factory = true;
+            foreach ($rules as $rule) {
+                if (!$this->isDefaultRule($rule)) {
+                    $factory = false;
+                    break;
+                }
+            }
+        }
+
         $in_order = array_merge($in_quick, array_reverse($in_last));
         $out_order = array_merge($out_quick, array_reverse($out_last));
 
@@ -929,6 +944,11 @@ class Takeover
                 if ($this->engineWasEnabled) {
                     $items[$rule['item']]['flags'][] = 'forwarded part not imported: the policy engine already ' .
                         'decided forwarded traffic, this rule had no effect on it';
+                    continue;
+                }
+                if ($factory) {
+                    $items[$rule['item']]['flags'][] = 'forwarded part not imported: factory configuration, ' .
+                        'forwarded traffic starts with the implicit deny';
                     continue;
                 }
             } elseif ($self && $rule['origin'] != 'dnat') {
@@ -1774,6 +1794,47 @@ class Takeover
             $services->services->service->del($uuid);
         }
         $services->serializeToConfig(false, true);
+    }
+
+    /**
+     * A completed run belongs to the running configuration when the policies it created are in it, or the stock
+     * rules it disabled are still disabled in it. After the whole configuration was replaced (a configuration
+     * copied onto an installed image, an imported or restored one) neither holds and the run is of a former
+     * configuration. A run that neither created nor disabled anything can not be told apart and counts.
+     * @param array $run entry of state()['runs']
+     * @return bool
+     */
+    public static function appliesHere(array $run): bool
+    {
+        $created = $run['created']['policy'] ?? [];
+        $disabled = $run['disabled'] ?? [];
+        if (empty($created) && empty($disabled['mvc']) && empty($disabled['legacy']) && empty($disabled['dnat'])) {
+            return true;
+        }
+        if (!empty($created)) {
+            foreach ((new Policy())->policies->policy->iterateItems() as $uuid => $item) {
+                if (in_array($uuid, $created, true)) {
+                    return true;
+                }
+            }
+        }
+        if (!empty($disabled['mvc'])) {
+            $filter = new Filter();
+            foreach ($disabled['mvc'] as $uuid) {
+                $node = $filter->getNodeByReference('rules.rule.' . $uuid);
+                if ($node !== null && empty((string)$node->enabled)) {
+                    return true;
+                }
+            }
+        }
+        $cfg = Config::getInstance()->object();
+        foreach ($disabled['legacy'] ?? [] as $entry) {
+            $node = $cfg->filter->rule[(int)($entry['index'] ?? -1)] ?? null;
+            if ($node !== null && isset($node->disabled) && (string)($node->descr ?? '') === (string)($entry['description'] ?? '')) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

@@ -1,14 +1,14 @@
 <model>
     <mount>//OPNsense/Policy/LocalIn</mount>
-    <version>1.0.1</version>
+    <version>1.0.2</version>
     <!-- own prefix, the default "M" would also glob the Service migrations (MS*) in this folder -->
     <migration_prefix>MLI</migration_prefix>
     <description>Local-In policies: traffic to the firewall itself, first match before the implicit services and the administrative access. They only restrict: DENY drops, ACCEPT opens nothing (it exempts the traffic from later denies); Administrative Access opens the management services.</description>
     <items>
         <general>
-            <!-- read by PolicyNet (administrative access is only enforced while this is set) -->
+            <!-- always on (no setting; LocalIn::serializeToConfig() and migration MLI1_0_2 keep it set), kept for its readers -->
             <enabled type="BooleanField">
-                <Default>0</Default>
+                <Default>1</Default>
                 <Required>Y</Required>
             </enabled>
             <!--

@@ -65,6 +65,35 @@
             return toggle(list);
         }
 
+        /* LAN IPv6 like the interface editor: none, manual, or delegated from WAN when WAN asks for a prefix */
+        function lanV6Options() {
+            const list = [['none', tr('none')], ['static', tr('manual')]];
+            if (pdSupported()) {
+                list.splice(1, 0, ['track', tr('v6Track')]);
+            }
+            return initial.lan_v6 === 'track' ? toggle(list) : keepOption('lan_v6', list);
+        }
+
+        function pdSupported() {
+            return !fs || fs.get('wan_v6') === 'dhcp6' && fs.get('wan_pd_len') !== 'none';
+        }
+
+        /* without an IPv6 address on LAN there is no IPv6 for clients: Off, not changeable */
+        function syncClients() {
+            const none = fs.get('lan_v6') === 'none';
+            if (none && fs.get('dhcp6_mode') !== 'off') {
+                fs.set('dhcp6_mode', 'off', true);
+            }
+            const widget = fs.widgets.dhcp6_mode;
+            if (widget && widget.setDisabled) {
+                widget.setDisabled(none);
+            }
+        }
+
+        function ifIntro(key, label) {
+            return label ? tr(key) + ' ' + fmt('interfaceIs', label) : tr(key);
+        }
+
         function steps() {
             return [
                 {key: 'system', title: tr('stepSystem'), intro: tr('introSystem'), fields: [
@@ -78,7 +107,7 @@
                     {id: 'password', label: tr('newPassword'), inputType: 'password', help: tr('passwordHelp')},
                     {id: 'password_confirm', label: tr('confirmPassword'), inputType: 'password'}
                 ]},
-                {key: 'wan', title: tr('stepWan'), intro: tr('introWan'), absent: initial.wan_present !== '1', fields: [
+                {key: 'wan', title: tr('stepWan'), intro: ifIntro('introWan', initial.wan_label), absent: initial.wan_present !== '1', fields: [
                     {id: 'h_wan4', type: 'static', local: true, noLabel: true, render: () => el('h4', {class: 'osu-sub', text: 'IPv4'})},
                     {id: 'wan_v4', type: 'toggle', label: tr('addressingMode'),
                         options: keepOption('wan_v4', [['dhcp', 'DHCP'], ['static', tr('manual')], ['pppoe', 'PPPoE']])},
@@ -100,28 +129,29 @@
                         visibleWhen: {field: 'wan_v6', is: 'dhcp6'},
                         options: toggle([['none', tr('noPrefix')], ['0', '/64'], ['4', '/60'], ['8', '/56'], ['16', '/48']])}
                 ]},
-                {key: 'lan', title: tr('stepLan'), intro: tr('introLan'), absent: initial.lan_present !== '1', fields: [
+                {key: 'lan', title: tr('stepLan'), intro: ifIntro('introLan', initial.lan_label), absent: initial.lan_present !== '1', fields: [
                     {id: 'h_lan4', type: 'static', local: true, noLabel: true, render: () => el('h4', {class: 'osu-sub', text: 'IPv4'})},
                     {id: 'lan_v4', type: 'toggle', label: tr('addressingMode'), visibleWhen: () => initial.lan_v4 !== 'static',
                         options: keepOption('lan_v4', [['static', tr('manual')]])},
-                    {id: 'lan_address', label: tr('ipNetmask'), required: true, hint: '192.0.2.1/24', ip: 'cidr',
+                    {id: 'lan_address', label: tr('ipNetmask'), required: true, hint: '192.168.1.1/24', ip: 'cidr',
                         visibleWhen: {field: 'lan_v4', is: 'static'}, help: tr('lanAddressHelp'), onChange: suggestRange},
                     {id: 'dhcp_enabled', type: 'switch', label: tr('dhcpServer'), visibleWhen: {field: 'lan_v4', is: 'static'}},
-                    {id: 'dhcp_start', label: tr('rangeStart'), required: true, ip: 'address', hint: '192.0.2.100',
+                    {id: 'dhcp_start', label: tr('rangeStart'), required: true, ip: 'address', hint: '192.168.1.100',
                         visibleWhen: [{field: 'lan_v4', is: 'static'}, {field: 'dhcp_enabled', is: '1'}]},
-                    {id: 'dhcp_end', label: tr('rangeEnd'), required: true, ip: 'address', hint: '192.0.2.199',
+                    {id: 'dhcp_end', label: tr('rangeEnd'), required: true, ip: 'address', hint: '192.168.1.199',
                         visibleWhen: [{field: 'lan_v4', is: 'static'}, {field: 'dhcp_enabled', is: '1'}]},
                     {id: 'dhcpnote', type: 'static', local: true, noLabel: true,
                         visibleWhen: [{field: 'lan_v4', is: 'static'}, {field: 'dhcp_enabled', is: '1'}],
                         render: () => el('div', {class: 'osp-help', text: tr('dhcpNote')})},
                     {id: 'h_lan6', type: 'static', local: true, noLabel: true, render: () => el('h4', {class: 'osu-sub', text: 'IPv6'})},
-                    {id: 'lan_v6', type: 'toggle', label: tr('addressingMode'),
-                        options: keepOption('lan_v6', [['none', tr('none')], ['track', tr('v6Track')], ['static', tr('manual')]])},
+                    {id: 'lan_v6', type: 'toggle', label: tr('addressingMode'), help: () => (pdSupported() ? tr('lanV6Help') : tr('lanV6NoPd')),
+                        options: () => lanV6Options(), onChange: syncClients},
                     {id: 'lan_address6', label: tr('ipPrefix'), required: true, hint: '2001:db8:1::1/64', ip: 'cidr',
                         visibleWhen: {field: 'lan_v6', is: 'static'}},
                     {id: 'dhcp6_mode', type: 'select', label: tr('v6Clients'), help: tr('v6ClientsHelp'),
-                        visibleWhen: {field: 'lan_v6', not: 'none'},
                         options: toggle([['off', tr('off')], ['slaac', 'SLAAC'], ['slaac_dns', tr('slaacDns')], ['managed', tr('dhcp6Managed')]])},
+                    {id: 'dhcp6note', type: 'static', local: true, noLabel: true, visibleWhen: {field: 'lan_v6', is: 'none'},
+                        render: () => el('div', {class: 'osp-help', text: tr('v6ClientsNeedsAddress')})},
                     {id: 'dhcp6_start', label: tr('rangeStart'), required: true, hint: '::1000',
                         visibleWhen: [{field: 'lan_v6', not: 'none'}, {field: 'dhcp6_mode', is: 'managed'}]},
                     {id: 'dhcp6_end', label: tr('rangeEnd'), required: true, hint: '::2000',
@@ -131,6 +161,13 @@
                     {id: 'dns_mode', type: 'toggle', label: tr('dnsServers'), help: tr('dnsHelp'),
                         options: toggle([['resolver', tr('dnsResolver')], ['isp', tr('dnsIsp')], ['custom', tr('specify')]])},
                     {id: 'dns_servers', type: 'multitext', label: tr('servers'), required: true, ip: 'address', hint: '9.9.9.9',
+                        visibleWhen: {field: 'dns_mode', is: 'custom'}},
+                    {id: 'h_dnsproto', type: 'static', local: true, noLabel: true, visibleWhen: {field: 'dns_mode', is: 'custom'},
+                        render: () => el('h4', {class: 'osu-sub', text: tr('dnsProtocols')})},
+                    {id: 'dns_proto_dns', type: 'switch', label: tr('protoDns'), help: tr('protoDnsHelp'), visibleWhen: {field: 'dns_mode', is: 'custom'}},
+                    {id: 'dns_proto_dot', type: 'switch', label: tr('protoTls'), help: tr('protoTlsHelp'), visibleWhen: {field: 'dns_mode', is: 'custom'}},
+                    {id: 'dns_proto_doh', type: 'switch', label: tr('protoHttps'),
+                        help: () => (initial.dns_doh_available === '1' ? tr('protoHttpsHelp') : tr('protoHttpsMissing')),
                         visibleWhen: {field: 'dns_mode', is: 'custom'}},
                     {id: 'ntp_mode', type: 'toggle', label: tr('ntpServers'), help: tr('ntpHelp'),
                         options: toggle([['default', tr('ntpDefault')], ['custom', tr('specify')]])},
@@ -172,6 +209,7 @@
             lan_v6: 'LAN IPv6', lan_address6: 'LAN ' + tr('ipPrefix'), dhcp6_mode: tr('v6Clients'),
             dhcp6_start: 'DHCPv6 ' + tr('rangeStart'), dhcp6_end: 'DHCPv6 ' + tr('rangeEnd'),
             dns_mode: tr('dnsServers'), dns_servers: tr('dnsServers') + ': ' + tr('servers'),
+            dns_proto_dns: tr('protoDns'), dns_proto_dot: tr('protoTls'), dns_proto_doh: tr('protoHttps'),
             ntp_mode: tr('ntpServers'), ntp_servers: tr('ntpServers') + ': ' + tr('servers')
         });
 
@@ -183,8 +221,8 @@
             if (field && field.type === 'switch') {
                 return value === '1' ? tr('on') : tr('off');
             }
-            if (field && (field.options || []).length) {
-                const opt = field.options.find((o) => o.value === value);
+            if (field && field.options) {
+                const opt = fs.optionsFor(field).find((o) => o.value === value);
                 if (opt) {
                     return opt.label;
                 }
@@ -264,10 +302,16 @@
             clear(body);
             fs.rows = {};
             fs.widgets = {};
+            if (step.key === 'lan' && fs.get('lan_v6') === 'track' && !pdSupported()) {
+                fs.set('lan_v6', 'none', true);
+            }
             const rows = step.fields.map((f) => fs.renderRow(fs.field(f.id)));
             append(body, [el('section', {class: 'osp-section'}, el('div', {class: 'osp-rows'}, rows)),
                 el('button', {type: 'submit', hidden: true, tabIndex: -1, 'aria-hidden': 'true'})]);
             fs.updateVisibility();
+            if (step.key === 'lan') {
+                syncClients();
+            }
             const last = current === STEPS.length - 1;
             clear(foot);
             append(foot, [

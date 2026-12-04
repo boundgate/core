@@ -95,7 +95,12 @@ class InterfaceManager
             }
             $form->setNodes($inventory->formData($found));
         }
-        return $form->getNodes();
+        $nodes = $form->getNodes();
+        /* the editor hides device detection on WAN interfaces (never on WAN, refused on save): the role is checked
+           there as it is edited, this is the reason from SD-WAN or zone membership */
+        $nodes['detection_blocked'] = $id !== null && $found['identifier'] !== '' ?
+            (string)DeviceDiscovery::wanReason($found['identifier'], '', DeviceDiscovery::roles()) : '';
+        return $nodes;
     }
 
     /**
@@ -161,6 +166,15 @@ class InterfaceManager
                     $found['identifier'],
                     $why
                 );
+            }
+        }
+        /* device detection never runs on WAN interfaces: refused when asked for, switched off when the role changes */
+        if ((string)$form->device_detection === '1') {
+            $wan = DeviceDiscovery::wanReason($found['identifier'] ?? '', (string)$form->role, DeviceDiscovery::roles());
+            if ($wan !== null && (string)($input['device_detection'] ?? '') === '1') {
+                $errors['device_detection'][] = sprintf(gettext('Device detection is not available on WAN interfaces. %s'), $wan);
+            } elseif ($wan !== null) {
+                $form->device_detection = '0';
             }
         }
         foreach (['admin_access' => 'IPv4', 'admin_access6' => 'IPv6'] as $field => $family) {
@@ -874,7 +888,7 @@ class InterfaceManager
 
     /**
      * Why an interface carries management access to this firewall, or null when it doesn't:
-     * the interface this web session arrived on, or the LAN anti-lockout interface.
+     * the interface this web session arrived on.
      * @param string $ifkey interface identifier
      * @return string|null reason
      */
@@ -888,13 +902,6 @@ class InterfaceManager
         $server = strtolower(preg_replace('/%.*$/', '', $_SERVER['SERVER_ADDR'] ?? ''));
         if ($server !== '' && in_array($server, [strtolower((string)$conf->ipaddr), strtolower((string)$conf->ipaddrv6)])) {
             return gettext('your current session reaches the firewall through it');
-        }
-        $antilockout = empty((string)($cfg->system->webgui->noantilockout ?? ''));
-        if ($antilockout) {
-            $lockoutIf = isset($cfg->interfaces->lan) ? 'lan' : (count($cfg->interfaces->children()) == 1 ? 'wan' : '');
-            if ($ifkey === $lockoutIf) {
-                return gettext('it carries the anti-lockout rule');
-            }
         }
         return null;
     }

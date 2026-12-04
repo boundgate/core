@@ -44,7 +44,7 @@ use OPNsense\PolicyNet\InterfaceMeta;
  *     then bogons / private networks per interface (stock anti-spoofing is not "quick", any pass overrides it),
  *     DHCP / DHCPv6 and the ICMPv6 neighbour discovery / MLD / errors are passed here, before the Local-In
  *     policies (documented deviation from the reference firewall: they can not be blocked by a policy),
- *  2. (no separate anti-lockout: it follows the administrative access of its interface, see 5a)
+ *  2. (no anti-lockout: the administrative access of each interface opens the management services)
  *  3. the Local-In policies, in sequence order, first match (the reference firewall: custom Local-In first). They only
  *     restrict: DENY drops (it beats the administrative access and the implicit services), ACCEPT opens
  *     nothing, it exempts the traffic from the later Local-In denies (tag ospolicy_local_exempt, turned back
@@ -53,10 +53,8 @@ use OPNsense\PolicyNet\InterfaceMeta;
  *     when configured,
  *  5. administrative access per interface (PolicyNet: IPv4 admin_access / IPv6 admin_access6), from any
  *     source to the interface's own addresses: the only thing that opens a management service (also on
- *     the anti-lockout interface),
- *  5a. anti-lockout ports (GUI, HTTP redirect, SSH) whose service is not ticked in the administrative
- *     access of the anti-lockout interface are blocked, so the stock anti-lockout rule after the anchor
- *     can not pass them (antilockoutUnticked()),
+ *     the LAN interface),
+ *  5a. (former anti-lockout block of unticked admin ports: empty, there is no stock anti-lockout rule),
  *  6. implicit deny: "strict" blocks everything else that is tagged (rules name no interface, so
  *     interfaces created later are covered), "system" leaves it to the automatic system rules and the
  *     system default deny that follow the anchor (after the takeover no user rule passes traffic there).
@@ -520,40 +518,14 @@ class LocalInCompiler
     }
 
     /**
-     * The anti-lockout rule as filter_core_get_antilockout() derives it (usable outside the legacy code):
-     * first of lan, optN, wan (natural order) that is not virtual, ports of the GUI (plus 80 for the HTTPS
-     * redirect) and of SSH when enabled. Empty when disabled in System: Settings: Administration.
-     * @return array [ifkey => [ports]]
+     * The anti-lockout rule as filter_core_get_antilockout() derives it (usable outside the legacy code): none,
+     * the Local-In policy is always on and the administrative access of each interface opens the management services.
+     * @return array [ifkey => [ports]] (always empty)
      */
     public static function antilockout(): array
     {
-        $cfg = Config::getInstance()->object();
-        $webgui = $cfg->system->webgui;
-        if (isset($webgui->noantilockout)) {
-            return [];
-        }
-        $candidates = [];
-        foreach ($cfg->interfaces->children() as $ifkey => $node) {
-            if (empty((string)$node->virtual) && preg_match('/^(lan|opt[0-9]+|wan)$/', $ifkey)) {
-                $candidates[] = $ifkey;
-            }
-        }
-        natsort($candidates);
-        $lockout_if = reset($candidates);
-        if ($lockout_if === false) {
-            return [];
-        }
-        $admin_ports = AdminPorts::current();
-        $ports = [$admin_ports['https']];
-        if ($admin_ports['redirect']) {
-            $ports[] = '80';
-        }
-        if ($admin_ports['ssh_enabled']) {
-            $ports[] = $admin_ports['ssh'];
-        }
-        $ports = array_values(array_unique($ports));
-        sort($ports);
-        return [$lockout_if => $ports];
+        /* no anti-lockout any more (filter_core_get_antilockout()): the administrative access decides */
+        return [];
     }
 
     /**

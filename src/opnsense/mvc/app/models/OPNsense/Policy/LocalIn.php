@@ -62,6 +62,16 @@ class LocalIn extends BaseModel
     }
 
     /**
+     * The Local-In policy is always on: no caller can store it switched off.
+     * {@inheritdoc}
+     */
+    public function serializeToConfig($validateFullModel = false, $disable_validation = false)
+    {
+        $this->general->enabled = '1';
+        return parent::serializeToConfig($validateFullModel, $disable_validation);
+    }
+
+    /**
      * {@inheritdoc}
      */
     public function performValidation($validateFullModel = false)

@@ -71,6 +71,7 @@ from lib.enrich import Enricher, run
 from lib.ipfix import IpfixDecoder
 
 OFFSETS_FILE = '%s/offsets.json' % common.DB_DIR
+LINK_TRAFFIC_MARKER = '%s/.link_traffic_local' % common.DB_DIR   # older multicast/broadcast rows reclassified
 PFLOW_ID_FILE = '/var/run/policylogd.pflow'
 UNBOUND_DB = '/var/unbound/data/unbound.duckdb'
 OPEN_TTL = 2 * 86400        # forget sessions without end record after (pf tcp.established is 24h)
@@ -276,6 +277,7 @@ class Collector:
         self.last_snapshot = 0.0
         self.next_sweep = time.time() + STATE_SWEEP
         self._restore_open()
+        self._reclassify_link_traffic()
 
     # -- storage
     # user attribution: (address column, time column) of the records that get the user of their client address
@@ -330,6 +332,22 @@ class Collector:
             if row['kind'] == 'forward' and self.enricher.is_self(row['src_ip']) and not row['nat_src_ip']:
                 self.pending_nat[row['id']] = (time.time(), session)
 
+    def _reclassify_link_traffic(self):
+        """ once: multicast and broadcast stored as forward traffic by older versions becomes local traffic """
+        if os.path.exists(LINK_TRAFFIC_MARKER):
+            return
+        changed = []
+        for row in self.db.execute(
+            "SELECT id, dst_ip, policy_uuid, out_intf FROM sessions WHERE kind = 'forward' AND "
+            "(dst_ip LIKE '22_.%' OR dst_ip LIKE '23_.%' OR dst_ip LIKE 'ff%' OR dst_ip LIKE '%.255')"
+        ):
+            if self.enricher.not_routed(row['dst_ip'], egress=bool(row['policy_uuid']) and bool(row['out_intf'])):
+                changed.append((row['id'],))
+        self.db.executemany("UPDATE sessions SET kind = 'local' WHERE id = ?", changed)
+        self.db.commit()
+        open(LINK_TRAFFIC_MARKER, 'w').close()
+        syslog.syslog(syslog.LOG_NOTICE, 'reclassified %d multicast/broadcast sessions as local traffic' % len(changed))
+
     def _track(self, key, row_id, start, src, sport):
         session = {'id': row_id, 'start': start, 'dirs': set(), 'keys': [key], 'src': src, 'sport': sport}
         self.open[key] = session
@@ -368,9 +386,11 @@ class Collector:
         app, host = enricher.app_for([common.flow_key(proto, src, sport, dst, dport)])
         row = {
             # a policy match is forwarded traffic, also when logged with a translated (own) source address, and
-            # a virtual server admitted by a firewall policy (label "admit:<uuid>", destination an own address)
+            # a virtual server admitted by a firewall policy (label "admit:<uuid>", destination an own address);
+            # multicast and broadcast that stays on its link is local, routed multicast leaves on another interface
             'kind': 'local' if (enricher.is_self(dst) and not (uuid is not None and str(label or '').startswith('admit:')))
-            or (enricher.is_self(src) and uuid is None) else 'forward',
+            or (enricher.is_self(src) and uuid is None)
+            or enricher.not_routed(dst, egress=uuid is not None and bool(out_intf)) else 'forward',
             'status': 'open' if action == 'accept' else 'denied',
             'action': action,
             'start_time': stamp,
@@ -420,7 +440,8 @@ class Collector:
         if action is None or src is None or dst is None:
             return
         enricher = self.enricher
-        if self.settings['local_traffic'] != '1' and (enricher.is_self(src) or enricher.is_self(dst)) and \
+        if self.settings['local_traffic'] != '1' and (enricher.is_self(src) or enricher.is_self(dst) or
+                                                      enricher.not_routed(dst, egress=record.get('dir') == 'out')) and \
                 not str(record.get('label') or '').startswith('admit:'):
             # (virtual server sessions, admitted by firewall policies, are kept)
             return
@@ -678,7 +699,9 @@ class Collector:
             if self.settings['unlogged_flows'] != '1':
                 return
             src, dst = common.norm_ip(record['src']), common.norm_ip(record['dst'])
-            if self.settings['local_traffic'] != '1' and (self.enricher.is_self(src) or self.enricher.is_self(dst)):
+            if self.settings['local_traffic'] != '1' and (
+                    self.enricher.is_self(src) or self.enricher.is_self(dst) or
+                    self.enricher.not_routed(dst, egress=bool(self.enricher.ifindex_name(record.get('out_ifindex'))))):
                 return
             row_id = self.new_session(
                 start, 'accept', proto, src, record.get('sport', 0), dst, record.get('dport', 0), '',

@@ -176,7 +176,7 @@
 
     const V6_LABEL = () => ({slaac: 'SLAAC', stateless: t.v6Stateless, managed: 'DHCPv6', managed_slaac: t.v6ManagedSlaac});
 
-    /** ["Enabled · 192.0.2.100-199", "IPv6: DHCPv6 + SLAAC"], no engine names */
+    /** ["Enabled · 192.168.1.100-199", "IPv6: DHCPv6 + SLAAC"], no engine names */
     function dhcpLines(dhcp) {
         if (!dhcp) {
             return [];
@@ -969,6 +969,8 @@
         const exemptions = PN.PortalExemptions ? PN.PortalExemptions({i18n: opts.exemptionsI18n || {},
             onChange: () => form && form.set('cp_exemptions', JSON.stringify(exemptions.get()))}) : null;
         const portalVisible = (v) => linkLayer(v) && v.role !== 'wan' && !isNew && portal.available;
+        /* device detection never runs on WAN: WAN role, SD-WAN member or member of a zone with WAN interfaces */
+        const detectionWan = (v) => v.role === 'wan' || !!(form && form.record && form.record.detection_blocked);
         const portalOn = (v) => portalVisible(v) && !portal.unsupported && v.cp_enabled === '1';
         const portalLocal = (v) => portalOn(v) && v.cp_auth_portal !== 'external';
         const groupSource = {id: 'usergroups', label: e.userGroups || 'User Groups', icon: 'fa-users',
@@ -1175,7 +1177,10 @@
             /* reference firewall "Network": device detection, LAN on by default, never on WAN */
             {id: 'network', title: e.secNetwork, fields: [
                 {id: 'device_detection', type: 'switch', onLabel: e.enabled, offLabel: e.disabled,
-                    visibleWhen: (v) => linkLayer(v) && v.role !== 'wan'},
+                    visibleWhen: (v) => linkLayer(v) && !detectionWan(v)},
+                {id: 'detection_note', type: 'static', label: e.deviceDetection || 'Device detection',
+                    visibleWhen: (v) => linkLayer(v) && detectionWan(v),
+                    render: () => el('span', {class: 'pn-muted', text: e.detectionWan || 'Not available on WAN interfaces.'})},
                 /* reference "Security mode" (Captive Portal), "Authentication portal", "User access", the page after
                    the login; the login page settings and timeouts are advanced options */
                 {id: 'cp_enabled', type: 'switch', local: true, label: e.securityMode || 'Security mode', default: '0',
@@ -1427,7 +1432,7 @@
             return node;
         }
 
-        /** 255.255.255.0 for "192.0.2.1/24" */
+        /** 255.255.255.0 for "192.168.1.1/24" */
         function netmaskOf(cidr) {
             const bits = parseInt(String(cidr || '').split('/')[1], 10);
             if (!util.isIPv4(String(cidr || '').split('/')[0]) || !(bits >= 0 && bits <= 32)) {
@@ -1905,7 +1910,7 @@
                         f.set('lldp_tx', 'disable');
                     } else if (f.get('lldp_rx') === 'disable' && f.get('lldp_tx') === 'disable') {
                         const r = f.get('role');
-                        f.set('device_detection', r === 'lan' ? '1' : '0');
+                        f.set('device_detection', r === 'lan' && !f.record.detection_blocked ? '1' : '0');
                         f.set('lldp_rx', r === 'wan' ? 'enable' : '');
                         f.set('lldp_tx', r === 'lan' ? 'enable' : '');
                     }
@@ -1933,7 +1938,7 @@
                 }
                 if (id === 'role' && !isLoopback(f.fieldset.values)) {
                     /* the reference resets device detection to the role default: LAN on, others off */
-                    f.set('device_detection', value === 'lan' ? '1' : '0');
+                    f.set('device_detection', value === 'lan' && !(f.record && f.record.detection_blocked) ? '1' : '0');
                     /* and LLDP: LAN transmits, WAN receives, the rest uses the global setting */
                     f.set('lldp_rx', value === 'wan' ? 'enable' : '');
                     f.set('lldp_tx', value === 'lan' ? 'enable' : '');
@@ -1971,6 +1976,11 @@
                 ['v4_range', 'v4_gw_mode', 'v4_netmask', 'rules_state', 'dhcp_rules', 'rules6_state', 'dhcp6_rules',
                     'sec4_list', 'sec6_list', 'v4_opts_ui', 'v6_opts_ui', 'v6_domain_info'].forEach((id) => { delete record[id]; });
                 delete record.access_note;
+                if (detectionWan(record)) {
+                    record.device_detection = '0';
+                }
+                delete record.detection_note;
+                delete record.detection_blocked;
                 PORTAL_FIELDS.concat(['cp_unsupported', 'cp_mgmt_note', 'cp_exempt_ui']).forEach((id) => { delete record[id]; });
                 VPN_FIELDS.concat(['vpn_tunnel_info']).forEach((id) => { delete record[id]; });
                 return record;

@@ -73,7 +73,7 @@ class MonitorController extends ApiControllerBase
                 'name' => (string)$check->name,
                 'family' => (string)$check->family,
                 'protocol' => (string)$check->protocol,
-                'servers' => (string)$check->servers,
+                'servers' => PolicySdwan::usesSystemDns($check) ? gettext('System DNS') : (string)$check->servers,
                 'targets' => array_values(PolicySdwan::parseTargets((string)$check->sla_targets)),
                 'members' => empty($state['stale']) ? ($state['checks'][$uuid]['members'] ?? (object)[]) : (object)[],
             ];

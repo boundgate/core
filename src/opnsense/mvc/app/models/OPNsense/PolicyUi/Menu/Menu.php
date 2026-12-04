@@ -152,7 +152,6 @@ class Menu extends MenuContainer
             ['Administrators', 'AdminProfiles', 'SystemUpdates', 'SettingsPage'],
             ['HighAvailability', 'SNMP'],
             ['Certificates'],
-            ['Configuration'],
         ],
         'LogReport' => [
             ['ForwardTraffic', 'LocalTraffic'],

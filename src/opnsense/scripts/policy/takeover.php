@@ -383,16 +383,11 @@ if ($opt('--rollback') || $opt('--restore')) {
 if ($opt('--install')) {
     /*
      * package install / upgrade, first boot: only the first time, rules added later are converted by a manual
-     * run. A run counts for this configuration when the policies it created are in it (a run of a former
-     * configuration, before the whole configuration was replaced, does not)
+     * run. A run counts for this configuration when it applies to it (Takeover::appliesHere; a run of a
+     * former configuration, before the whole configuration was replaced, does not)
      */
-    $live = [];
-    foreach ((new \OPNsense\Policy\Policy())->policies->policy->iterateItems() as $uuid => $item) {
-        $live[] = $uuid;
-    }
     foreach (Takeover::state()['runs'] as $run) {
-        $created = $run['created']['policy'] ?? [];
-        if ($run['status'] == 'done' && (empty($created) || array_intersect($created, $live))) {
+        if ($run['status'] == 'done' && Takeover::appliesHere($run)) {
             note(sprintf('takeover: already done (%s), run takeover.php manually to convert rules added since', $run['id']));
             exit(0);
         }

@@ -90,7 +90,11 @@ function filter_core_get_antilockout()
 {
     global $config;
 
-    if (isset($config['system']['webgui']['noantilockout'])) {
+    /*
+     * No anti-lockout rule: the Local-In policy (always on) opens the management services through the
+     * administrative access of each interface.
+     */
+    if (class_exists('OPNsense\Policy\LocalInCompiler') || isset($config['system']['webgui']['noantilockout'])) {
         return [];
     }
 

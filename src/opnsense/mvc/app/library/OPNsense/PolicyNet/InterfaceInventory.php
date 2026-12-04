@@ -609,7 +609,7 @@ class InterfaceInventory
 
     /**
      * DHCP status per interface, without naming the engine behind it.
-     * @return array ifkey => ['v4' => ['192.0.2.100-199'], 'v6' => ['slaac'|'stateless'|'managed'...], 'other' => bool]
+     * @return array ifkey => ['v4' => ['192.168.1.100-199'], 'v6' => ['slaac'|'stateless'|'managed'...], 'other' => bool]
      */
     private function dhcpServers()
     {
@@ -640,7 +640,7 @@ class InterfaceInventory
                         $add($ifkey, 'v6', in_array('slaac', $modes) ? 'managed_slaac' : 'managed');
                     }
                 } else {
-                    /* 192.0.2.100 - 192.0.2.199 is shown as 192.0.2.100-199 */
+                    /* 192.168.1.100 - 192.168.1.199 is shown as 192.168.1.100-199 */
                     $a = explode('.', $start);
                     $b = explode('.', $end);
                     $same = count($a) == 4 && count($b) == 4 && array_slice($a, 0, 3) == array_slice($b, 0, 3);
@@ -730,7 +730,8 @@ class InterfaceInventory
         $data['lldp_rx'] = $meta['lldp_rx'] ?? '';
         $data['lldp_tx'] = $meta['lldp_tx'] ?? '';
         /* effective value, the role default when never chosen */
-        $data['device_detection'] = DeviceDiscovery::enabledFor($data['role'], $meta['device_detection'] ?? '') ? '1' : '0';
+        $data['device_detection'] = DeviceDiscovery::enabledFor($data['role'], $meta['device_detection'] ?? '') &&
+            DeviceDiscovery::wanReason($ifkey, $data['role'], DeviceDiscovery::roles()) === null ? '1' : '0';
         $data['admin_access'] = implode(',', $meta['admin_access'] ?? []);
         $data['admin_access6'] = implode(',', $meta['admin_access6'] ?? []);
 

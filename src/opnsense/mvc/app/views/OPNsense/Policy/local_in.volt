@@ -311,7 +311,6 @@
             openSettings: "{{ lang._('Settings') }}",
             enabled: "{{ lang._('Enabled') }}",
             disabled: "{{ lang._('Disabled') }}",
-            localInOff: "{{ lang._('Local-In policy is disabled: traffic to the firewall is handled by the regular firewall rules. The policies below are not enforced.') }}",
             settingsUnavailable: "{{ lang._('The Local-In settings could not be read.') }}",
             geoTitle: "{{ lang._('Geo Blocking') }}",
             scanTitle: "{{ lang._('Scan protection') }}",
@@ -337,7 +336,7 @@
             scanSelectAddresses: "{{ lang._('Select addresses') }}",
             scanExceptionsEmpty: "{{ lang._('None') }}",
             geoNone: "{{ lang._('Off') }}",
-            geoHelp: "{{ lang._('Blocks connections to this firewall from the countries of a Geo Blocking profile on the selected interfaces: VPN listeners (IPsec, OpenVPN, WireGuard), administrative access and every other service, before the Local-In policies. Also while the Local-In policies are off. The Never lock out list, the networks connected to the interface and private addresses are never blocked. Applied with the Local-In rollback timer.') }}",
+            geoHelp: "{{ lang._('Blocks connections to this firewall from the countries of a Geo Blocking profile on the selected interfaces: VPN listeners (IPsec, OpenVPN, WireGuard), administrative access and every other service, before the Local-In policies. The Never lock out list, the networks connected to the interface and private addresses are never blocked. Applied with the Local-In rollback timer.') }}",
             geoBlocked: "{{ lang._('Your current address %a (%c) would be blocked on %i: you would lose access. Add it to the exceptions of the profile or to the Never lock out list; the apply would be rolled back.') }}",
             geoSafe: "{{ lang._('Your current address %a is not blocked (%r).') }}",
             geoReasons: {
@@ -407,7 +406,6 @@
             unreachable: "{{ lang._('The firewall does not answer. The previous configuration should be active again; reload this page once the firewall is reachable.') }}",
             confirm: "{{ lang._('Confirm') }}",
             close: "{{ lang._('Close') }}",
-            enableWarning: "{{ lang._('Once applied, traffic to the firewall that no Local-In policy, administrative access or system service accepts is blocked. The change is applied with a 60 second rollback timer.') }}",
             warning: "{{ lang._('Warning:') }}",
             denySystem: "{{ lang._('System') }}",
             denyStrict: "{{ lang._('Strict') }}",
@@ -758,13 +756,7 @@
         function paintState() {
             /* without policies the implicit groups still show; the table only goes when there is nothing at all */
             list.tableNode.hidden = rowCount === 0 && !(implicitData && implicitData.rows.length);
-            if (general && general.enabled === '0') {
-                list.setNotice([
-                    util.icon('fa-info-circle'),
-                    el('span', {text: tr.localInOff + ' '}),
-                    el('button', {type: 'button', class: 'btn btn-link btn-xs', text: tr.openSettings, on: {click: openSettings}})
-                ], 'info');
-            } else if (generalFailed) {
+            if (generalFailed) {
                 list.setNotice([util.icon('fa-info-circle'), el('span', {text: ' ' + tr.settingsUnavailable})], 'info');
             } else if (implicitFailed && !implicitData) {
                 list.setNotice([util.icon('fa-exclamation-triangle'), el('span', {text: ' ' + tr.noImplicit})], 'warning');
@@ -1009,13 +1001,6 @@
                 } else {
                     fields.push(f);
                 }
-            });
-            fields.splice(1, 0, {
-                id: 'enable_warning', type: 'static', local: true, label: '', noLabel: true,
-                visibleWhen: (values, set) => values.enabled === '1' && String(set.record.enabled) !== '1',
-                render: () => el('div', {class: 'alert alert-warning ospl-inline-alert', role: 'alert'}, [
-                    el('strong', {text: tr.warning + ' '}), tr.enableWarning
-                ])
             });
             /* Geo Blocking: would the administrator's own connection be blocked? */
             let geoTimer = null;

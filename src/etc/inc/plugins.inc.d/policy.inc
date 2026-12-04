@@ -137,11 +137,7 @@ function policy_firewall_local(\OPNsense\Firewall\Plugin $fw)
         syslog(LOG_ERR, 'local-in policy: active ruleset failed to load, compiling the saved configuration');
     }
     @mkdir(dirname($active), 0750, true);
-    if (empty((string)$mdl->general->enabled)) {
-        mwexecf('/sbin/pfctl -a %s -F rules', [$anchor], true);
-        @file_put_contents($active, '');
-        return;
-    }
+    /* the Local-In policy is always on (no setting, see LocalIn::serializeToConfig()) */
     $fw->registerAnchor($anchor, 'fw', 0, 'head');
 
     $ifmap = iterator_to_array($fw->getInterfaceMapping());
@@ -179,6 +175,18 @@ function policy_firewall_local(\OPNsense\Firewall\Plugin $fw)
         return;
     }
     if ($error !== null) {
+        /* there is no anti-lockout rule: keep at least the administrative access and the system services */
+        try {
+            $all = array_keys(iterator_to_array($mdl->policies->policy->iterateItems()));
+            $compiled = \OPNsense\Policy\LocalInCompiler::compile($mdl, $ifmap, $env ?? [], $schedule, $all);
+            $fallback = policy_load_anchor($anchor, $compiled['filter']);
+        } catch (\Throwable $e) {
+            $fallback = $e->getMessage();
+        }
+        if ($fallback === null) {
+            syslog(LOG_ERR, "local-in policy: failed to load, loaded without the Local-In policies: {$error}");
+            return;
+        }
         syslog(LOG_ERR, "local-in policy: failed to load, the stock rules decide traffic to the firewall: {$error}");
         mwexecf('/sbin/pfctl -a %s -F rules', [$anchor], true);
         return;

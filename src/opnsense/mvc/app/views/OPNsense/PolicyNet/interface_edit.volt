@@ -44,6 +44,8 @@
             secDhcp: "{{ lang._('DHCP Server') }}",
             secOther: "{{ lang._('Miscellaneous') }}",
             secNetwork: "{{ lang._('Network') }}",
+            deviceDetection: "{{ lang._('Device detection') }}",
+            detectionWan: "{{ lang._('Not available on WAN interfaces (WAN role, SD-WAN member or zone with WAN interfaces).') }}",
             securityMode: "{{ lang._('Security mode') }}",
             captivePortal: "{{ lang._('Captive Portal') }}",
             securityModeHelp: "{{ lang._('Captive Portal: clients on this interface sign in on a web page before their traffic is forwarded. The portal only authenticates: the firewall policies of this interface still decide what signed-in users may reach (also by user and user group). DNS and DHCP of the firewall, the login page and management of the firewall itself (Administrative Access, Local-In) are never captured.') }}",

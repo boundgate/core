@@ -35,6 +35,10 @@
  */
 
 require_once('script/load_phalcon.php');
+require_once('config.inc');
+require_once('system.inc');
+require_once('util.inc');
+require_once('interfaces.inc');
 
 use OPNsense\PolicySdwan\Members;
 use OPNsense\PolicySdwan\PolicySdwan;
@@ -63,6 +67,14 @@ foreach ($members as $uuid => $member) {
         'gateways' => $member['gateways'],
     ];
 }
+/* "System DNS" checks: the system DNS servers (static ones and those learned from the ISP), per IP version;
+   reconfigured on newwanip, so servers learned later are picked up */
+$system_dns = ['inet' => [], 'inet6' => []];
+foreach (get_nameservers() as $server) {
+    if (is_ipaddr($server) && !preg_match('/^(127\.|::1$)/', $server)) {
+        $system_dns[is_ipaddrv6($server) ? 'inet6' : 'inet'][] = $server;
+    }
+}
 $probes = 0;
 foreach ($mdl->checks->check->iterateItems() as $uuid => $check) {
     $participants = PolicySdwan::listOf((string)$check->members);
@@ -79,7 +91,9 @@ foreach ($mdl->checks->check->iterateItems() as $uuid => $check) {
         'enabled' => !empty((string)$check->enabled),
         'family' => (string)$check->family,
         'protocol' => (string)$check->protocol,
-        'servers' => PolicySdwan::listOf((string)$check->servers),
+        'servers' => PolicySdwan::usesSystemDns($check)
+            ? array_values(array_unique($system_dns[(string)$check->family] ?? []))
+            : PolicySdwan::listOf((string)$check->servers),
         'port' => (string)$check->port,
         'http_path' => (string)$check->http_path,
         'http_match' => (string)$check->http_match,
@@ -94,7 +108,7 @@ foreach ($mdl->checks->check->iterateItems() as $uuid => $check) {
         'update_routes' => !empty((string)$check->update_routes),
         'targets' => (object)$targets,
     ];
-    if ($conf['checks'][$uuid]['enabled']) {
+    if ($conf['checks'][$uuid]['enabled'] && !empty($conf['checks'][$uuid]['servers'])) {
         foreach ($participants as $member) {
             if (!empty($members[$member]['enabled']) && !empty($members[$member]['gateways'][(string)$check->family])) {
                 $probes++;

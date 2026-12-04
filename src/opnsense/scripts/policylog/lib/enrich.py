@@ -551,7 +551,7 @@ class Enricher:
             except sqlite3.Error:
                 pass
         for line in run(['/usr/sbin/arp', '-an']).splitlines():
-            # ? (192.0.2.10) at 00:11:22:33:44:55 on vtnet0 expires in 1180 seconds [ethernet]
+            # ? (192.168.1.10) at 00:11:22:33:44:55 on vtnet0 expires in 1180 seconds [ethernet]
             parts = line.split()
             if len(parts) >= 4 and parts[2] == 'at' and parts[3].count(':') == 5:
                 ip_mac.setdefault(common.norm_ip(parts[1].strip('()')), parts[3].lower())
@@ -633,6 +633,30 @@ class Enricher:
 
     def is_self(self, ip):
         return ip in self.self_addrs
+
+    def not_routed(self, ip, egress=False):
+        """ multicast or broadcast that stays on the link it arrived on (traffic of the firewall, never forwarded):
+            limited broadcast, the directed broadcast of a connected network, link-local scope multicast
+            (224.0.0.0/24, ff01::/16, ff02::/16) and any other multicast that does not leave on another interface
+            :param egress: logged when leaving an interface (routed multicast, e.g. by a multicast proxy)
+        """
+        try:
+            addr = ipaddress.ip_address(ip)
+        except ValueError:
+            return False
+        if addr.is_multicast:
+            if addr.version == 4:
+                link_scope = int(addr) >> 8 == 0xe00000
+            else:
+                link_scope = (int(addr) >> 112) & 0xf <= 2
+            return link_scope or not egress
+        if addr.version == 4:
+            if addr == ipaddress.IPv4Address('255.255.255.255'):
+                return True
+            for network, _device in self.networks:
+                if network.version == 4 and network.prefixlen < 31 and addr == network.broadcast_address:
+                    return True
+        return False
 
     def interface_name(self, device):
         return self.ifnames.get(device, device or '')

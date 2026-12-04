@@ -51,7 +51,10 @@ class ChecksController extends ApiMutableModelControllerBase
     {
         $result = $this->searchBase('checks.check', null, 'name');
         $state = State::read();
+        /* "System DNS" checks: the servers resolved at the last apply (prober configuration) */
+        $prober = json_decode((string)@file_get_contents('/var/run/policy_sdwan.conf.json'), true);
         foreach ($result['rows'] as &$row) {
+            $row['system_servers'] = $prober['checks'][$row['uuid']]['servers'] ?? [];
             $row['targets'] = array_values(PolicySdwan::parseTargets((string)$row['sla_targets']));
             $row['live'] = empty($state['stale']) ? ($state['checks'][$row['uuid']]['members'] ?? (object)[]) : (object)[];
         }

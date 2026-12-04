@@ -38,6 +38,9 @@ class RevisionsController extends BaseIndexController
     public function indexAction()
     {
         \OPNsense\Policy\Assets::bind($this->view);
+        /* no menu node (user menu only): title and browser title set here */
+        $this->view->title = gettext('System') . ': ' . gettext('Configuration') . ': ' . gettext('Revisions');
+        $this->view->headTitle = gettext('Revisions') . ' | ' . gettext('Configuration') . ' | ' . gettext('System');
         $this->view->pick('OPNsense/PolicyConfig/revisions');
     }
 }

@@ -182,6 +182,50 @@ class DeviceDiscovery
     }
 
     /**
+     * Why an interface counts as WAN for device detection (never on WAN): WAN role, SD-WAN member, or member of an
+     * interface zone with a WAN role member.
+     * @param string $ifkey interface identifier ('' for a new interface: role only)
+     * @param string $role role the interface has (or is about to get)
+     * @param array $roles ifkey => role of all interfaces, for the zone check
+     * @return string|null reason, null when it is not a WAN interface
+     */
+    public static function wanReason(string $ifkey, string $role, array $roles): ?string
+    {
+        if ($role === 'wan') {
+            return gettext('The interface has the WAN role.');
+        } elseif ($ifkey === '') {
+            return null;
+        }
+        $sdwan = Zones::sdwanMembers();
+        if (isset($sdwan[$ifkey])) {
+            return sprintf(gettext('The interface is a member of SD-WAN zone %s.'), $sdwan[$ifkey]);
+        }
+        foreach (Zones::all() as $zone) {
+            if (!in_array($ifkey, $zone['members'], true)) {
+                continue;
+            }
+            foreach ($zone['members'] as $member) {
+                if (($roles[$member] ?? '') === 'wan') {
+                    return sprintf(gettext('The interface is a member of zone %s, which has WAN interfaces.'), $zone['name']);
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * @return array ifkey => role of every interface with metadata
+     */
+    public static function roles(): array
+    {
+        $roles = [];
+        foreach ((new InterfaceMeta())->interface->iterateItems() as $node) {
+            $roles[(string)$node->ifkey] = (string)$node->role;
+        }
+        return $roles;
+    }
+
+    /**
      * @return array ifkey => bool, for every assigned interface
      */
     public static function detectionMap(): array
@@ -190,11 +234,13 @@ class DeviceDiscovery
         foreach ((new InterfaceMeta())->interface->iterateItems() as $node) {
             $meta[(string)$node->ifkey] = [(string)$node->role, (string)$node->device_detection];
         }
+        $roles = array_map(fn($entry) => $entry[0], $meta);
         $result = [];
         foreach (Config::getInstance()->object()->interfaces->children() as $ifkey => $ifcfg) {
             [$role, $stored] = $meta[$ifkey] ?? ['undefined', ''];
             /* loopbacks have no neighbours to detect */
-            $result[$ifkey] = !preg_match('/^lo[0-9]+$/', (string)$ifcfg->if) && self::enabledFor($role, $stored);
+            $result[$ifkey] = !preg_match('/^lo[0-9]+$/', (string)$ifcfg->if) && self::enabledFor($role, $stored) &&
+                self::wanReason($ifkey, $role, $roles) === null;
         }
         return $result;
     }

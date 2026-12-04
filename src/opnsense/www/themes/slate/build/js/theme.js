@@ -632,9 +632,10 @@
         console: {path: ['System', 'CLI Console'], action: 'console', need: '/ui/policy_cli/console'},
         reboot: {path: ['User menu', 'System', 'Reboot'], href: '/ui/core/reboot', minQuery: 4, gate: 'reboot'},
         shutdown: {path: ['User menu', 'System', 'Shutdown'], href: '/ui/core/halt', minQuery: 4, gate: 'halt'},
-        backup: {path: ['System', 'Configuration', 'Backup'], href: '/ui/policy_config/backup#backup', need: '/ui/policy_config/backup', gate: 'backup'},
-        restore: {path: ['System', 'Configuration', 'Restore'], href: '/ui/policy_config/backup#restore', need: '/ui/policy_config/backup', gate: 'backup'},
-        revisions: {path: ['System', 'Configuration', 'Revisions'], href: '/ui/policy_config/revisions', need: '/ui/policy_config/revisions', gate: 'history'},
+        /* no sidebar entry (user menu only): the administrator's access decides (gate, /api/policy_admin/self/menu) */
+        backup: {path: ['User menu', 'Configuration', 'Backup'], href: '/ui/policy_config/backup#backup', gate: 'backup'},
+        restore: {path: ['User menu', 'Configuration', 'Restore'], href: '/ui/policy_config/backup#restore', gate: 'backup'},
+        revisions: {path: ['User menu', 'Configuration', 'Revisions'], href: '/ui/policy_config/revisions', gate: 'history'},
         activity: {path: ['User menu', 'System', 'Process Monitor'], href: '/ui/diagnostics/activity', need: '/ui/diagnostics/activity', gate: 'activity'},
         password: {path: ['User menu', 'Change Password'], href: '/system_usermanager_passwordmg.php'},
         logout: {path: ['User menu', 'Logout'], href: '/index.php?logout', minQuery: 4}
@@ -1490,9 +1491,10 @@
         menuDivider(sys);
         gate(need(menuItem(sys, 'Process Monitor', '/ui/diagnostics/activity', 'fa fa-list-check'), '/ui/diagnostics/activity'), 'activity');
         var cfg = subMenu(m, 'Configuration', 'fa-regular fa-file');
-        gate(need(menuItem(cfg, 'Backup', '/ui/policy_config/backup#backup', 'fa fa-download'), '/ui/policy_config/backup'), 'backup');
-        gate(need(menuItem(cfg, 'Restore', '/ui/policy_config/backup#restore', 'fa fa-upload'), '/ui/policy_config/backup'), 'backup');
-        gate(need(menuItem(cfg, 'Revisions', '/ui/policy_config/revisions', 'fa fa-clock-rotate-left'), '/ui/policy_config/revisions'), 'history');
+        /* pages without a sidebar entry: shown by the administrator's access alone (gate) */
+        gate(menuItem(cfg, 'Backup', '/ui/policy_config/backup#backup', 'fa fa-download'), 'backup');
+        gate(menuItem(cfg, 'Restore', '/ui/policy_config/backup#restore', 'fa fa-upload'), 'backup');
+        gate(menuItem(cfg, 'Revisions', '/ui/policy_config/revisions', 'fa fa-clock-rotate-left'), 'history');
         menuDivider(m);
         menuItem(m, 'Change Password', '/system_usermanager_passwordmg.php', 'fa fa-lock');
         menuItem(m, 'Logout', '/index.php?logout', 'fa fa-right-from-bracket');

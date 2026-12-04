@@ -207,11 +207,20 @@
                         <tcp_connect>TCP connect</tcp_connect>
                     </OptionValues>
                 </protocol>
-                <!-- one or two servers (address or hostname), stored comma separated -->
+                <!-- ping and DNS checks: the servers below, or the system DNS servers (static and from the ISP) -->
+                <server_source type="OptionField">
+                    <Required>Y</Required>
+                    <Default>specify</Default>
+                    <OptionValues>
+                        <specify>Specify</specify>
+                        <system_dns>System DNS</system_dns>
+                    </OptionValues>
+                </server_source>
+                <!-- one or two servers (address or hostname), stored comma separated; required unless the system DNS
+                     servers are probed (PolicySdwan::performValidation) -->
                 <servers type="OPNsense\Policy\FieldTypes\PolicyIpField">
                     <IpKind>host</IpKind>
                     <IpSeparator>,</IpSeparator>
-                    <Required>Y</Required>
                     <Mask>/^[A-Za-z0-9:._-]{1,253}(,[A-Za-z0-9:._-]{1,253})?$/</Mask>
                     <ValidationMessage>Enter one or two servers (address or hostname), one per row.</ValidationMessage>
                 </servers>

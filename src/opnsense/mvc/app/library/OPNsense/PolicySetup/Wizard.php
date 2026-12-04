@@ -33,6 +33,7 @@ use OPNsense\Core\Backend;
 use OPNsense\Core\Config;
 use OPNsense\Firewall\Util;
 use OPNsense\PolicyNet\DhcpSync;
+use OPNsense\PolicyNet\DnsUpstream;
 use OPNsense\PolicyNet\InterfaceManager;
 use OPNsense\PolicyNet\NetServices;
 use OPNsense\Routing\Gateways;
@@ -59,6 +60,34 @@ class Wizard
     const STATUS_FILE = self::STATE_DIR . '/setup-status.json';
     const DEFAULT_TIMESERVERS = '0.pool.ntp.org 1.pool.ntp.org 2.pool.ntp.org 3.pool.ntp.org';
     const PD_LENGTHS = ['none', '0', '4', '8', '16'];
+    const DNS_KEYS = ['dns_mode', 'dns_servers', 'dns_proto_dns', 'dns_proto_dot', 'dns_proto_doh'];
+
+    /**
+     * DNS settings as Network > DNS saves them (dns section of NetServices): upstream mode, the servers and protocols
+     * when specified (otherwise kept), the TLS server names of servers that stay in the list
+     */
+    private static function dnsNodes(array $new, NetServices $net): array
+    {
+        $nodes = ['upstream' => $new['dns_mode']];
+        if ($new['dns_mode'] === 'custom') {
+            $servers = array_values(array_filter(explode(',', $new['dns_servers']), 'strlen'));
+            $nodes['servers'] = implode(',', $servers);
+            $nodes['protocols'] = implode(',', array_keys(array_filter([
+                'dns' => $new['dns_proto_dns'] === '1',
+                'dot' => $new['dns_proto_dot'] === '1',
+                'doh' => $new['dns_proto_doh'] === '1',
+            ])));
+            $names = [];
+            foreach (array_filter(explode(',', (string)$net->dns->server_names)) as $pair) {
+                [$addr] = explode('=', $pair, 2);
+                if (in_array(strtolower($addr), array_map('strtolower', $servers), true)) {
+                    $names[] = $pair;
+                }
+            }
+            $nodes['server_names'] = implode(',', $names);
+        }
+        return $nodes;
+    }
 
     /** @return bool true while the first boot marker of the installer is set */
     public static function firstBoot(): bool
@@ -150,6 +179,16 @@ class Wizard
         $wan6 = self::selected($wan['ipv6_mode'] ?? 'none');
         $pd = self::selected($wan['ipv6_pd_len'] ?? 'none');
 
+        /* the names the Interfaces page shows (port name and alias) of the interfaces this wizard configures */
+        $names = (new \OPNsense\PolicyNet\InterfaceInventory())->names();
+        $label = function (string $ifkey) use ($names): string {
+            $n = $names[$ifkey] ?? null;
+            if ($n === null) {
+                return '';
+            }
+            return $n['alias'] !== '' && $n['alias'] !== $n['name'] ? sprintf('%s (%s)', $n['name'], $n['alias']) : (string)$n['name'];
+        };
+
         $net = new NetServices();
         $scope = self::lanScope($net);
         $dhcp = ['enabled' => '0', 'start' => '', 'end' => '', 'v6' => 'off', 'v6_start' => '', 'v6_end' => ''];
@@ -174,6 +213,10 @@ class Wizard
             }
         }
 
+        $protocols = array_values(array_filter(explode(',', (string)$net->dns->protocols)));
+        if (empty($protocols)) {
+            $protocols = ['dns'];
+        }
         $servers = trim((string)($sys->timeservers ?? ''));
         $rootPassDefault = false;
         $root = (new User())->getUserByName('root');
@@ -187,6 +230,8 @@ class Wizard
             'timezone' => (string)$sys->timezone ?: 'Etc/UTC',
             'password_default' => $rootPassDefault ? '1' : '0',
             'wan_present' => isset($cfg->interfaces->wan) ? '1' : '0',
+            'wan_label' => $label('wan'),
+            'lan_label' => $label('lan'),
             'wan_v4' => $wan4,
             'wan_address' => $wan4 === 'static' ? (string)($wan['ipv4_address'] ?? '') : '',
             'wan_gateway' => $wan4 === 'static' ? self::wanGateway('inet') : '',
@@ -207,8 +252,14 @@ class Wizard
             'dhcp6_mode' => $dhcp['v6'] ?: 'off',
             'dhcp6_start' => $dhcp['v6_start'],
             'dhcp6_end' => $dhcp['v6_end'],
-            'dns_mode' => (string)$net->dns->upstream ?: 'resolver',
+            /* Network > DNS: Root servers (resolver) / ISP / WAN (isp) / Specify (custom; legacy "dot" shows as Specify) */
+            'dns_mode' => in_array((string)$net->dns->upstream, ['custom', 'dot'], true) ? 'custom' :
+                ((string)$net->dns->upstream ?: 'isp'),
             'dns_servers' => implode(',', array_filter(explode(',', (string)$net->dns->servers))),
+            'dns_proto_dns' => in_array('dns', $protocols, true) ? '1' : '0',
+            'dns_proto_dot' => in_array('dot', $protocols, true) ? '1' : '0',
+            'dns_proto_doh' => in_array('doh', $protocols, true) ? '1' : '0',
+            'dns_doh_available' => DnsUpstream::dohAvailable() ? '1' : '0',
             'ntp_mode' => $servers === '' || $servers === self::DEFAULT_TIMESERVERS ? 'default' : 'custom',
             'ntp_servers' => $servers === '' || $servers === self::DEFAULT_TIMESERVERS ? '' : str_replace(' ', ',', $servers),
             'first_boot' => self::firstBoot() ? '1' : '0',
@@ -234,6 +285,9 @@ class Wizard
         }
         foreach (['password', 'password_confirm', 'pppoe_password'] as $key) {
             $new[$key] = is_string($post[$key] ?? null) ? $post[$key] : '';
+        }
+        if ($new['lan_v6'] === 'none' && $new['dhcp6_mode'] === $cur['dhcp6_mode']) {
+            $new['dhcp6_mode'] = 'off';
         }
         return $new;
     }
@@ -394,7 +448,10 @@ class Wizard
             if (!in_array($new['dhcp6_mode'], ['off', 'slaac', 'slaac_dns', 'managed'], true)) {
                 $msg('dhcp6_mode', gettext('Invalid choice.'));
             } elseif ($new['dhcp6_mode'] !== 'off' && $new['lan_v6'] === 'none') {
-                $msg('dhcp6_mode', gettext('IPv6 for clients needs an IPv6 address on LAN.'));
+                /* only a choice the user made: an unchanged setting without a LAN IPv6 address just turns off */
+                if ($new['dhcp6_mode'] !== $cur['dhcp6_mode']) {
+                    $msg('dhcp6_mode', gettext('IPv6 for clients needs an IPv6 address on LAN.'));
+                }
             } elseif ($new['dhcp6_mode'] === 'managed') {
                 foreach (['dhcp6_start', 'dhcp6_end'] as $key) {
                     if (!preg_match('/^::[0-9a-f:]{1,37}$/i', $new[$key])) {
@@ -407,15 +464,22 @@ class Wizard
         /* DNS and NTP */
         if (!in_array($new['dns_mode'], ['resolver', 'isp', 'custom'], true)) {
             $msg('dns_mode', gettext('Invalid choice.'));
-        } elseif ($new['dns_mode'] === 'custom') {
-            $list = array_filter(explode(',', $new['dns_servers']), 'strlen');
-            if (empty($list)) {
+        } elseif ($new['dns_mode'] === 'custom' && self::changed($new, $cur, self::DNS_KEYS)) {
+            /* the checks of Network > DNS (NetServices model) */
+            $net = new NetServices();
+            $net->dns->setNodes(self::dnsNodes($new, $net));
+            foreach ($net->performValidation() as $m) {
+                $field = $m->getField();
+                if (str_starts_with($field, 'dns.')) {
+                    $key = ['dns.servers' => 'dns_servers', 'dns.protocols' => 'dns_proto_dns'][$field] ?? 'dns_mode';
+                    $msg($key, $m->getMessage());
+                }
+            }
+            if (empty(array_filter(explode(',', $new['dns_servers']), 'strlen'))) {
                 $msg('dns_servers', gettext('Enter at least one DNS server.'));
             }
-            foreach ($list as $item) {
-                if (!Util::isIpAddress($item)) {
-                    $msg('dns_servers', sprintf(gettext('%s is not a valid IP address.'), $item));
-                }
+            if ($new['dns_proto_dns'] !== '1' && $new['dns_proto_dot'] !== '1' && $new['dns_proto_doh'] !== '1') {
+                $msg('dns_proto_dns', gettext('Select at least one protocol.'));
             }
         }
         if (!in_array($new['ntp_mode'], ['default', 'custom'], true)) {
@@ -482,13 +546,10 @@ class Wizard
                 }
             }
         }
-        $dnsChanged = self::changed($new, $cur, ['dns_mode', 'dns_servers']);
+        $dnsChanged = self::changed($new, $cur, self::DNS_KEYS);
         if ($dnsChanged) {
             $net = new NetServices();
-            $net->dns->upstream = $new['dns_mode'];
-            if ($new['dns_mode'] === 'custom') {
-                $net->dns->servers = $new['dns_servers'];
-            }
+            $net->dns->setNodes(self::dnsNodes($new, $net));
             $net->serializeToConfig(false, true);
         }
         $cfg->save();

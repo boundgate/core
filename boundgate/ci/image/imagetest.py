@@ -499,6 +499,8 @@ def gui_login(port):
     if "Boundgate" not in page or brand_findings(re.sub(r"<[^>]+>", " ", page)):
         raise RuntimeError("login page is not Boundgate's (title %r)" % title)
 
+    landing = {}
+
     def attempt(password):
         """ a login with a fresh form (CSRF token): True when accepted """
         with opener.open(base + "/", timeout=60) as resp:
@@ -507,6 +509,7 @@ def gui_login(port):
         hidden.update({"usernamefld": "root", "passwordfld": password, "login": "1"})
         with opener.open(base + "/", urllib.parse.urlencode(hidden).encode(), timeout=60) as resp:
             after = resp.read().decode("utf-8", "replace")
+            landing["url"] = resp.geturl()
         return "passwordfld" not in after
 
     # the upstream factory password is not Boundgate's
@@ -514,7 +517,11 @@ def gui_login(port):
         raise RuntimeError("the web GUI accepted root / %s (the upstream factory password)" % FORMER_PASSWORD)
     if not attempt(FACTORY_PASSWORD):
         raise RuntimeError("factory login root / %s was refused" % FACTORY_PASSWORD)
-    return "login page %r, root / %s accepted, root / %s refused" % (title, FACTORY_PASSWORD, FORMER_PASSWORD)
+    # the first login of a fresh installation opens the setup wizard
+    if "/ui/policy_setup/wizard" not in landing.get("url", ""):
+        raise RuntimeError("the first login landed on %s, not on the setup wizard" % landing.get("url"))
+    return "login page %r, root / %s accepted (first login: setup wizard), root / %s refused" % (
+        title, FACTORY_PASSWORD, FORMER_PASSWORD)
 
 
 def do_boot(args):

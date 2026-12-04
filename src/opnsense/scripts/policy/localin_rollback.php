@@ -251,7 +251,7 @@ function rollback($state)
     if (is_file(CONFIRMED_FILE)) {
         $doc = new DOMDocument();
         if (!$doc->loadXML(file_get_contents(CONFIRMED_FILE))) {
-            syslog(LOG_ERR, 'local-in rollback: confirmed snapshot unreadable, disabling Local-In instead');
+            syslog(LOG_ERR, 'local-in rollback: confirmed snapshot unreadable, disabling the Local-In policies instead');
             $doc = null;
         }
     } else {
@@ -267,13 +267,22 @@ function rollback($state)
             $old->parentNode->replaceChild($old->ownerDocument->importNode($doc->documentElement, true), $old);
         }
     } elseif ($node !== null) {
-        $node->general->enabled = '0';
+        /* the Local-In policy is always on: without a confirmed configuration its policies are switched off,
+           the administrative access of the interfaces keeps deciding the management access */
+        foreach ($node->policies->policy ?? [] as $policy) {
+            $policy->enabled = '0';
+        }
+    }
+    /* always on, also when the confirmed snapshot predates that */
+    $node = localin_node();
+    if ($node !== null) {
+        $node->general->enabled = '1';
     }
     Config::getInstance()->save();
     Config::getInstance()->unlock();
     $lines = array_merge($ipLines, rollback_summary($before, $doc !== null ? simplexml_import_dom($doc) : null));
     if ($doc === null) {
-        $lines[] = 'Local-In policy disabled (no confirmed configuration to restore)';
+        $lines[] = 'Local-In policies disabled (no confirmed configuration to restore)';
     }
     @file_put_contents(NOTICE_FILE, json_encode([
         'time' => time(), 'since' => (int)($state['since'] ?? 0), 'reason' => $state['reason'] ?? 'timeout',
