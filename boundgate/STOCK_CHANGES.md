@@ -67,7 +67,7 @@ module set).
 | `src/opnsense/mvc/app/models/OPNsense/Base/FieldTypes/NetworkField.php` | address input with dotted netmask and full IPv6 |
 | `src/opnsense/scripts/syslog/lockout_handler` | lockout settings and never-lock-out list of System > Settings |
 | `src/opnsense/mvc/app/views/layouts/default.volt` | administrator profile of the page (read-only pages hide their write actions) |
-| `src/etc/inc/filter.lib.inc` (`filter_core_rules_user()`, `filter_core_get_antilockout()`), `src/etc/inc/plugins.inc.d/pf.inc` (`pf_firewall()`) | the stock filter rules (legacy and automation rules) are never loaded and there is no anti-lockout rule: firewall and Local-In policies (administrative access of the interfaces) decide the traffic |
+| `src/etc/inc/filter.lib.inc` (`filter_core_rules_user()`, `filter_core_get_antilockout()`), `src/etc/inc/filter.inc` (`filter_configure_sync()`), `src/etc/inc/plugins.inc.d/pf.inc` (`pf_firewall()`) | the stock filter rules (legacy and automation rules) and the stock NAT (outbound rules incl. the automatic ones, port forwards, 1:1, NPTv6) are never loaded and there is no anti-lockout rule: firewall and Local-In policies (administrative access of the interfaces), Central SNAT and Virtual IPs decide the traffic |
 | `src/www/diag_backup.php`, `src/opnsense/mvc/app/controllers/OPNsense/Core/Api/BackupController.php` | after a whole-file restore / revision revert: Local-In of the restored configuration confirmed, filter reloaded (`scripts/policy/config_restored.sh`) |
 
 ## Factory defaults

@@ -174,8 +174,11 @@ function pf_firewall($fw)
         $fw->registerFilterRule($rule->getPriority(), $content, null, 'mvc');
     }
 
+    /* os-policy: the stock NAT (Source NAT, 1:1, NPTv6) is never loaded, see filter_configure_sync() */
+    $stock_nat = !class_exists('OPNsense\\Policy\\PolicyCompiler');
+
     if (
-        !empty($config['nat']['outbound']['mode']) &&
+        $stock_nat && !empty($config['nat']['outbound']['mode']) &&
         in_array($config['nat']['outbound']['mode'], ['advanced', 'hybrid'])
     ) {
         foreach ($mdlFilter->snatrules->rule->sortedBy(['sequence']) as $key => $rule) {
@@ -183,11 +186,11 @@ function pf_firewall($fw)
         }
     }
 
-    foreach ($mdlFilter->onetoone->rule->sortedBy(['sequence']) as $key => $rule) {
+    foreach ($stock_nat ? $mdlFilter->onetoone->rule->sortedBy(['sequence']) : [] as $key => $rule) {
         $fw->registerStaticNatRule(500, $rule->serialize());
     }
 
-    foreach ($mdlFilter->npt->rule->sortedBy(['sequence']) as $key => $rule) {
+    foreach ($stock_nat ? $mdlFilter->npt->rule->sortedBy(['sequence']) : [] as $key => $rule) {
         $fw->registerNptRule(50, $rule->serialize());
     }
 }

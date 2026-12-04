@@ -22,6 +22,7 @@ Checks (in this order):
   console     CLI console: ttyd is installed and a console session opens and answers through the web GUI
   natmode     NAT mode: a fresh factory configuration is in policy-based NAT mode (install scenario); a
               configuration with policy settings but without a NAT mode migrates to central SNAT
+  nat         no stock NAT in the ruleset; a firewall policy translates only with its NAT on
   restore     System > Configuration restore of a different configuration (other host name and administrative
               access) and of the original one, with pf on: SSH and the web GUI keep answering, the policy engine
               is on, the restored Local-In is the confirmed one
@@ -480,6 +481,37 @@ def check_restore(args):
         "Local-In confirmed"
 
 
+
+def check_nat(args):
+    # stock NAT (automatic / manual outbound, port forwards, 1:1, NPTv6) is never loaded; traffic is translated
+    # by a firewall policy with NAT on (per-policy NAT) and nothing else
+    stock = [l for l in ssh("pfctl -sn").splitlines() if re.match(r"(nat|binat) ", l)]
+    expect(not stock, "stock NAT rules in the main ruleset:\n" + "\n".join(stock[:10]))
+    rows = bgapi.get("/api/policy/policy/search_policy").get("rows", [])
+    lan = next((r for r in rows if r.get("name") == "LAN to Internet"), None)
+    expect(lan is not None, "test policy 'LAN to Internet' not found")
+
+    def nat_rules():
+        return len([l for l in ssh("pfctl -a ospolicy -sr").splitlines() if "nat-to" in l and lan["uuid"] in l])
+
+    def set_nat(value):
+        res = bgapi.post("/api/policy/policy/set_policy/" + lan["uuid"], {"policy": {"nat": value}})
+        expect((res or {}).get("result") == "saved", "set NAT %s: %s" % (value, json.dumps(res)[:300]))
+        bgapi.post("/api/policy/policy/apply")
+
+    before = nat_rules()
+    expect(before == 0, "the policy without NAT has %d translating rules" % before)
+    try:
+        set_nat("1")
+        on = nat_rules()
+        expect(on > 0, "the policy with NAT on has no translating (nat-to) rule in the policy anchor")
+    finally:
+        set_nat("0")
+    after = nat_rules()
+    expect(after == 0, "NAT switched off again, still %d translating rules" % after)
+    return "no stock NAT; policy NAT on: %d translating rules, off: none" % on
+
+
 DEFAULTS_PHP = r"""
 require_once('script/load_phalcon.php');
 $policy = new OPNsense\Policy\Policy();
@@ -529,6 +561,9 @@ def check_defaults(args):
 
     want("policy engine", d["engine"] == "1" and d["localin"] == "1",
          "engine %r, Local-In %r (expected both on)" % (d["engine"], d["localin"]))
+    # no stock NAT: nothing translates outside the firewall policies (no automatic outbound rules)
+    stock = [l for l in ssh("pfctl -sn").splitlines() if re.match(r"(nat|binat) ", l)]
+    want("stock NAT", not stock, "stock NAT rules in the main ruleset:\n" + "\n".join(stock[:10]))
     # stock filter rules are never loaded: a rule added through the stock API stays out of the ruleset
     probe = "bgci stock rule probe"
     res = bgapi.post("/api/firewall/filter/add_rule", {"rule": {
@@ -671,7 +706,7 @@ def check_phplog(args):
 
 
 CHECKS = ["product", "install", "defaults", "unit", "configd", "filter", "api", "match", "gui", "console",
-          "natmode", "restore", "phplog"]
+          "natmode", "nat", "restore", "phplog"]
 
 
 def main():

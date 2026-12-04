@@ -191,9 +191,15 @@ function filter_configure_sync($verbose = false, $load_aliases = true)
     /* register legacy user rules */
     filter_core_rules_user($fw);
 
+    /*
+     * os-policy: firewall policies (per-policy NAT), Central SNAT, Virtual IPs and IP pools translate the traffic,
+     * the stock NAT (outbound rules incl. the automatic ones, port forwards, 1:1, NPTv6) is never loaded
+     */
+    $stock_nat = !class_exists('OPNsense\\Policy\\PolicyCompiler');
+
     /* manual outbound nat rules */
     if (
-        !empty($config['nat']['outbound']['mode']) &&
+        $stock_nat && !empty($config['nat']['outbound']['mode']) &&
           in_array($config['nat']['outbound']['mode'], ['advanced', 'hybrid'])
     ) {
         if (!empty($config['nat']['outbound']['rule'])) {
@@ -206,7 +212,7 @@ function filter_configure_sync($verbose = false, $load_aliases = true)
     }
 
     /* automatic outbound rules */
-    foreach (filter_auto_source_nat($fw) as $interface => $networks) {
+    foreach ($stock_nat ? filter_auto_source_nat($fw) : [] as $interface => $networks) {
         foreach ([500, null] as $dstport) {
             $rule = [
                 'descr' => 'Automatic outbound rule',
@@ -230,7 +236,7 @@ function filter_configure_sync($verbose = false, $load_aliases = true)
         $fw->registerDestinationNatRule(300, $rule);
     }
 
-    foreach ((new OPNsense\Firewall\DNat())->rule->sortedBy(['sequence']) as $key => $rule) {
+    foreach ($stock_nat ? (new OPNsense\Firewall\DNat())->rule->sortedBy(['sequence']) : [] as $key => $rule) {
         $node = $rule->getNodeContent();
         $node['local-port'] = $rule->{'local-port'}->normalizedPort();
         $fw->registerDestinationNatRule(600, $node);

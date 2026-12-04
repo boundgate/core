@@ -141,7 +141,7 @@ integration()
 	python3 -u "${CI}/vm/setup_config.py" || R=$((R + 1))
 	step "Integration checks"
 	python3 -u "${CI}/tests/integration.py" --expect-version "${VERSION}" --scenario install \
-	    --only product,configd,filter,api,gui,natmode,phplog --report "${LOGS}/report.json" || R=$((R + $?))
+	    --only product,configd,filter,api,gui,natmode,nat,phplog --report "${LOGS}/report.json" || R=$((R + $?))
 	for F in /var/lib/php/tmp/PHP_errors.log /var/log/system/latest.log /var/log/pkg.log; do
 		sh "${CI}/vm/vm.sh" get "${F}" "${LOGS}/$(echo "${F}" | tr / _)" 2> /dev/null || true
 	done
