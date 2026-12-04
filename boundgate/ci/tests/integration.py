@@ -556,6 +556,21 @@ SECURITY_CATEGORIES = ["cryptojacking", "ddos", "dialer", "malware", "phishing",
 def check_defaults(args):
     """Factory defaults of a new installation (scenario install); an upgrade keeps stored settings and is checked
     only for what is always true (engine on, AntiVirus on, inspection CA, GeoIP data, DNS)."""
+    # SSH answers before the start scripts of the boot are through: wait for the first boot step (factory
+    # defaults: inspection CA, GeoIP data) to have run and ended
+    deadline = time.time() + 300
+    while time.time() < deadline:
+        # done in this boot: by the start script of the boot (images, any boot after the installation) or by the
+        # package install steps (package installation without a reboot since)
+        out = ssh("B=$(sysctl -n kern.boottime | sed 's/[^0-9]*\\([0-9]*\\).*/\\1/'); D=/var/db/ospolicy; "
+                  "for F in $D/firstboot.log $D/package-hooks.log; do "
+                  "[ -f $F ] && [ $(stat -f %m $F) -ge $B ] && grep -q -e '^== boot' -e '^ok factory-defaults' $F && echo DONE; "
+                  "done; pgrep -f '[f]irstboot[.]sh|[f]actory_defaults[.]php' > /dev/null && echo BUSY || echo IDLE",
+                  check=False)
+        lines = out.strip().splitlines()
+        if "DONE" in lines and lines[-1] == "IDLE":
+            break
+        time.sleep(5)
     d = json.loads(php(DEFAULTS_PHP).splitlines()[-1])
     bad = []
 

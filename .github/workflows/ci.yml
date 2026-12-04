@@ -380,8 +380,18 @@ jobs:
         run: |
           set -eu
           mkdir -p "$RUNNER_TEMP/previous"
-          gh release download "$PREVIOUS" -R "$GITHUB_REPOSITORY" -p '*.pkg' -p SHA256SUMS -D "$RUNNER_TEMP/previous"
-          (cd "$RUNNER_TEMP/previous" && sha256sum -c SHA256SUMS)
+          # packages as single files (earlier releases) or in the package archive (releases with images)
+          gh release download "$PREVIOUS" -R "$GITHUB_REPOSITORY" -p '*.pkg' -p '*-packages-amd64.tar' -p SHA256SUMS \
+            -D "$RUNNER_TEMP/previous"
+          cd "$RUNNER_TEMP/previous"
+          sha256sum -c --ignore-missing SHA256SUMS
+          for archive in ./*-packages-amd64.tar; do
+            [ -f "$archive" ] || continue
+            tar -xf "$archive"
+            rm -f "$archive"
+            sha256sum -c SHA256SUMS
+          done
+          ls ./*.pkg > /dev/null
 
       - name: Install, configure, check
         env:
