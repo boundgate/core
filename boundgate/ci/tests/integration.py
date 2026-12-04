@@ -424,8 +424,10 @@ def restored_state(label, before, hostname):
         time.sleep(10)
     pf = ssh("pfctl -si | head -n 1")
     expect("Enabled" in pf, "%s: pf is not enabled: %s" % (label, pf))
-    name = ssh("hostname -s").strip()
-    expect(name == hostname, "%s: host name %r, expected %r (configuration not in place)" % (label, name, hostname))
+    # the configuration in place (a restore without reboot does not apply system settings such as the host name)
+    name = ssh("sed -n 's|.*<hostname>\\(.*\\)</hostname>.*|\\1|p' /conf/config.xml | head -n 1").strip()
+    expect(name == hostname, "%s: host name %r in config.xml, expected %r (configuration not in place)"
+           % (label, name, hostname))
     engine = php("require_once('script/load_phalcon.php'); echo (new OPNsense\\Policy\\Policy())->general->enabled, "
                  "\"\\n\";").splitlines()[-1]
     expect(engine == "1", "%s: policy engine setting %r (always on)" % (label, engine))
@@ -451,7 +453,7 @@ def check_restore(args):
         text = ssh("cat /conf/config.xml")
         with open(original, "w") as fh:
             fh.write(text)
-        own = ssh("hostname -s").strip()
+        own = ssh("sed -n 's|.*<hostname>\\(.*\\)</hostname>.*|\\1|p' /conf/config.xml | head -n 1").strip()
         root = ET.fromstring(text)
         root.find("system/hostname").text = "bgci-restored"
         changed = False
