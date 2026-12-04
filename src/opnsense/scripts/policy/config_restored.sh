@@ -33,9 +33,12 @@
 #   config_restored.sh apply    all of it
 #   config_restored.sh reboot   the system restarts right away: only the Local-In snapshot
 
+LOG=/var/db/ospolicy/firstboot.log
+mkdir -p /var/db/ospolicy
+
 rm -f /var/db/ospolicy/localin.active.pf
 /usr/local/opnsense/scripts/policy/localin_rollback.php snapshot > /dev/null 2>&1 || \
     rm -f /var/db/ospolicy/localin.confirmed.xml
-[ "${1:-apply}" = reboot ] && exit 0
-/usr/local/sbin/configctl filter reload > /dev/null
+[ "${1:-apply}" = reboot ] || /usr/local/sbin/configctl filter reload > /dev/null
+echo "== configuration restored $(date): Local-In of the restored configuration confirmed" >> "${LOG}"
 exit 0
