@@ -431,7 +431,9 @@ def restored_state(label, before, hostname):
     engine = php("require_once('script/load_phalcon.php'); echo (new OPNsense\\Policy\\Policy())->general->enabled, "
                  "\"\\n\";").splitlines()[-1]
     expect(engine == "1", "%s: policy engine setting %r (always on)" % (label, engine))
-    expect(ssh("pfctl -a ospolicy -sr | grep -c implicit_deny").strip() not in ("", "0"),
+    # PolicyCompiler::IMPLICIT_DENY_LABEL
+    expect(ssh("pfctl -a ospolicy -sr | grep -c 00000000-0000-4000-8000-0000000000de", check=False).strip()
+           not in ("", "0"),
            "%s: the firewall policy anchor has no implicit deny" % label)
     localin = php(RESTORE_STATE_PHP).splitlines()[-1]
     expect(localin == "confirmed", "%s: the restored Local-In is not the confirmed one (%s)" % (label, localin))
