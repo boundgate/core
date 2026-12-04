@@ -197,9 +197,6 @@ class AdminPorts
     {
         $mdl = $mdl ?? new LocalIn();
         $ports = $ports ?? self::current();
-        if (empty((string)$mdl->general->enabled)) {
-            return [];
-        }
         $history = self::history();
         $result = [];
         foreach ($mdl->policies->policy->sortedBy(['sequence']) as $policy) {
@@ -313,7 +310,7 @@ class AdminPorts
      * Convert Local-In policies whose purpose is administrative access from the static HTTPS / SSH services
      * (the current GUI / SSH port) to ADMIN-HTTPS / ADMIN-SSH, so they keep protecting the management services
      * when their port changes. Administrative purpose: the policy names both the GUI and the SSH port, or its
-     * name / description says so (admin, management, mgmt, GUI, SSH, HTTPS), or it is a takeover "deny others".
+     * name / description says so (admin, management, mgmt, GUI, SSH, HTTPS).
      * Only direct service references are converted (groups stay, they are reported by mismatches() when stale).
      * The change is saved, not applied: the Local-In apply (rollback timer) activates it.
      * Policies listed in $stale (reported by mismatches()) are converted from their former port too; $force

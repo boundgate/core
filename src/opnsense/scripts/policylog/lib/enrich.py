@@ -551,7 +551,7 @@ class Enricher:
             except sqlite3.Error:
                 pass
         for line in run(['/usr/sbin/arp', '-an']).splitlines():
-            # ? (192.168.1.10) at 00:11:22:33:44:55 on vtnet0 expires in 1180 seconds [ethernet]
+            # ? (192.0.2.10) at 00:11:22:33:44:55 on vtnet0 expires in 1180 seconds [ethernet]
             parts = line.split()
             if len(parts) >= 4 and parts[2] == 'at' and parts[3].count(':') == 5:
                 ip_mac.setdefault(common.norm_ip(parts[1].strip('()')), parts[3].lower())

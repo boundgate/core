@@ -1283,7 +1283,7 @@ class PolicyCompiler
 
     /**
      * set the interface devices used to resolve interface references, without compiling the policies
-     * (Local-In compiler, takeover analysis)
+     * (Local-In compiler)
      * @param array $ifmap interface mapping
      * @return array interface key => device
      */

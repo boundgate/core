@@ -187,7 +187,7 @@ function policy_firewall_local(\OPNsense\Firewall\Plugin $fw)
             syslog(LOG_ERR, "local-in policy: failed to load, loaded without the Local-In policies: {$error}");
             return;
         }
-        syslog(LOG_ERR, "local-in policy: failed to load, the stock rules decide traffic to the firewall: {$error}");
+        syslog(LOG_ERR, "local-in policy: failed to load, only the system rules decide traffic to the firewall: {$error}");
         mwexecf('/sbin/pfctl -a %s -F rules', [$anchor], true);
         return;
     }
@@ -232,20 +232,7 @@ function policy_firewall_forward(\OPNsense\Firewall\Plugin $fw)
         syslog(LOG_ERR, 'firewall policy: security profile sync failed: ' . $e->getMessage());
     }
 
-    if (empty((string)$mdl->general->enabled)) {
-        mwexecf('/sbin/pfctl -a %s -F rules', [$anchor], true);
-        mwexecf('/sbin/pfctl -a %s -F nat', [$anchor], true);
-        \OPNsense\Policy\PolicyCompiler::recordGeneration(time());
-        \OPNsense\Policy\PolicyCompiler::writeIsdbUsage([]);
-        if (class_exists('OPNsense\\PolicyUser\\PolicyTables')) {
-            \OPNsense\PolicyUser\PolicyTables::loaded([]);
-        }
-        foreach ($after_load as $call) {
-            $call();
-        }
-        return;
-    }
-
+    /* the policy engine is always on (no setting) */
     $fw->registerAnchor($anchor, 'fw', 0, 'head');
     /* proxy / DNS redirects of the security profiles, loaded with the filter rules (one ruleset) */
     $fw->registerAnchor($anchor, 'rdr', 0, 'head');

@@ -40,6 +40,16 @@ use OPNsense\Firewall\Util;
  */
 class Policy extends BaseModel
 {
+    /**
+     * The policy engine is always on: no caller can store it switched off.
+     * {@inheritdoc}
+     */
+    public function serializeToConfig($validateFullModel = false, $disable_validation = false)
+    {
+        $this->general->enabled = '1';
+        return parent::serializeToConfig($validateFullModel, $disable_validation);
+    }
+
     /* prefix of the host aliases managed for FQDN destinations */
     const FQDN_ALIAS_PREFIX = 'pol_fqdn_';
     /* marks the host aliases managed for FQDN destinations, others are never touched or used */

@@ -57,7 +57,7 @@ use OPNsense\PolicyNet\InterfaceMeta;
  *  5a. (former anti-lockout block of unticked admin ports: empty, there is no stock anti-lockout rule),
  *  6. implicit deny: "strict" blocks everything else that is tagged (rules name no interface, so
  *     interfaces created later are covered), "system" leaves it to the automatic system rules and the
- *     system default deny that follow the anchor (after the takeover no user rule passes traffic there).
+ *     system default deny that follow the anchor (the stock filter rules are never loaded).
  * Locally originated traffic is never evaluated here (only "in" rules).
  *
  * Labels: policy uuid for Local-In policies, "ospolicy_local:<section>:<detail>" for the others.
@@ -494,7 +494,7 @@ class LocalInCompiler
 
     /**
      * Unapplied Local-In changes: the saved Local-In configuration differs from the last confirmed one
-     * (written by the apply confirmation and by the takeover). They are only loaded by the Local-In apply,
+     * (written by the apply confirmation and after a configuration restore). They are only loaded by the Local-In apply,
      * which arms the rollback timer, never by other firewall reloads.
      * @return bool
      */

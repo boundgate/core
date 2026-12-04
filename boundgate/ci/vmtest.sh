@@ -57,7 +57,7 @@ collect()
 	set +e
 	step "Collecting logs in ${LOGS}"
 	cp "${BG_VM_DIR}/console.log" "${BG_VM_DIR}/provision.log" "${LOGS}/" 2> /dev/null
-	for F in /var/lib/php/tmp/PHP_errors.log /var/db/ospolicy/takeover-install.log /var/db/ospolicy/takeover-report.json \
+	for F in /var/lib/php/tmp/PHP_errors.log /var/db/ospolicy/package-hooks.log /var/db/ospolicy/firstboot.log \
 	    /var/log/system/latest.log /var/log/configd/latest.log /var/log/pkg.log; do
 		${VM} get "${F}" "${LOGS}/$(echo "${F}" | tr / _)" 2> /dev/null
 	done
@@ -112,6 +112,10 @@ ${VM} wait 600
 
 step "Integration checks (expected version ${EXPECT_VERSION})"
 R=0
-python3 -u "${HERE}/tests/integration.py" --expect-version "${EXPECT_VERSION}" --scenario "${SCENARIO}" --report "${LOGS}/report.json" || R=$?
+# install: the factory defaults were checked before the test configuration changed them
+SKIP=""
+[ "${SCENARIO}" = install ] && SKIP=defaults
+python3 -u "${HERE}/tests/integration.py" --expect-version "${EXPECT_VERSION}" --scenario "${SCENARIO}" --skip "${SKIP}" \
+    --report "${LOGS}/report.json" || R=$?
 [ -z "${FACTORY_FAILED:-}" ] || { echo "factory defaults check failed (before the test configuration)"; R=$((R + 1)); }
 exit "${R}"

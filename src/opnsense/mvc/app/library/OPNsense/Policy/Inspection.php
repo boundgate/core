@@ -180,9 +180,6 @@ class Inspection
     public static function wanted(Policy $mdl): array
     {
         $result = ['ips' => [], 'proxy' => [], 'dns' => []];
-        if (empty((string)$mdl->general->enabled)) {
-            return $result;
-        }
         foreach ($mdl->policies->policy->iterateItems() as $uuid => $policy) {
             if (!self::hasProfiles($policy)) {
                 continue;

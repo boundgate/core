@@ -176,7 +176,7 @@
 
     const V6_LABEL = () => ({slaac: 'SLAAC', stateless: t.v6Stateless, managed: 'DHCPv6', managed_slaac: t.v6ManagedSlaac});
 
-    /** ["Enabled · 192.168.1.100-199", "IPv6: DHCPv6 + SLAAC"], no engine names */
+    /** ["Enabled · 192.0.2.100-199", "IPv6: DHCPv6 + SLAAC"], no engine names */
     function dhcpLines(dhcp) {
         if (!dhcp) {
             return [];
@@ -1432,7 +1432,7 @@
             return node;
         }
 
-        /** 255.255.255.0 for "192.168.1.1/24" */
+        /** 255.255.255.0 for "192.0.2.1/24" */
         function netmaskOf(cidr) {
             const bits = parseInt(String(cidr || '').split('/')[1], 10);
             if (!util.isIPv4(String(cidr || '').split('/')[0]) || !(bits >= 0 && bits <= 32)) {

@@ -44,8 +44,8 @@
  *   localin_rollback.php wait <token> <seconds>  (internal) the timer itself
  *
  * The rollback target is the last confirmed Local-In section (//OPNsense/Policy/LocalIn) in
- * /var/db/ospolicy/localin.confirmed.xml, written on every confirm and by the takeover after its
- * verification. Without one, Local-In is disabled (the stock rules decide, as before os-policy).
+ * /var/db/ospolicy/localin.confirmed.xml, written on every confirm and after a configuration restore. Without
+ * one, the saved Local-In configuration is compiled.
  * Only the Local-In section is restored, other configuration changes in between are kept, plus the
  * management listen settings (web GUI / SSH listen interfaces, HTTP redirect) recorded when the timer was
  * armed (the apply changes them, see OPNsense\Policy\ManagementListen); the web GUI and sshd are restarted

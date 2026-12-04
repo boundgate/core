@@ -34,7 +34,7 @@ use OPNsense\Firewall\Util;
 
 /**
  * SD-WAN: zones (virtual interfaces for policies), members (interface + gateways), performance SLAs (health
- * checks run by policy_sdwand) and steering rules. See os-policy/docs/sdwan-design.md.
+ * checks run by policy_sdwand) and steering rules. See boundgate/docs-internal/sdwan-design.md.
  * Kept apart from the policy model, the policy engine keeps loading when this module is absent.
  * @package OPNsense\PolicySdwan
  */

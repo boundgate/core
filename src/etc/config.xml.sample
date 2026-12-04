@@ -110,62 +110,38 @@
   <OPNsense>
     <Firewall>
       <Filter>
-        <rules>
-          <rule>
-            <enabled>1</enabled>
-            <statetype>keep</statetype>
-            <state-policy/>
-            <sequence>1</sequence>
-            <action>pass</action>
-            <quick>1</quick>
-            <interfacenot>0</interfacenot>
-            <interface>lan</interface>
-            <direction>in</direction>
-            <ipprotocol>inet</ipprotocol>
-            <protocol>any</protocol>
-            <source_net>lan</source_net>
-            <source_not>0</source_not>
-            <source_port/>
-            <destination_net>any</destination_net>
-            <destination_not>0</destination_not>
-            <disablereplyto>0</disablereplyto>
-            <log>0</log>
-            <allowopts>0</allowopts>
-            <nosync>0</nosync>
-            <nopfsync>0</nopfsync>
-            <statetimeout/>
-            <tcpflags_any>0</tcpflags_any>
-            <description>Default allow LAN to any rule</description>
-          </rule>
-          <rule>
-            <enabled>1</enabled>
-            <statetype>keep</statetype>
-            <state-policy/>
-            <sequence>11</sequence>
-            <action>pass</action>
-            <quick>1</quick>
-            <interfacenot>0</interfacenot>
-            <interface>lan</interface>
-            <direction>in</direction>
-            <ipprotocol>inet6</ipprotocol>
-            <protocol>any</protocol>
-            <source_net>lan</source_net>
-            <source_not>0</source_not>
-            <destination_net>any</destination_net>
-            <destination_not>0</destination_not>
-            <disablereplyto>0</disablereplyto>
-            <log>0</log>
-            <allowopts>0</allowopts>
-            <nosync>0</nosync>
-            <nopfsync>0</nopfsync>
-            <tcpflags_any>0</tcpflags_any>
-            <description>Default allow LAN IPv6 to any rule</description>
-          </rule>
-        </rules>
+        <rules/>
         <snatrules/>
         <npt/>
         <onetoone/>
       </Filter>
     </Firewall>
+    <Policy>
+      <Policy version="1.0.3">
+        <general>
+          <enabled>1</enabled>
+        </general>
+      </Policy>
+      <LocalIn version="1.0.2">
+        <general>
+          <enabled>1</enabled>
+        </general>
+      </LocalIn>
+    </Policy>
+    <PolicyNet>
+      <Interfaces version="1.0.8">
+        <interface uuid="4d0c2f6a-8b1e-4c5a-9f3d-1a2b3c4d5e01">
+          <ifkey>lan</ifkey>
+          <role>lan</role>
+          <admin_access>https,http,ssh,ping</admin_access>
+          <admin_access6>https,http,ssh,ping</admin_access6>
+        </interface>
+        <interface uuid="4d0c2f6a-8b1e-4c5a-9f3d-1a2b3c4d5e02">
+          <ifkey>wan</ifkey>
+          <role>wan</role>
+          <device_detection>0</device_detection>
+        </interface>
+      </Interfaces>
+    </PolicyNet>
   </OPNsense>
 </opnsense>

@@ -125,13 +125,13 @@ integration()
 	sh "${CI}/vm/vm.sh" image
 	sh "${CI}/vm/vm.sh" creds
 	BG_FACTORY_STATE=1 sh "${CI}/vm/vm.sh" provision
-	sed -n '/takeover.php --status/,/FACTORY-STATE/p' "${BG_VM_DIR}/provision.log" > "${LOGS}/factory-state.txt" || true
+	sed -n '/FACTORY-BEGIN/,/FACTORY-STATE/p' "${BG_VM_DIR}/provision.log" > "${LOGS}/factory-state.txt" || true
 	set -a
 	# shellcheck disable=SC1091
 	. "${BG_VM_DIR}/creds.env"
 	set +a
 	R=0
-	# the product's factory defaults as the first boot left them (takeover of the stock rules, DNS, GeoIP,
+	# the product's factory defaults as the first boot left them (policy engine, Local-In, DNS, GeoIP,
 	# inspection CA ...), before the image checks touch resolv.conf and the test configuration changes settings
 	step "Factory defaults"
 	python3 -u "${CI}/tests/integration.py" --scenario install --factory --only defaults \

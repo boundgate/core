@@ -1373,25 +1373,20 @@ class Tracer
             'destination' => $p['destination'], 'source_port' => $p['source_port'], 'destination_port' => $p['destination_port'],
             'icmptype' => $p['icmptype'],
         ];
-        if (empty((string)$mdl->general->enabled)) {
-            $eval = ['action' => 'fallthrough', 'match' => 'disabled', 'name' => gettext('Local-In policies disabled')];
-        } else {
-            $envLocal = \OPNsense\Policy\LocalInCompiler::environment($ifmap);
-            $envLocal['antilockout'] = \OPNsense\Policy\LocalInCompiler::antilockout();
-            $eval = $this->matcher->evaluateLocal($mdl, $packet, $envLocal);
-        }
+        $envLocal = \OPNsense\Policy\LocalInCompiler::environment($ifmap);
+        $envLocal['antilockout'] = \OPNsense\Policy\LocalInCompiler::antilockout();
+        $eval = $this->matcher->evaluateLocal($mdl, $packet, $envLocal);
         $link = '/ui/policy/local_in';
         if (preg_match('/^[0-9a-f-]{36}$/', (string)($eval['match'] ?? ''))) {
             $link .= '?highlight=' . $eval['match'];
         }
         if ($eval['action'] === 'fallthrough') {
-            $takeover = new \OPNsense\Policy\Takeover();
-            [$action, $by] = $takeover->evaluateStock($takeover->stockRules(), $packet, []);
+            /* nothing after the Local-In policy passes it (stock rules are never loaded) */
             $this->step('localin', 'info', sprintf(gettext('Local-In check: %s'), $eval['name']), [], ['link' => $link]);
-            $text = $action === 'accept' ? sprintf(gettext('Allowed by the system rules (%s)'), $by) : sprintf(gettext('Denied by the system default deny (%s)'), $by);
-            $this->step('localin', $action === 'accept' ? 'ok' : 'deny', $text);
+            $text = gettext('Denied by the system default deny');
+            $this->step('localin', 'deny', $text);
             $this->sessions($p);
-            return $this->result(['action' => $action, 'text' => $text, 'local' => true], $p);
+            return $this->result(['action' => 'deny', 'text' => $text, 'local' => true], $p);
         }
         $accept = $eval['action'] === 'accept';
         $text = ($accept ? gettext('Allowed by Local-In: %s') : gettext('Denied by local-in policy check: %s'));

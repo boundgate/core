@@ -55,7 +55,6 @@ use OPNsense\Policy\PolicyMatcher;
  *   rollback_status                    timer state (armed, remaining, since, notice of the last rollback)
  *   revert (POST)                      roll the unconfirmed changes back now
  *   rollback_dismiss (POST)            hide the rollback notice
- *   takeover_report                    /var/db/ospolicy/takeover-report.json
  *   admin_services (GET / POST uuids)  convert policies to ADMIN-HTTPS / ADMIN-SSH (dry run / save)
  *   scan_blocked                       Scan protection: blocked sources (remaining time), daemon state, whether
  *                                      this client is exempt (scripts/policy/scanwatch.py list)
@@ -70,7 +69,6 @@ class LocalInController extends FilterBaseController
     use ListSupport;
 
     const ROLLBACK_SECONDS = 60;
-    const REPORT_FILE = '/var/db/ospolicy/takeover-report.json';
 
     protected static $internalModelName = 'localin';
     protected static $internalModelClass = 'OPNsense\Policy\LocalIn';
@@ -362,7 +360,7 @@ class LocalInController extends FilterBaseController
         unset($item);
         return [
             'status' => 'ok',
-            'enabled' => !empty((string)$this->getModel()->general->enabled),
+            'enabled' => true, /* always on */
             'implicit_deny' => $strict ? 'strict' : 'system',
             'pending' => LocalInCompiler::pending(),
             'rows' => $rows,
@@ -650,9 +648,6 @@ class LocalInController extends FilterBaseController
             return $result;
         }
         $mdl = $this->getModel();
-        if (empty((string)$mdl->general->enabled)) {
-            return $result + ['action' => 'accept', 'name' => 'Local-In disabled'];
-        }
         $eval = $matcher->evaluateLocal($mdl, [
             'interface' => $ifkey,
             'family' => PolicyMatcher::family($client),
@@ -664,14 +659,9 @@ class LocalInController extends FilterBaseController
             'icmptype' => null,
         ], $this->environment($this->interfaceMap()));
         if ($eval['action'] == 'fallthrough') {
-            /* decided by the stock rules that follow: after the takeover only kept (unconverted) rules can pass */
-            $takeover = new \OPNsense\Policy\Takeover();
-            [$action, $by] = $takeover->evaluateStock($takeover->stockRules(), [
-                'interface' => $ifkey, 'family' => PolicyMatcher::family($client), 'protonum' => 6, 'source' => $client,
-                'destination' => $server, 'source_port' => null, 'destination_port' => $port, 'icmptype' => null,
-            ], []);
-            $eval['action'] = $action;
-            $eval['name'] .= ' / stock rule: ' . $by;
+            /* nothing after the Local-In policy passes it: the system default deny (stock rules are never loaded) */
+            $eval['action'] = 'deny';
+            $eval['name'] .= ' / system default deny';
         }
         return array_merge($result, $eval, ['interface' => $ifkey]);
     }
@@ -696,17 +686,5 @@ class LocalInController extends FilterBaseController
             }
         }
         return null;
-    }
-
-    /**
-     * Report of the install time takeover of the stock filter rules (takeover.php).
-     */
-    public function takeoverReportAction()
-    {
-        if (!is_file(self::REPORT_FILE)) {
-            return ['status' => 'none'];
-        }
-        $report = json_decode((string)file_get_contents(self::REPORT_FILE), true);
-        return is_array($report) ? ['status' => 'ok', 'report' => $report] : ['status' => 'error'];
     }
 }

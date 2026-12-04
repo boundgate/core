@@ -25,37 +25,17 @@
 # POSSIBILITY OF SUCH DAMAGE.
 
 # The whole configuration was replaced while the system runs (System > Configuration: restore of a whole file,
-# revision revert; the stock restore pages), called through configd once the new config.xml is in place:
-#   - the restored configuration's Local-In becomes the confirmed one: the confirmed snapshot of the former
-#     configuration would otherwise be compiled in place of it (unapplied changes) and could lock out the
-#     management access the restored configuration grants
-#   - a configuration whose stock rules were not taken over (policy engine off) is taken over as on the first
-#     boot (takeover.php --install: management access verified, rolled back on failure); otherwise the filter
-#     is reloaded
+# revision revert; the stock restore pages), called through configd once the new config.xml is in place: the
+# restored configuration's Local-In becomes the confirmed one (the confirmed snapshot of the former configuration
+# would otherwise be compiled in place of it, as unapplied changes, and could lock out the management access the
+# restored configuration grants), then the filter is reloaded.
 #
 #   config_restored.sh apply    all of it
-#   config_restored.sh reboot   the system restarts right away: only the Local-In snapshot, the first boot
-#                               does the rest
-
-LOG=/var/db/ospolicy/firstboot.log
-mkdir -p /var/db/ospolicy
+#   config_restored.sh reboot   the system restarts right away: only the Local-In snapshot
 
 rm -f /var/db/ospolicy/localin.active.pf
 /usr/local/opnsense/scripts/policy/localin_rollback.php snapshot > /dev/null 2>&1 || \
     rm -f /var/db/ospolicy/localin.confirmed.xml
-STATE=$(/usr/local/opnsense/scripts/policy/takeover_state.php 2> /dev/null)
-echo "== configuration restored $(date): ${STATE:-state unknown}, Local-In of the restored configuration confirmed" >> "${LOG}"
 [ "${1:-apply}" = reboot ] && exit 0
-
-case "${STATE}" in
-"off none"|"off foreign")
-	echo "takeover: policy engine off, no takeover done for this configuration: running it" >> "${LOG}"
-	/usr/local/opnsense/scripts/policy/takeover.php --install --timeout 180 \
-	    > /var/db/ospolicy/takeover-install.log 2>&1
-	tail -n 1 /var/db/ospolicy/takeover-install.log >> "${LOG}"
-	;;
-*)
-	/usr/local/sbin/configctl filter reload > /dev/null
-	;;
-esac
+/usr/local/sbin/configctl filter reload > /dev/null
 exit 0

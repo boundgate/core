@@ -77,7 +77,6 @@
         intrazone: 'Intra-zone traffic of zone %s',
         intrazoneHelp: 'No policy matches. Both interfaces are members of this zone and the zone does not block intra-zone traffic, so the traffic is allowed.',
         local: 'The destination is an address of this firewall. Traffic to the firewall is not forwarded and is handled by the firewall rules, not by policies.',
-        engineOff: 'The policy engine is disabled: policies are not enforced.',
         route: 'route lookup',
         resolved: 'resolved',
         evaluation: 'Evaluation',
@@ -312,10 +311,6 @@
                 list.highlight(implicit ? opts.implicitId : (intrazone ? null : data.match));
             }
             resultNode.appendChild(el('div', {class: 'ospm-packet'}, lines.map((l) => el('div', {text: l}))));
-            if (data.engine === false) {
-                resultNode.appendChild(el('div', {class: 'alert alert-warning ospm-warning', role: 'status'},
-                    [icon('fa-exclamation-triangle'), el('span', {text: ' ' + tr.engineOff})]));
-            }
             resultNode.insertBefore(head, resultNode.firstChild);
             const trace = data.trace || [];
             if (trace.length) {

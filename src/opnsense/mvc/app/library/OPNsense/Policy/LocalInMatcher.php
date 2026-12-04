@@ -33,8 +33,8 @@ namespace OPNsense\Policy;
  * firewall itself, in the compiler's order: DHCP, Local-In policies (first match; DENY drops, ACCEPT only
  * exempts from later denies), implicit system services, administrative access (the only thing opening a
  * management service, the anti-lockout follows it), the anti-lockout block of unticked services, then the
- * implicit deny ("strict") or the fall through to the system rules ("system", after the takeover that is the
- * system default deny unless stock rules were kept).
+ * implicit deny ("strict") or the fall through to the system rules ("system": the system default deny, the
+ * stock filter rules are never loaded).
  * Protections (sshlockout, bogons, ...) are not evaluated: they only ever block.
  * The environment is injected as for PolicyMatcher, plus 'ifaddresses' => fn(ifkey): list of addresses.
  */
@@ -101,7 +101,7 @@ class LocalInMatcher extends PolicyMatcher
     }
 
     /**
-     * public form of matchAddress() for the takeover analysis
+     * public form of matchAddress()
      * @return bool
      */
     public function addressMatches(array $entries, bool $negate, bool $deny, string $ip): bool
@@ -111,7 +111,7 @@ class LocalInMatcher extends PolicyMatcher
     }
 
     /**
-     * public form of matchService() for the takeover analysis
+     * public form of matchService()
      * @param array $services list of ['protocol', 'to_port', 'from_port', 'icmptype']
      * @param array $packet packet
      * @return bool

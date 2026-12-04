@@ -326,7 +326,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                     if (!empty($pconfig['rebootafterrestore'])) {
                         $do_reboot = true;
                     }
-                    /* os-policy: Local-In and takeover of the restored configuration (scripts/policy/config_restored.sh) */
+                    /* os-policy: the restored configuration's Local-In confirmed, filter reloaded (scripts/policy/config_restored.sh) */
                     configd_run('policy config restored ' . (!empty($do_reboot) ? 'reboot' : 'apply'), empty($do_reboot));
                     $config = parse_config();
                     $flush = false;

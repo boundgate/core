@@ -167,7 +167,8 @@ function pf_firewall($fw)
 
     $mdlFilter = new OPNsense\Firewall\Filter();
 
-    foreach ($mdlFilter->rules->rule->sortedBy(['sequence']) as $key => $rule) {
+    /* os-policy: firewall and Local-In policies decide the traffic, the stock filter rules are never loaded */
+    foreach (class_exists('OPNsense\\Policy\\PolicyCompiler') ? [] : $mdlFilter->rules->rule->sortedBy(['sequence']) as $key => $rule) {
         $content = $rule->serialize();
         $content['#ref'] = 'ui/firewall/filter#' . (string)$rule->getAttributes()['uuid'];
         $fw->registerFilterRule($rule->getPriority(), $content, null, 'mvc');

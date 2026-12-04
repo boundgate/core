@@ -36,7 +36,7 @@ def rows(path, body=None):
 
 # --------------------------------------------------------------------------------------------- cleanup
 def cleanup():
-    """remove the factory LAN allow rules (stock, disabled by the takeover) and their imported policies"""
+    """remove the LAN allow rules of older factory configurations (stock rules, never loaded) and policies made from them"""
     print("cleanup")
     for r in get("/api/policy/policy/search_policy").get("rows", []):
         if r["name"].startswith("Imported: Default allow LAN"):

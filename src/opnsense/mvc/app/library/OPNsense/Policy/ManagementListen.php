@@ -169,7 +169,7 @@ class ManagementListen
         $ifmap = self::interfaces();
         $sets = self::compute($access, $ifmap);
         $result = [
-            'managed' => !empty((string)$mdl->general->enabled),
+            'managed' => true, /* the Local-In policy is always on */
             'sets' => $sets,
             'current' => $current,
             'target' => ['webgui' => $current['webgui'], 'ssh' => $current['ssh'], 'redirect' => $current['redirect']],
@@ -290,9 +290,6 @@ class ManagementListen
      */
     private static function firewallAction(LocalIn $mdl, array $access, array $session, int $port): string
     {
-        if (empty((string)$mdl->general->enabled)) {
-            return 'accept'; /* stock rules, unchanged by this feature */
-        }
         $ifmap = self::interfaces();
         $matcher = LocalInMatcher::live(array_map(fn($item) => $item['if'], $ifmap));
         $env = LocalInCompiler::environment($ifmap);
@@ -309,11 +306,7 @@ class ManagementListen
             'icmptype' => null,
         ];
         $eval = $matcher->evaluateLocal($mdl, $packet, $env);
-        if ($eval['action'] == 'fallthrough') {
-            $takeover = new Takeover();
-            [$action] = $takeover->evaluateStock($takeover->stockRules(), $packet, []);
-            return $action == 'accept' ? 'accept' : 'deny';
-        }
+        /* fall through: the system default deny (stock rules are never loaded) */
         return $eval['action'] == 'accept' ? 'accept' : 'deny';
     }
 

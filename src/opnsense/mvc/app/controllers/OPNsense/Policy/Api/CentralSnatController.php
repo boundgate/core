@@ -136,7 +136,6 @@ class CentralSnatController extends FilterBaseController
     {
         $cnf = Config::getInstance()->object();
         return [
-            'policy_enabled' => !empty((string)($cnf->OPNsense->Policy->Policy->general->enabled ?? '')),
             'snat_mode' => (string)($cnf->nat->outbound->mode ?? '') ?: 'automatic',
             /* policy: policy-based NAT, this table is kept but not applied */
             'nat_mode' => NatObjects::mode(),

@@ -61,12 +61,12 @@ class Access
         'revert', 'rollback', 'savepoint', 'disarm', 'arm', 'enable', 'disable', 'start', 'stop', 'restart',
         'reload', 'run', 'release', 'renew', 'reserve', 'revoke', 'generate', 'create', 'clone', 'paste', 'import',
         'upload', 'save', 'clear', 'flush', 'reset', 'kill', 'drop', 'end', 'close', 'open', 'use', 'convert',
-        'ensure', 'takeover', 'mailtest', 'auto', 'interval', 'reboot', 'halt', 'poweroff', 'purge', 'rename',
+        'ensure', 'mailtest', 'auto', 'interval', 'reboot', 'halt', 'poweroff', 'purge', 'rename',
         'restore', 'push', 'commit', 'register', 'unregister', 'new', 'edit', 'replace', 'rebuild', 'refresh',
     ];
 
     /* actions that read although their first word looks like a write (all controllers) */
-    private const READ_ACTIONS = ['rollbackStatus', 'takeoverReport', 'dismissStatus', 'newOtpSeed'];
+    private const READ_ACTIONS = ['rollbackStatus', 'dismissStatus', 'newOtpSeed'];
 
     private static array $records = [];
     private static ?array $privPatterns = null;

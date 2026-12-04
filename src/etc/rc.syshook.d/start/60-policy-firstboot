@@ -1,5 +1,5 @@
 #!/bin/sh
 
-# Boundgate: factory defaults and the takeover of the stock rules (first boot of a factory configuration)
+# Boundgate: factory defaults that need a running system (inspection CA, GeoIP country data)
 
 exec /usr/local/opnsense/scripts/policy/firstboot.sh

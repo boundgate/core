@@ -400,7 +400,7 @@ class Wizard
                 $msg('lan_v4', gettext('Invalid choice.'));
             } elseif ($new['lan_v4'] === 'static') {
                 if (!self::cidr($new['lan_address'], 'inet', 8, 30)) {
-                    $msg('lan_address', gettext('Enter an address with a prefix length from 8 to 30, e.g. 192.168.1.1/24.'));
+                    $msg('lan_address', gettext('Enter an address with a prefix length from 8 to 30, e.g. 192.0.2.1/24.'));
                 } else {
                     [$lo, $hi] = self::bounds4($new['lan_address']);
                     $ip = ip2long(explode('/', $new['lan_address'])[0]);

@@ -5,8 +5,8 @@ usage: integration.py [--expect-version VERSION] [--only CHECK[,CHECK...]] [--re
 
 Checks (in this order):
   product     installed product, version, package database consistency
-  install     package install steps: takeover report, migrations re-run cleanly
-  defaults    factory defaults: policy engine on (stock rules taken over), AntiVirus always on, inspection CA,
+  install     package install steps completed, migrations re-run cleanly
+  defaults    factory defaults: policy engine and Local-In on, stock filter rules never loaded, AntiVirus always on, inspection CA,
               GeoIP country data (Geo Blocking available), the firewall resolves pkg.boundgate.org; scenario
               install also: violation logging off, session logging on, no ACME interface, security-only default
               web filter, VPN map at London; --factory (Boundgate image) also: DNS query statistics on,
@@ -22,10 +22,9 @@ Checks (in this order):
   console     CLI console: ttyd is installed and a console session opens and answers through the web GUI
   natmode     NAT mode: a fresh factory configuration is in policy-based NAT mode (install scenario); a
               configuration with policy settings but without a NAT mode migrates to central SNAT
-  restore     System > Configuration restore of another firewall's configuration (the stock configuration
-              before the takeover) and of the original one, with pf on: SSH and the web GUI keep answering,
-              the policy engine is on (the stock configuration taken over), the restored Local-In is the
-              confirmed one
+  restore     System > Configuration restore of a different configuration (other host name and administrative
+              access) and of the original one, with pf on: SSH and the web GUI keep answering, the policy engine
+              is on, the restored Local-In is the confirmed one
   phplog      no PHP errors were logged during the run
 
 Credentials and URL come from the environment (vm.sh creds). Exit code: number of failed checks.
@@ -92,19 +91,6 @@ def check_product(args):
 
 
 def check_install(args):
-    log = ssh("cat /var/db/ospolicy/takeover-install.log 2>/dev/null || echo NO-LOG")
-    expect("NO-LOG" not in log, "the package install steps did not run (no takeover log)")
-    expect("rolled back" not in log.lower(), "takeover was rolled back:\n" + log[-2000:])
-    report = ssh("cat /var/db/ospolicy/takeover-report.json 2>/dev/null || echo '{}'")
-    try:
-        data = json.loads(report)
-    except ValueError:
-        raise CheckFailed("takeover report is not JSON: %s" % report[:400])
-    failures = [str(x) for x in (data.get("failures") or data.get("errors") or [])] if isinstance(data, dict) else []
-    expect(not failures, "takeover reported failures: %s" % "; ".join(failures)[:2000])
-    steps = ssh("cat /var/db/ospolicy/package-hooks.log 2>/dev/null || echo NO-LOG")
-    expect("NO-LOG" not in steps, "the package install steps left no log (/var/db/ospolicy/package-hooks.log)")
-    expect("FAILED " not in steps, "package install steps failed:\n" + steps[-3000:])
     steps = ssh("cat /var/db/ospolicy/package-hooks.log 2>/dev/null || echo NO-LOG")
     expect("NO-LOG" not in steps, "the package install steps left no log (/var/db/ospolicy/package-hooks.log)")
     expect("FAILED " not in steps, "package install steps failed:\n" + steps[-3000:])
@@ -112,7 +98,7 @@ def check_install(args):
     expect("EXIT=0" in out, "model migrations failed on re-run:\n" + out[-2000:])
     expect(not re.search(r"(?i)(error|exception|failed)", out.replace("EXIT=0", "")),
            "model migrations reported errors on re-run:\n" + out[-2000:])
-    return "takeover: %s; migrations re-run clean" % (log.strip().splitlines() or ["?"])[-1][:200]
+    return "package install steps ok; migrations re-run clean"
 
 
 def check_configd(args):
@@ -416,15 +402,15 @@ def upload_restore(path_on_host):
         return json.loads(resp.read().decode("utf-8", "replace") or "{}")
 
 
-def restored_state(label, before, takeover):
+def restored_state(label, before, hostname):
     """ wait for the background step of the restore (config_restored.sh), then: management access with pf on,
-    policy engine on with a takeover done for this configuration, no unapplied Local-In changes """
+    the restored configuration in place, policy engine on, no unapplied Local-In changes """
     deadline = time.time() + 420
     while True:
         try:
             out = ssh("grep -c 'configuration restored' /var/db/ospolicy/firstboot.log; "
-                      # bracketed first letters: the pattern does not match this shell's own command line
-                      "pgrep -f '[c]onfig_restored[.]sh|[t]akeover[.]php' > /dev/null && echo BUSY || echo IDLE",
+                      # bracketed first letter: the pattern does not match this shell's own command line
+                      "pgrep -f '[c]onfig_restored[.]sh' > /dev/null && echo BUSY || echo IDLE",
                       check=False, timeout=60)
             lines = out.strip().splitlines()
             if len(lines) >= 2 and int(lines[0] or 0) > before and lines[-1] == "IDLE":
@@ -437,49 +423,61 @@ def restored_state(label, before, takeover):
         time.sleep(10)
     pf = ssh("pfctl -si | head -n 1")
     expect("Enabled" in pf, "%s: pf is not enabled: %s" % (label, pf))
-    state = ssh("/usr/local/opnsense/scripts/policy/takeover_state.php").strip()
-    # a configuration whose engine was already on needs no takeover (its policies may have been edited since)
-    want = "on done" if takeover else "on "
-    expect(state.startswith(want), "%s: policy engine / takeover state %r, expected %r" % (label, state, want.strip()))
+    name = ssh("hostname -s").strip()
+    expect(name == hostname, "%s: host name %r, expected %r (configuration not in place)" % (label, name, hostname))
+    engine = php("require_once('script/load_phalcon.php'); echo (new OPNsense\\Policy\\Policy())->general->enabled, "
+                 "\"\\n\";").splitlines()[-1]
+    expect(engine == "1", "%s: policy engine setting %r (always on)" % (label, engine))
+    expect(ssh("pfctl -a ospolicy -sr | grep -c implicit_deny").strip() not in ("", "0"),
+           "%s: the firewall policy anchor has no implicit deny" % label)
     localin = php(RESTORE_STATE_PHP).splitlines()[-1]
     expect(localin == "confirmed", "%s: the restored Local-In is not the confirmed one (%s)" % (label, localin))
     info = bgapi.get("/api/core/firmware/info")
     expect(bool(info), "%s: the web GUI API did not answer" % label)
-    return state
 
 
 def check_restore(args):
-    # a configuration of another firewall: the takeover's own backup of the stock configuration (policy engine
-    # off, stock rules on, Local-In off, none of this configuration's policies), restored through
-    # System > Configuration with pf on; then the original configuration back
-    runs = json.loads(ssh("cat /var/db/ospolicy/takeover.json")).get("runs", [])
-    backups = [b for run in runs if run.get("status") == "done" for b in run.get("backup", [])
-               if b.startswith("/root/backups/")]
-    expect(backups, "no takeover backup of the stock configuration to restore")
+    # a different configuration: this one with another host name and other administrative access on LAN (HTTPS
+    # and SSH only), restored through System > Configuration with pf on; then the original configuration back
+    import xml.etree.ElementTree as ET
 
     def count():
         return int(ssh("grep -c 'configuration restored' /var/db/ospolicy/firstboot.log || true").strip() or 0)
 
     tmp = tempfile.mkdtemp(prefix="bgci-restore-")
     try:
-        foreign, original = os.path.join(tmp, "foreign.xml"), os.path.join(tmp, "original.xml")
-        with open(foreign, "w") as fh:
-            fh.write(ssh("cat %s" % backups[0]))
+        original, other = os.path.join(tmp, "original.xml"), os.path.join(tmp, "other.xml")
+        text = ssh("cat /conf/config.xml")
         with open(original, "w") as fh:
-            fh.write(ssh("cat /conf/config.xml"))
+            fh.write(text)
+        own = ssh("hostname -s").strip()
+        root = ET.fromstring(text)
+        root.find("system/hostname").text = "bgci-restored"
+        changed = False
+        for node in root.findall("OPNsense/PolicyNet/Interfaces/interface"):
+            if node.findtext("ifkey") == "lan":
+                for tag in ("admin_access", "admin_access6"):
+                    field = node.find(tag)
+                    if field is None:
+                        field = ET.SubElement(node, tag)
+                    field.text = "https,ssh"
+                changed = True
+        expect(changed, "the configuration has no LAN entry in the interface settings")
+        ET.ElementTree(root).write(other, encoding="utf-8", xml_declaration=True)
         before = count()
-        res = upload_restore(foreign)
-        expect(res.get("result") == "restored", "restore of the stock configuration failed: %s" % json.dumps(res)[:400])
-        restored_state("stock configuration restored", before, True)
+        res = upload_restore(other)
+        expect(res.get("result") == "restored", "restore of the different configuration failed: %s"
+               % json.dumps(res)[:400])
+        restored_state("different configuration restored", before, "bgci-restored")
         before = count()
         res = upload_restore(original)
         expect(res.get("result") == "restored", "restore of the original configuration failed: %s"
                % json.dumps(res)[:400])
-        restored_state("original configuration restored", before, False)
+        restored_state("original configuration restored", before, own)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    return "stock configuration (taken over) and the original restored with pf on: management access kept, " \
-        "engine on, Local-In confirmed"
+    return "a different configuration and the original restored with pf on: management access kept, engine on, " \
+        "Local-In confirmed"
 
 
 DEFAULTS_PHP = r"""
@@ -495,12 +493,10 @@ foreach ($proxy->webfilters->webfilter->iterateItems() as $node) {
 }
 $loc = new OPNsense\PolicyVpn\DeviceLocation();
 $geo = @json_decode((string)@file_get_contents('/usr/local/share/GeoIP/alias.stats'), true);
-$runs = OPNsense\Policy\Takeover::state()['runs'];
 $unbound = new OPNsense\Unbound\Unbound();
 echo json_encode([
     'engine' => (string)$policy->general->enabled,
     'localin' => (string)(new OPNsense\Policy\LocalIn())->general->enabled,
-    'takeover' => array_values(array_unique(array_column($runs, 'status'))),
     'deny_log' => (string)$policy->general->implicit_deny_log,
     'deny_log6' => (string)$policy->general->implicit_deny_log6,
     'session_log' => (string)(new OPNsense\PolicyReport\PolicyReport())->general->enabled,
@@ -533,7 +529,22 @@ def check_defaults(args):
 
     want("policy engine", d["engine"] == "1" and d["localin"] == "1",
          "engine %r, Local-In %r (expected both on)" % (d["engine"], d["localin"]))
-    want("takeover", "done" in d["takeover"], "no completed takeover of the stock rules (runs: %s)" % d["takeover"])
+    # stock filter rules are never loaded: a rule added through the stock API stays out of the ruleset
+    probe = "bgci stock rule probe"
+    res = bgapi.post("/api/firewall/filter/add_rule", {"rule": {
+        "enabled": "1", "action": "pass", "interface": "lan", "direction": "in", "ipprotocol": "inet",
+        "protocol": "any", "source_net": "any", "destination_net": "any", "description": probe}})
+    uuid = (res or {}).get("uuid", "")
+    try:
+        bgapi.post("/api/firewall/filter/apply")
+        ssh("configctl filter reload > /dev/null")
+        debug = ssh("cat /tmp/rules.debug")
+        want("stock filter rules", uuid and uuid not in debug and probe not in debug,
+             "a stock filter rule (%s) is in the ruleset" % (uuid or "not created: %s" % json.dumps(res)[:200]))
+    finally:
+        if uuid:
+            bgapi.post("/api/firewall/filter/del_rule/" + uuid)
+            bgapi.post("/api/firewall/filter/apply")
     want("AntiVirus", d["av_engine"] == "1", "engine setting %r (always on)" % d["av_engine"])
     status, res = bgapi.call("GET", "/api/policy_proxy/service/get_settings")
     want("AntiVirus setting", status == 200 and "av_engine" not in (res.get("settings") or {}),
@@ -648,7 +659,7 @@ def check_defaults(args):
                                                                           "sla_targets", "enabled")}
                                                     for r in res.get("rows") or []])[:400])
     expect(not bad, "factory defaults:\n" + "\n".join(bad))
-    return "engine on, takeover done, AV on, CA %r, %d GeoIP networks, DNS resolves pkg.boundgate.org%s" % (
+    return "engine and Local-In on, no stock rules, AV on, CA %r, %d GeoIP networks, DNS resolves pkg.boundgate.org%s" % (
         d["ca"], d["geo_networks"], "; install defaults as listed" if args.scenario == "install" else "")
 
 
@@ -667,13 +678,14 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--expect-version", default="")
     parser.add_argument("--only", default="")
+    parser.add_argument("--skip", default="", help="checks left out (comma separated)")
     parser.add_argument("--no-config", action="store_true", help="the test configuration was not loaded")
     parser.add_argument("--report", default="")
     parser.add_argument("--scenario", default="install", help="install (fresh configuration) or upgrade")
     parser.add_argument("--factory", action="store_true",
                         help="the system was installed from a Boundgate image (factory configuration of the product)")
     args = parser.parse_args()
-    checks = args.only.split(",") if args.only else CHECKS
+    checks = [c for c in (args.only.split(",") if args.only else CHECKS) if c not in args.skip.split(",")]
     failed = 0
     for name in checks:
         started = time.time()

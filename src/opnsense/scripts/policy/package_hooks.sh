@@ -28,8 +28,8 @@
 # and +PRE_DEINSTALL:
 #
 #   package_hooks.sh install     migrations, product theme, filter reload, factory defaults
-#                                (factory_defaults.php), takeover of the stock rules
-#   package_hooks.sh deinstall   give the firewall back to the stock rules, stop the product's services
+#                                (factory_defaults.php)
+#   package_hooks.sh deinstall   stop the product's services
 
 LOG=/var/db/ospolicy/package-hooks.log
 
@@ -64,7 +64,7 @@ install)
 	    'require_once("config.inc"); require_once("util.inc"); require_once("system.inc"); system_sysctl_configure();'
 	# only the product theme ships: point a missing or removed theme at it
 	step theme /usr/local/opnsense/scripts/policy/theme_default.php
-	# configd has to know the product's actions (takeover, Local-In rollback, menu) before they are used
+	# configd has to know the product's actions (Local-In rollback, menu) before they are used
 	step configd /usr/sbin/service configd restart
 	# recompile the policy anchors with the code that was just installed
 	echo -n "Reloading firewall: "
@@ -72,30 +72,14 @@ install)
 	tail -n 2 "${LOG}" | head -n 1
 	# factory defaults that need a running system (inspection CA, GeoIP country data), only where unset
 	step factory-defaults /usr/local/opnsense/scripts/policy/factory_defaults.php
-	# take over the firewall: convert the stock filter rules into Local-In / firewall policies, disable the
-	# originals, enable the engine and Local-In, verify management access, roll back on failure (report in
-	# /var/db/ospolicy/takeover-report.json, log in /var/db/ospolicy/takeover-install.log)
-	if [ -x /usr/local/opnsense/scripts/policy/takeover.php ]; then
-		echo "Taking over the stock filter rules"
-		/usr/local/opnsense/scripts/policy/takeover.php --install --timeout 180 \
-		    > /var/db/ospolicy/takeover-install.log 2>&1 || \
-		    echo "Takeover failed and was rolled back, see /var/db/ospolicy/takeover-install.log" >&2
-		tail -n 1 /var/db/ospolicy/takeover-install.log
-	fi
 	if grep -q '^FAILED ' "${LOG}"; then
 		echo "Some install steps failed:" >&2
 		grep '^FAILED ' "${LOG}" >&2
 	fi
 	;;
 deinstall)
-	# an upgrade keeps the policies: the new version's install step takes over again
+	# an upgrade keeps everything running
 	[ "${PKG_UPGRADE:-}" = "true" ] && exit 0
-	# give the firewall back to the stock rules while the code still exists: re-enable exactly the rules
-	# the takeover disabled, turn the policy engine and Local-In off
-	if [ -x /usr/local/opnsense/scripts/policy/takeover.php ]; then
-		echo "Restoring the stock filter rules"
-		/usr/local/opnsense/scripts/policy/takeover.php --restore || true
-	fi
 	# stop the session log collector and remove its pflow exporter while its files still exist
 	if [ -x /usr/local/opnsense/scripts/policylog/policylogd.sh ]; then
 		echo "Stopping policylogd"

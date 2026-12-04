@@ -377,9 +377,8 @@ class Backup
     /**
      * The whole configuration was replaced (restore of a whole file, revision revert): its Local-In becomes the
      * confirmed one, so the confirmed policies of the former configuration can not lock out the management
-     * access it grants, and stock rules not taken over yet are taken over (scripts/policy/config_restored.sh).
-     * Before a reboot only the Local-In part runs (the first boot does the takeover), else all of it in the
-     * background.
+     * access it grants, then the filter is reloaded (scripts/policy/config_restored.sh). Before a reboot only the
+     * Local-In part runs, else all of it in the background.
      * @param bool $reboot the system restarts right away
      */
     public static function restored(bool $reboot): void

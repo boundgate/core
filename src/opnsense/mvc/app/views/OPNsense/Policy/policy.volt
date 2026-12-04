@@ -82,9 +82,6 @@
             natFull: "{{ lang._('Translates the traffic of this policy') }}",
             enabled: "{{ lang._('Enabled') }}",
             disabled: "{{ lang._('Disabled') }}",
-            engineOff: "{{ lang._('The policy engine is disabled: policies are not enforced.') }}",
-            engineOn: "{{ lang._('Enable') }}",
-            engineOnFailed: "{{ lang._('The policy engine could not be enabled.') }}",
             natOn: "{{ lang._('NAT') }}",
             natOff: "{{ lang._('Disabled') }}",
             nat46: "{{ lang._('NAT46') }}",
@@ -187,7 +184,6 @@
             intrazone: "{{ lang._('Intra-zone traffic of zone %s') }}",
             intrazoneHelp: "{{ lang._('No policy matches. Both interfaces are members of this zone and the zone does not block intra-zone traffic, so the traffic is allowed.') }}",
             local: "{{ lang._('The destination is an address of this firewall. Traffic to the firewall is not forwarded and is handled by the firewall rules, not by policies.') }}",
-            engineOff: "{{ lang._('The policy engine is disabled: policies are not enforced.') }}",
             route: "{{ lang._('route lookup') }}",
             resolved: "{{ lang._('resolved') }}",
             evaluation: "{{ lang._('Evaluation') }}",
@@ -865,27 +861,7 @@
         });
 
         function paintEngineState() {
-            if (general && general.enabled === '0') {
-                /* on in normal operation (factory default, takeover of the stock rules); off only after a removal of
-                   the package or a failed takeover: switched on again here */
-                const enable = el('button', {type: 'button', class: 'btn btn-primary btn-xs', on: {click: function () {
-                    enable.disabled = true;
-                    autoApply.wrap(L.api.post(endpoint + 'set', {policy: {general: {enabled: '1'}}})).then(function (res) {
-                        if (!(res && res.ok && res.data && res.data.result === 'saved')) {
-                            enable.disabled = false;
-                            BootstrapDialog.show({type: BootstrapDialog.TYPE_WARNING, title: tr.engineOff, message: tr.engineOnFailed});
-                            return;
-                        }
-                        general.enabled = '1';
-                        list.reload();
-                    });
-                }}}, el('span', {text: tr.engineOn}));
-                list.setNotice([
-                    util.icon('fa-exclamation-triangle'),
-                    el('span', {text: ' ' + tr.engineOff + ' '}),
-                    enable
-                ], 'warning');
-            } else if (statsFailed || generalFailed) {
+            if (statsFailed || generalFailed) {
                 const parts = [];
                 if (statsFailed) {
                     parts.push(stats ? tr.statsStale : tr.statsMissing);

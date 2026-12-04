@@ -33,7 +33,7 @@
 <script src="{{ asset.url('/ui/js/ospolicy/localin_confirm.js') }}"></script>
 
 <style>
-    /* Local-In page only: implicit rows (Service/Port), takeover report, rollback dialog, settings tab */
+    /* Local-In page only: implicit rows (Service/Port), rollback dialog, settings tab */
     /* Local-In rollback timer banner / rollback notice (localin_confirm.js) */
     .lic-banner .alert { margin-bottom: 10px; }
     .lic-banner .lic-buttons { margin-left: 10px; display: inline-flex; gap: 6px; }
@@ -157,66 +157,6 @@
         font-size: .85em;
         opacity: .7;
         overflow-wrap: anywhere;
-    }
-    /* takeover report */
-    .lip-report-body {
-        padding: .75em;
-    }
-    .lip-summary {
-        display: flex;
-        flex-wrap: wrap;
-        gap: .5em;
-        margin-bottom: .75em;
-    }
-    .lip-stat {
-        display: inline-flex;
-        align-items: baseline;
-        gap: .4em;
-        padding: .3em .75em;
-        border: 1px solid var(--osp-border);
-        border-radius: var(--osp-radius);
-        background: var(--osp-soft);
-    }
-    .lip-stat strong {
-        font-size: 1.15em;
-    }
-    .lip-stat--warn {
-        border-color: rgba(211, 158, 0, .55);
-        background: rgba(211, 158, 0, .1);
-    }
-    .lip-result {
-        display: inline-block;
-        padding: 0 .5em;
-        border-radius: 3px;
-        font-size: .82em;
-        font-weight: 600;
-        line-height: 1.6em;
-        text-transform: uppercase;
-        white-space: nowrap;
-    }
-    .lip-result--converted {
-        background: rgba(46, 139, 87, .14);
-        color: #1F6B41;
-    }
-    .lip-result--kept {
-        background: rgba(211, 158, 0, .16);
-        color: #7A5B00;
-    }
-    .lip-result--duplicate,
-    .lip-result--skipped,
-    .lip-result--other {
-        background: var(--osp-soft);
-    }
-    .lip-flags {
-        margin: 0;
-        padding-left: 1.1em;
-        font-size: .9em;
-    }
-    .lip-flags li {
-        color: #7A5B00;
-    }
-    .lip-report-table td {
-        vertical-align: top;
     }
     /* rollback confirmation */
     .lip-rollback {
@@ -365,29 +305,6 @@
             adminPortsTitle: "{{ lang._('Management port mismatch:') }}",
             adminPortsFix: "{{ lang._('Use ADMIN-HTTPS / ADMIN-SSH') }}",
             adminPortsFixTitle: "{{ lang._('Replace the pinned HTTPS / SSH services of these policies by the built-in services that follow the management ports, then apply (rollback timer).') }}",
-            /* takeover report */
-            report: "{{ lang._('Takeover report') }}",
-            reportNote: "{{ lang._('legacy firewall rules converted at install time') }}",
-            converted: "{{ lang._('Converted') }}",
-            keptStock: "{{ lang._('Kept as legacy rule') }}",
-            flagged: "{{ lang._('Flagged') }}",
-            duplicates: "{{ lang._('Skipped as duplicate') }}",
-            toLocalIn: "{{ lang._('to Local-In') }}",
-            toPolicy: "{{ lang._('to Firewall Policy') }}",
-            origin: "{{ lang._('Origin') }}",
-            originalRule: "{{ lang._('Original rule') }}",
-            result: "{{ lang._('Result') }}",
-            targets: "{{ lang._('Target policies') }}",
-            notes: "{{ lang._('Flags / notes') }}",
-            generated: "{{ lang._('Generated') }}",
-            mode: "{{ lang._('Mode') }}",
-            noItems: "{{ lang._('No rules were taken over.') }}",
-            resultLabels: {
-                converted: "{{ lang._('converted') }}",
-                kept: "{{ lang._('kept') }}",
-                duplicate: "{{ lang._('duplicate') }}",
-                skipped: "{{ lang._('skipped') }}"
-            },
             /* apply with rollback */
             applyTitle: "{{ lang._('Apply Local-In changes') }}",
             pageHelp: "{{ lang._('Administrative Access of the interfaces opens the management services (Network: Interfaces). Local-In policies only restrict traffic to the firewall: the first matching policy decides, DENY drops the traffic, ACCEPT opens nothing (it only exempts the traffic from later denies). Custom policies are evaluated before the implicit ones.') }}",
@@ -607,7 +524,6 @@
                 L.api.get(endpoint + 'stats', {}, true),
                 L.api.get(endpoint + 'get', {}, true),
                 L.api.get(endpoint + 'implicit', {}, true),
-                L.api.get(endpoint + 'takeover_report', {}, true),
                 /* optional, provided by the interfaces module */
                 ifNames === null ? L.api.get('/api/policy_net/interfaces/names', {}, true) : Promise.resolve(null)
             ]).then(function(res) {
@@ -632,13 +548,12 @@
                     serverPending = implicit.pending;
                     paintBanner();
                 }
-                if (res[5] !== null) {
-                    ifNames = res[5].ok && res[5].data && typeof res[5].data === 'object' && !Array.isArray(res[5].data) ? res[5].data : {};
+                if (res[4] !== null) {
+                    ifNames = res[4].ok && res[4].data && typeof res[4].data === 'object' && !Array.isArray(res[4].data) ? res[4].data : {};
                 }
                 const rows = (res[0] || []).map((row) => Object.assign(row, {hits: hitsFor(row.uuid)}));
                 rowCount = rows.length;
                 paintState();
-                paintReport(res[4].ok && res[4].data ? res[4].data : null);
                 return rows;
             });
         }
@@ -748,9 +663,6 @@
         list.setFooter([util.icon('fa-info-circle'), ' ', tr.pageHelp, ' ',
             el('a', {href: '/ui/policy_net/interfaces', text: tr.adminAccess})]);
 
-        const reportNode = el('div', {class: 'lip-section lip-report', hidden: true});
-        list.root.appendChild(reportNode);
-
         /* ---------- state notice ---------- */
 
         function paintState() {
@@ -785,118 +697,6 @@
                 messages: Array.isArray(data.messages) ? data.messages.map(String) : [],
                 mismatches: Array.isArray(data.mismatches) ? data.mismatches : []
             };
-        }
-
-        /* collapsible bands outside the table (takeover report), state remembered per browser */
-        const collapsed = JSON.parse(localStorage.getItem('ospolicy.local_in.collapsed') || '{}');
-
-        function band(key, iconCls, title, note, count, body) {
-            const open = !collapsed[key];
-            const caret = util.icon(open ? 'fa-minus-square-o lip-caret' : 'fa-plus-square-o lip-caret');
-            const btn = el('button', {type: 'button', class: 'lip-band', 'aria-expanded': open ? 'true' : 'false'}, [
-                caret, util.icon(iconCls), el('span', {text: title}),
-                count !== null ? el('span', {class: 'lip-count', text: String(count)}) : null,
-                note ? el('span', {class: 'lip-band-note', text: '· ' + note}) : null
-            ]);
-            body.hidden = !open;
-            btn.addEventListener('click', function() {
-                const now = body.hidden;
-                body.hidden = !now;
-                btn.setAttribute('aria-expanded', now ? 'true' : 'false');
-                caret.className = 'fa fa-fw ' + (now ? 'fa-minus-square-o' : 'fa-plus-square-o') + ' lip-caret';
-                collapsed[key] = !now;
-                localStorage.setItem('ospolicy.local_in.collapsed', JSON.stringify(collapsed));
-            });
-            return [btn, body];
-        }
-
-        /* ---------- takeover report ---------- */
-
-        function paintReport(data) {
-            util.clear(reportNode);
-            const report = data && data.status === 'ok' && data.report && typeof data.report === 'object' ? data.report : null;
-            reportNode.hidden = !report;
-            if (!report) {
-                return;
-            }
-            const summary = report.summary && typeof report.summary === 'object' ? report.summary : {};
-            const items = Array.isArray(report.items) ? report.items : [];
-            const num = (v) => (v === undefined || v === null || isNaN(Number(v)) ? null : Number(v));
-            const count = (key, fallback) => {
-                const value = num(summary[key]);
-                return value !== null ? value : fallback;
-            };
-            const byResult = (r) => items.filter((it) => it && it.result === r).length;
-            const flaggedCount = items.filter((it) => it && Array.isArray(it.flags) && it.flags.length).length;
-            const stat = (label, value, cls) => el('span', {class: ['lip-stat', cls]}, [el('strong', {text: String(value)}), el('span', {text: label})]);
-            const converted = count('converted', byResult('converted'));
-            const parts = [];
-            if (num(summary.local_in) !== null || num(summary.firewall) !== null) {
-                parts.push((num(summary.local_in) || 0) + ' ' + tr.toLocalIn, (num(summary.firewall) || 0) + ' ' + tr.toPolicy);
-            }
-            const flagged = count('flagged', flaggedCount);
-            const stats = el('div', {class: 'lip-summary'}, [
-                stat(tr.converted + (parts.length ? ' (' + parts.join(', ') + ')' : ''), converted),
-                stat(tr.keptStock, count('kept', byResult('kept')), count('kept', byResult('kept')) ? 'lip-stat--warn' : ''),
-                stat(tr.flagged, flagged, flagged ? 'lip-stat--warn' : ''),
-                stat(tr.duplicates, count('duplicates', byResult('duplicate')))
-            ]);
-            const meta = [];
-            if (report.generated) {
-                const when = typeof report.generated === 'number' ? new Date(report.generated * 1000) : new Date(String(report.generated));
-                meta.push(tr.generated + ': ' + (isNaN(when.getTime()) ? String(report.generated) : when.toLocaleString()));
-            }
-            if (report.mode) {
-                meta.push(tr.mode + ': ' + String(report.mode));
-            }
-            const targetCell = function(item) {
-                const targets = Array.isArray(item.targets) ? item.targets : [];
-                if (!targets.length) {
-                    return el('span', {class: 'ospl-muted', text: '—'});
-                }
-                return L.chipList(targets.map(function(target) {
-                    target = target || {};
-                    const local = target.type === 'local_in';
-                    const label = String(target.name || target.uuid || '?') + (String(target.enabled) === '0' ? ' (' + tr.disabled + ')' : '');
-                    const node = L.chip(label, local ? 'fa-sign-in' : 'fa-list-ol', {title: (local ? 'Local-In' : tr.firewallPolicy) + ': ' + label});
-                    if (target.uuid && /^[0-9a-f-]{36}$/i.test(String(target.uuid))) {
-                        return el('a', {href: (local ? editorUrl : '/ui/policy/policy_edit') + '/' + encodeURIComponent(target.uuid)}, node);
-                    }
-                    return node;
-                }));
-            };
-            const notesCell = function(item) {
-                const flags = Array.isArray(item.flags) ? item.flags.filter((f) => f !== null && f !== undefined && String(f) !== '') : [];
-                return [
-                    flags.length ? el('ul', {class: 'lip-flags'}, flags.map((f) => el('li', {text: String(f)}))) : null,
-                    item.reason ? el('div', {class: 'lip-desc', text: String(item.reason)}) : null,
-                    !flags.length && !item.reason ? el('span', {class: 'ospl-muted', text: '—'}) : null
-                ];
-            };
-            const resultCell = function(item) {
-                const r = String(item.result || '');
-                const known = ['converted', 'kept', 'duplicate', 'skipped'].indexOf(r) !== -1;
-                return el('span', {class: ['lip-result', 'lip-result--' + (known ? r : 'other')], text: tr.resultLabels[r] || r || '?'});
-            };
-            const table = items.length ? el('table', {class: 'lip-table lip-report-table'}, [
-                el('colgroup', {}, ['14%', '28%', '11%', '24%', '23%'].map((w) => el('col', {style: {width: w}}))),
-                el('thead', {}, el('tr', {}, [tr.origin, tr.originalRule, tr.result, tr.targets, tr.notes].map((h) => el('th', {text: h})))),
-                el('tbody', {}, items.filter((it) => it && typeof it === 'object').map((item) => el('tr', {}, [
-                    el('td', {text: String(item.origin || '')}),
-                    el('td', {}, [
-                        el('span', {text: String(item.description || '')}),
-                        item.id ? el('span', {class: 'lip-desc', text: String(item.id)}) : null
-                    ]),
-                    el('td', {}, resultCell(item)),
-                    el('td', {}, targetCell(item)),
-                    el('td', {}, notesCell(item))
-                ])))
-            ]) : el('div', {class: 'ospl-muted', text: tr.noItems});
-            if (collapsed.report === undefined) {
-                collapsed.report = true;
-            }
-            util.append(reportNode, band('report', 'fa-file-text-o', tr.report, [tr.reportNote].concat(meta).join(' · '), items.length,
-                el('div', {class: 'lip-report-body'}, [stats, table])));
         }
 
         /* ---------- page tabs: the list and the settings (former slide-out) ---------- */

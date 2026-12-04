@@ -127,7 +127,6 @@
             no: "{{ lang._('No') }}",
             logOn: "{{ lang._('Logged') }}",
             logOff: "{{ lang._('Not logged') }}",
-            policyOff: "{{ lang._('The policy engine is disabled. Central SNAT rules are only applied while the policy engine is enabled in Firewall Policy.') }}",
             modeOff: "{{ lang._('Central SNAT is off: policy-based NAT is active, every firewall policy has its own NAT settings. The rules below are kept but not applied. The NAT mode is set with the Central SNAT switch in') }}",
             modeSettings: "{{ lang._('System > Settings') }}",
             helpTitle: "{{ lang._('About Central SNAT') }}",
@@ -371,8 +370,6 @@
                         util.icon('fa-info-circle'),
                         el('span', {}, [' ' + tr.modeOff + ' ', el('a', {href: '/ui/policy/system_settings', text: tr.modeSettings}), '.'])
                     ], 'info');
-                } else if (data && !data.policy_enabled) {
-                    list.setNotice([util.icon('fa-exclamation-triangle'), tr.policyOff], 'warning');
                 }
             });
         }

@@ -682,6 +682,11 @@ function filter_core_rules_system($fw, $defaults)
  */
 function filter_core_rules_user($fw)
 {
+    /* os-policy: firewall and Local-In policies decide the traffic, the stock filter rules are never loaded */
+    if (class_exists('OPNsense\\Policy\\PolicyCompiler')) {
+        return;
+    }
+
     $has_legacy_fw = file_exists('/usr/local/www/firewall_rules.php');
 
     foreach ((new \OPNsense\Firewall\Group())->ifgroupentry->iterateItems() as $node) {

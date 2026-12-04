@@ -553,7 +553,6 @@ class PolicyController extends FilterBaseController
         ];
         $result = [
             'status' => 'ok',
-            'engine' => !empty((string)$mdl->general->enabled),
             'packet' => $packet + [
                 'dstintf_auto' => $dstintf_auto,
                 'resolved' => $resolved,

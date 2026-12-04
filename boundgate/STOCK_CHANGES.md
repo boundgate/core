@@ -10,7 +10,7 @@ Files that only Boundgate adds (our modules, `boundgate/`, the slate theme) are 
 | `Mk/defaults.mk` | `CORE_REPOSITORY` (default `OPNsense`) and `CORE_UPSTREAM_VERSION` (default: the upstream tag) added to the replacements | V9, F6 |
 | `src/opnsense/version/core.in` | keys `product_repository`, `product_upstream_version` (and their `CORE_*` twins) | V9, F6 |
 | `LICENSE` | regenerated (`Scripts/license`): adds our copyright holder and the notices of bundled libraries in our files | section 11 |
-| `src/etc/config.xml.sample` | factory defaults: hostname `boundgate`, theme `slate`, NTP `0-3.pool.ntp.org` | C3, N6, N7 |
+| `src/etc/config.xml.sample` | factory defaults: hostname `boundgate`, theme `slate`, NTP `0-3.pool.ntp.org`, root password `boundgate`; no stock filter rules, policy engine and Local-In on, LAN / WAN roles, administrative access HTTPS, HTTP, SSH and PING on LAN | C3, N6, N7 |
 | `src/etc/rc.loader.d/20-brand` | loader brand and logo `boundgate` (files `src/root/boot/lua/brand-boundgate.lua`, `logo-boundgate.lua.in` are new) | C4, C5 |
 | `src/etc/inc/system.inc` | `system_firmware_configure()`: the boot console reports "Writing firmware settings: done." instead of the repository script names (one of them is the upstream project's) | C1 |
 | `src/etc/rc.syshook.d/early/99-selftest` | core package repository compared with `product_repository` | F8 |
@@ -52,7 +52,7 @@ module set).
 
 | File | Change |
 |---|---|
-| `+POST_INSTALL`, `+PRE_DEINSTALL` | one call each into `scripts/policy/package_hooks.sh` (migrations, product theme, filter reload, takeover of the stock rules; giving the rules back on removal) |
+| `+POST_INSTALL`, `+PRE_DEINSTALL` | one call each into `scripts/policy/package_hooks.sh` (migrations, product theme, filter reload, factory defaults; stopping the product's services on removal) |
 | `+POST_DEINSTALL` | new: removes the SNMP agent overlay, empties the product's anchors and generated data on removal |
 | `plist` | the product's files |
 | `src/etc/inc/auth.inc`, `src/etc/inc/config.inc`, `src/www/authgui.inc` | administrator profiles: shell access, read-only areas, accounts deleted or expired after the login |
@@ -67,7 +67,8 @@ module set).
 | `src/opnsense/mvc/app/models/OPNsense/Base/FieldTypes/NetworkField.php` | address input with dotted netmask and full IPv6 |
 | `src/opnsense/scripts/syslog/lockout_handler` | lockout settings and never-lock-out list of System > Settings |
 | `src/opnsense/mvc/app/views/layouts/default.volt` | administrator profile of the page (read-only pages hide their write actions) |
-| `src/www/diag_backup.php`, `src/opnsense/mvc/app/controllers/OPNsense/Core/Api/BackupController.php` | after a whole-file restore / revision revert: Local-In of the restored configuration confirmed, its stock rules taken over (`scripts/policy/config_restored.sh`) |
+| `src/etc/inc/filter.lib.inc` (`filter_core_rules_user()`, `filter_core_get_antilockout()`), `src/etc/inc/plugins.inc.d/pf.inc` (`pf_firewall()`) | the stock filter rules (legacy and automation rules) are never loaded and there is no anti-lockout rule: firewall and Local-In policies (administrative access of the interfaces) decide the traffic |
+| `src/www/diag_backup.php`, `src/opnsense/mvc/app/controllers/OPNsense/Core/Api/BackupController.php` | after a whole-file restore / revision revert: Local-In of the restored configuration confirmed, filter reloaded (`scripts/policy/config_restored.sh`) |
 
 ## Factory defaults
 

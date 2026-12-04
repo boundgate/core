@@ -6,8 +6,9 @@
     <description>Firewall policies (first match, interface pair based)</description>
     <items>
         <general>
+            <!-- always on: no setting (forced on save, see Policy::serializeToConfig()) -->
             <enabled type="BooleanField">
-                <Default>0</Default>
+                <Default>1</Default>
                 <Required>Y</Required>
             </enabled>
             <!-- implicit deny logging per family: implicit_deny_log IPv4, implicit_deny_log6 IPv6 (MP1_0_1); off by

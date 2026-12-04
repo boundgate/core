@@ -195,9 +195,9 @@ provision()
 	start --import
 	# the nano image boots with the stock configuration (LAN vtnet0, WAN vtnet1 over DHCP) to the login
 	# prompt; log in with the factory password, open a shell, copy our configuration and reboot
-	# BG_FACTORY_STATE=1: record the factory system's state first (policy takeover, filter rules, NAT mode)
+	# BG_FACTORY_STATE=1: record the factory system's state first (policy anchors, filter rules)
 	FACTORY="sleep=0"
-	[ -n "${BG_FACTORY_STATE:-}" ] && FACTORY="send=sh -c '/usr/local/opnsense/scripts/policy/takeover.php --status | head -c 1500; echo; echo RULES \`pfctl -s rules | wc -l\`; pfctl -s rules | head -n 40; echo FACTORY-\"\"STATE'\r"
+	[ -n "${BG_FACTORY_STATE:-}" ] && FACTORY="send=sh -c 'echo FACTORY-\"\"BEGIN; echo POLICY \`pfctl -a ospolicy -sr | wc -l\`; echo LOCALIN \`pfctl -a ospolicy_local -sr | wc -l\`; echo RULES \`pfctl -s rules | wc -l\`; pfctl -s rules | head -n 40; echo FACTORY-\"\"STATE'\r"
 	# factory password: the upstream image's, or Boundgate's on a Boundgate image, which must refuse the
 	# upstream one (checked first)
 	PASS=opnsense

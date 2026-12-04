@@ -862,7 +862,6 @@
 /usr/local/opnsense/mvc/app/library/OPNsense/Policy/ScanProtection.php
 /usr/local/opnsense/mvc/app/library/OPNsense/Policy/ServiceResolver.php
 /usr/local/opnsense/mvc/app/library/OPNsense/Policy/SnatCompiler.php
-/usr/local/opnsense/mvc/app/library/OPNsense/Policy/Takeover.php
 /usr/local/opnsense/mvc/app/library/OPNsense/Policy/TrafficView.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyAdmin/Access.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyAdmin/Areas.php
@@ -2099,8 +2098,6 @@
 /usr/local/opnsense/scripts/policy/scanwatch.py
 /usr/local/opnsense/scripts/policy/scanwatchd.sh
 /usr/local/opnsense/scripts/policy/settime.php
-/usr/local/opnsense/scripts/policy/takeover.php
-/usr/local/opnsense/scripts/policy/takeover_state.php
 /usr/local/opnsense/scripts/policy/theme_default.php
 /usr/local/opnsense/scripts/policy_appcontrol/appctl.py
 /usr/local/opnsense/scripts/policy_appcontrol/catalogue.json
