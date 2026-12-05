@@ -100,11 +100,14 @@ image_checks()
 	check version ${VM} ssh "opnsense-version | grep -x 'Boundgate ${VERSION} (amd64)'"
 	check core-repository ${VM} ssh "pkg query '%R' boundgate | grep -x Boundgate && ! pkg info -e opnsense"
 	check repositories ${VM} ssh "printf 'nameserver 203.0.113.3\n' > /etc/resolv.conf; pkg -vv | sed -n '/^Repositories:/,\$p' > /tmp/r; cat /tmp/r;
-	    grep -A2 '^  OPNsense: {' /tmp/r | grep -Eq 'pkg.opnsense.org/FreeBSD:[0-9]+:amd64/26.7/latest' &&
+	    grep -A2 '^  Boundgate-Platform: {' /tmp/r | grep -Eq 'pkg.opnsense.org/FreeBSD:[0-9]+:amd64/26.7/latest' &&
 	    grep -A2 '^  Boundgate: {' /tmp/r | grep -Eq 'pkg.boundgate.org/FreeBSD:[0-9]+:amd64/26.7/latest' &&
-	    [ \$(grep -c 'enabled *: yes' /tmp/r) -eq 2 ] && echo 'OPNsense + Boundgate latest, nothing else enabled'"
+	    grep -A3 '^  OPNsense: {' /tmp/r | grep -Eq 'enabled *: no' &&
+	    [ \$(grep -c 'enabled *: yes' /tmp/r) -eq 2 ] && echo 'Boundgate-Platform + Boundgate latest, upstream name off, nothing else enabled'"
 	check signed-catalogues ${VM} ssh "pkg update -f 2>&1 | tee /tmp/u; grep -q 'Boundgate repository update completed' /tmp/u &&
-	    grep -q 'OPNsense repository update completed' /tmp/u && ! grep -qi 'signature\|error' /tmp/u && echo 'both catalogues verified'"
+	    grep -q 'Boundgate-Platform repository update completed' /tmp/u && ! grep -q 'OPNsense repository' /tmp/u &&
+	    ! grep -qi 'signature\|error' /tmp/u && echo 'both catalogues verified'"
+	check platform-packages ${VM} ssh "pkg query -a '%R' | sort | uniq -c | tee /tmp/a; ! grep -Eq ' OPNsense(-aux)?\$' /tmp/a && test \"\$(pkg query %R pkg)\" = Boundgate-Platform"
 	check boundgate-current ${VM} ssh "pkg rquery -r Boundgate '%v' boundgate"
 	check loader-brand ${VM} ssh "grep -E '^loader_(brand|logo)=\"boundgate\"' /boot/loader.conf | tr '\n' ' '; test \$(grep -cE '^loader_(brand|logo)=\"boundgate\"' /boot/loader.conf) -eq 2"
 	check sets ${VM} ssh "B=\$(opnsense-version -v base); K=\$(opnsense-version -v kernel); U=\$(pkg query '%v' opnsense-update);
