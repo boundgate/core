@@ -49,7 +49,7 @@ Feature build until it is promoted.
 
 All of it runs on GitHub-hosted runners without manual steps:
 
-* `.github/workflows/ci.yml` (every push and pull request): static checks, package build in a FreeBSD VM,
+* `.github/workflows/ci.yml` (pushes to `ci-work`, manual dispatch, pull requests): static checks, package build in a FreeBSD VM,
   integration tests on the official upstream nano image under QEMU/KVM (fresh install from a stock
   configuration, and upgrade from the previous release).
 * `.github/workflows/upstream-sync.yml` (every 4 hours): mirrors the upstream branches and release tags and
@@ -86,4 +86,8 @@ sudo sh boundgate/ci/build-local.sh 2026.12.011530 26.7 /tmp/bgout
 sudo sh boundgate/ci/vmtest.sh install /tmp/bgout
 ```
 
-Changes are tested on a branch (CI runs on every push) and reach `boundgate` only when that run is green.
+Changes are tested on `ci-work`, the only branch whose pushes start CI, and reach `boundgate` only when that
+run is green. One CI run per batch: collect the changes of a batch (several areas, fixes for a failed run) into
+one push to `ci-work`; a newer push or dispatch on `ci-work` cancels the running one. Other branches start no
+CI; fast-forwarding `boundgate` to the tested commit starts no second run (the release pipeline builds and tests
+its candidate itself, with the release version). Images: `gh workflow run ci.yml --ref ci-work -f images=true`.

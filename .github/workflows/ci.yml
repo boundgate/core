@@ -2,15 +2,18 @@ name: CI
 
 # Static checks, package build and integration tests of the boundgate branch.
 #
-# - push / pull request: everything below, the packages get the version of the build time
-#   (YYYY.MM.DDHHMM, UTC); they are never released.
+# - push to ci-work (the one work branch; one push per batch of changes), manual dispatch (images=true for the
+#   installer and disk images) and pull requests: everything below, the packages get the version of the build
+#   time (YYYY.MM.DDHHMM, UTC); they are never released. A newer run on ci-work cancels the running one.
+#   Other branches start no CI on push, and fast-forwarding boundgate to a tested ci-work commit starts no
+#   second run: the release workflow tests its candidate itself (workflow_call).
 # - workflow_call: the release workflow runs the same pipeline on the release candidate with the release
 #   version, so the packages it publishes are the ones tested here (artifact "packages").
 
 on:
   push:
-    # work branches are tested before they are merged into boundgate
-    branches: [boundgate, "ci-*", "work/**"]
+    # changes are tested on ci-work before boundgate is fast-forwarded to them
+    branches: [ci-work]
   pull_request:
     branches: [boundgate]
   workflow_dispatch:
@@ -39,7 +42,9 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ inputs.ref || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # ci-work: the newest push or dispatch wins; the release pipeline's run (workflow_call: inputs.version set,
+  # group by commit) is never cancelled
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.ref == 'refs/heads/ci-work' && !inputs.version) }}
 
 env:
   SERIES: "26.7"
