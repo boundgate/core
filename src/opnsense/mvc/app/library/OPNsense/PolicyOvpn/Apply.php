@@ -387,6 +387,16 @@ class Apply
             'listen' => $listen, 'instances' => $info, 'time' => time()];
     }
 
+    /*
+     * tls_groups setting => OpenVPN tls-groups (OpenSSL 3.5 syntax): hybrid ML-KEM groups first, the classical ones as
+     * fallback; "/" separates preference tuples, "*" sends a key share for the group (a client offers X25519MLKEM768
+     * and X25519 at once, so a classical server needs no extra round trip)
+     */
+    const TLS_GROUPS = [
+        'hybrid' => '*X25519MLKEM768:SecP256r1MLKEM768/*X25519:secp256r1:secp384r1',
+        'classical' => 'X25519:secp256r1:secp384r1',
+    ];
+
     /**
      * Extra options of a managed stock instance, called by the stock OpenVPN::generateInstanceConfig() before the
      * configuration file is written. VPN provider clients (routes not accepted): pull-filter drops pushed routes,
@@ -403,6 +413,9 @@ class Apply
             return $options;
         }
         $n = $found[1];
+        /* control channel key exchange (TLS 1.3 groups, OpenSSL 3.5 names); never written into client profiles:
+           an OpenSSL < 3.5 client fails on the hybrid names */
+        $options['tls-groups'] = self::TLS_GROUPS[(string)$n->tls_groups] ?? self::TLS_GROUPS['hybrid'];
         if ((string)$n->role === 'server' && (string)$n->type === 'remote_access' && (string)$n->auth_method === 'sso') {
             $vpnid = (string)($options['dev'] ?? '');
             $vpnid = preg_replace('/^ovpns/', '', $vpnid);

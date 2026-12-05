@@ -369,7 +369,7 @@
                 el('td', {text: (c.groups || []).join(', ')}),
                 el('td', {text: [c.method, c.server].filter(Boolean).join(' · ')}),
                 el('td', {}, c.vips.map((v) => el('div', {text: v}))),
-                el('td', {text: c.remote + (c.nat ? ' (NAT)' : ''), title: c.proposal}),
+                el('td', {title: c.proposal}, [el('span', {text: c.remote + (c.nat ? ' (NAT)' : '') + ' '}), pqBadge(c.pq)]),
                 el('td', {class: 'vpnm-num', text: bytes(c.bytes_in)}),
                 el('td', {class: 'vpnm-num', text: bytes(c.bytes_out)}),
                 el('td', {text: duration(c.established)}),
@@ -402,7 +402,7 @@
                     on: {click: () => upDown(s.state === 'up' ? 'down' : 'up', [row], s.name)}},
                 icon(s.state === 'up' ? 'fa-arrow-down' : 'fa-arrow-up')) : null;
                 return el('tr', {}, [
-                    el('td', {}, [el('span', {class: 'vpnm-sel'}, [stateIcon(s.state), el('span', {text: s.name})])]),
+                    el('td', {}, [el('span', {class: 'vpnm-sel'}, [stateIcon(s.state), el('span', {text: s.name}), pqBadge(s.pq)])]),
                     el('td', {}, [el('span', {text: stateText(s.state)}), btn]),
                     el('td', {}, [el('div', {text: s.local}), negotiated && s.local_ts.join(', ') !== s.local ? el('div', {class: 'vpnm-sub', text: s.local_ts.join(', ')}) : null]),
                     el('td', {}, [el('div', {text: s.remote}), negotiated && s.remote_ts.join(', ') !== s.remote ? el('div', {class: 'vpnm-sub', text: s.remote_ts.join(', ')}) : null]),
@@ -446,6 +446,10 @@
             ].filter(Boolean).join('\n');
         }
 
+        /* additional key exchanges (RFC 9370) as shown: ML_KEM_768 -> ML-KEM-768 */
+        const pqText = (list) => (list || []).map((m) => String(m).replace(/_/g, '-')).join(', ');
+        const pqBadge = (list) => ((list || []).length ? el('span', {class: 'vpnm-pq', text: 'PQ',
+            title: t('pqTitle', 'Post-quantum hybrid key exchange') + ': ' + pqText(list)}) : null);
         const ifText = (r) => O.ifLabel(names, r.interface, r.interface_descr);
         const authText = (r) => ({psk: t('psk', 'Pre-shared Key'), signature: t('signature', 'Signature')}[r.auth_method] || r.auth_method);
         /* columns whose text changes with every refresh (counters, times) are not sized from their content: a new
@@ -467,7 +471,7 @@
                 text: (r) => bytes(r.bytes_in + r.bytes_out)},
             {id: 'phase1', title: t('phase1', 'Phase 1'), minWidth: 120, grow: 0.8, priority: 1,
                 render: (r) => el('span', {class: 'vpnm-sel', title: [r.ike_proposal, r.established !== null ? t('uptime', 'Uptime') + ': ' + duration(r.established) : '']
-                    .filter(Boolean).join('\n')}, [stateIcon(r.enabled === '1' ? r.phase1 : 'disabled'), el('span', {text: r.name})]),
+                    .filter(Boolean).join('\n')}, [stateIcon(r.enabled === '1' ? r.phase1 : 'disabled'), el('span', {text: r.name}), pqBadge(r.ike_pq)]),
                 text: (r) => r.name + ' ' + stateText(r.phase1)},
             {id: 'selectors', title: t('selector', 'Phase 2 Selector'), minWidth: 150, grow: 1, priority: 0,
                 render: (r) => el('div', {class: 'vpnm-sels'}, (r.selectors || []).map((s) => el('span', {class: 'vpnm-sel', title: selectorTitle(s)},
@@ -497,6 +501,9 @@
             {id: 'ikeversion', title: t('ikeVersion', 'IKE Version'), visible: false, minWidth: 90, grow: 0.5, priority: 3, text: (r) => r.ike_version},
             {id: 'auth', title: t('authType', 'Authentication Type'), visible: false, minWidth: 120, grow: 0.7, priority: 3, text: authText},
             {id: 'p1proposal', title: t('p1Proposal', 'Phase 1 Proposal'), visible: false, minWidth: 160, grow: 1, priority: 3, text: (r) => r.ike_proposal},
+            {id: 'pqke', title: t('pqKe', 'Post-quantum Key Exchange'), visible: false, minWidth: 140, grow: 0.8, priority: 3,
+                text: (r) => (r.dialup ? pqText(Array.from(new Set([].concat.apply([], (r.clients || []).map((c) => c.pq || []))))) : pqText(r.ike_pq))
+                    || (r.phase1 === 'up' || (r.clients || []).length ? t('pqNone', 'None (classical)') : '')},
             {id: 'comments', title: t('comments', 'Comments'), visible: false, minWidth: 140, grow: 1, priority: 3, text: (r) => r.comments}
         ];
         const TEMPLATE = {custom: t('custom', 'Custom'), 'site-to-site': t('siteToSite', 'Site to Site'), 'remote-access': t('remoteAccess', 'Remote Access'),

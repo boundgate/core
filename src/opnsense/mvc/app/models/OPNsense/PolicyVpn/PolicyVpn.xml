@@ -161,6 +161,19 @@
                     <Mask>/^[0-9]{1,2}(,[0-9]{1,2}){0,16}$/</Mask>
                     <ValidationMessage>Select at least one Diffie-Hellman group.</ValidationMessage>
                 </dh_groups>
+                <!-- post-quantum key exchange (IKEv2 only): ML-KEM as RFC 9370 additional key exchange next to the DH
+                     groups; "fallback" also offers the classical proposals (Algorithms::PQ_KE) -->
+                <pq_ke type="OptionField">
+                    <Required>Y</Required>
+                    <Default>mlkem768</Default>
+                    <OptionValues>
+                        <off>Off (classical key exchange only)</off>
+                        <mlkem768>ML-KEM-768 hybrid, classical fallback</mlkem768>
+                        <mlkem768_req>ML-KEM-768 hybrid, required</mlkem768_req>
+                        <mlkem1024>ML-KEM-1024 hybrid, classical fallback</mlkem1024>
+                        <mlkem1024_req>ML-KEM-1024 hybrid, required</mlkem1024_req>
+                    </OptionValues>
+                </pq_ke>
                 <keylife type="IntegerField">
                     <Default>86400</Default>
                     <Required>Y</Required>
@@ -338,6 +351,18 @@
                     <Default>20</Default>
                     <Mask>/^[0-9]{1,2}(,[0-9]{1,2}){0,16}$/</Mask>
                 </dh_groups>
+                <!-- with PFS: post-quantum additional key exchange when the SA is rekeyed (same values as phase 1) -->
+                <pq_ke type="OptionField">
+                    <Required>Y</Required>
+                    <Default>mlkem768</Default>
+                    <OptionValues>
+                        <off>Off (classical key exchange only)</off>
+                        <mlkem768>ML-KEM-768 hybrid, classical fallback</mlkem768>
+                        <mlkem768_req>ML-KEM-768 hybrid, required</mlkem768_req>
+                        <mlkem1024>ML-KEM-1024 hybrid, classical fallback</mlkem1024>
+                        <mlkem1024_req>ML-KEM-1024 hybrid, required</mlkem1024_req>
+                    </OptionValues>
+                </pq_ke>
                 <replay type="BooleanField">
                     <Default>1</Default>
                     <Required>Y</Required>

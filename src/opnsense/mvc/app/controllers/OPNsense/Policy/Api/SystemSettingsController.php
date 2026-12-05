@@ -49,6 +49,10 @@ use OPNsense\Policy\Policy;
  *                                   ntpd.interface (bound: uplinks + chosen, see uplinks()) (stock Network Time)
  *   HTTPS port, redirect, cert,     system.webgui.port, .disablehttpredirect, .ssl-certref, .session_timeout,
  *   idle timeout, SSH port          system.ssh.port                             (stock System: Settings: Administration)
+ *   post-quantum key exchange       on (default): HTTPS offers the hybrid TLS 1.3 groups (webgui.inc, X25519MLKEM768
+ *                                   first), SSH keeps OpenSSH's default KEX list (mlkem768x25519-sha256 first); off:
+ *                                   system.webgui.classical_kex = 1 and system.ssh.kex = KEX_CLASSICAL
+ *                                   (boundgate/docs-internal/pqc-design.md)
  *   language, theme                 system.language, theme (configuration root)
  *   Central SNAT                    OPNsense.Policy.Policy.general.nat_mode     (see NatObjects)
  *   IP versions                     OPNsense.Interfaces.settings disableipv6 (stock "Allow IPv6", inverted), disableipv4,
@@ -87,6 +91,8 @@ class SystemSettingsController extends ApiControllerBase
     public static $ospReadActions = ['lockoutList'];
 
     const DEFAULT_TIMESERVERS = '0.pool.ntp.org 1.pool.ntp.org 2.pool.ntp.org 3.pool.ntp.org';
+    /* SSH key exchange without the post-quantum hybrids: OpenSSH 10's default list minus mlkem / sntrup */
+    const KEX_CLASSICAL = 'curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521';
     /* IP versions: confirmation window of a change (the Local-In rollback timer) */
     const ROLLBACK_SECONDS = 60;
     /* IP versions: rollback deadline while the change is being applied (the timer's maximum) */
@@ -205,6 +211,7 @@ class SystemSettingsController extends ApiControllerBase
             'https_cert' => (string)$webgui->{'ssl-certref'},
             'idle_timeout' => trim((string)$webgui->session_timeout) ?: '240',
             'ssh_port' => trim((string)($sys->ssh->port ?? '')) ?: '22',
+            'pq_kex' => empty((string)($webgui->classical_kex ?? '')) ? '1' : '0',
             'language' => (string)$sys->language ?: 'en_US',
             /* the theme lives at the configuration root */
             'theme' => (string)$cfg->theme ?: 'slate',
@@ -633,6 +640,7 @@ class SystemSettingsController extends ApiControllerBase
         if ($new['http_redirect'] === '1' && $new['https_port'] === '80') {
             $v['settings.http_redirect'] = gettext('The HTTP redirect uses port 80, which is the HTTPS port.');
         }
+        $new['pq_kex'] = $new['pq_kex'] === '0' ? '0' : '1';
         if (!ctype_digit($new['idle_timeout']) || (int)$new['idle_timeout'] < 1 || (int)$new['idle_timeout'] > 1440) {
             $v['settings.idle_timeout'] = gettext('Enter a value between 1 and 1440 minutes.');
         }
@@ -874,6 +882,16 @@ class SystemSettingsController extends ApiControllerBase
                 $sys->ssh->port = $new['ssh_port'];
             }
         }
+        if ($did('pq_kex')) {
+            if ($new['pq_kex'] === '0') {
+                $webgui->classical_kex = '1';
+                $sys->ssh->kex = self::KEX_CLASSICAL;
+            } else {
+                unset($webgui->classical_kex);
+                /* empty: OpenSSH's defaults, hybrid first */
+                unset($sys->ssh->kex);
+            }
+        }
         $mailChanged = !empty(array_intersect(array_keys(array_diff_assoc($new, $cur)), [
             'mail_server', 'mail_port', 'mail_auth', 'mail_username', 'mail_password', 'mail_security', 'mail_verify'
         ]));
@@ -987,7 +1005,7 @@ class SystemSettingsController extends ApiControllerBase
         if ($lockoutChanged) {
             $run('policy lockout sweep');
         }
-        if ($any(['ssh_port'])) {
+        if ($any(['ssh_port', 'pq_kex'])) {
             $run('openssh restart');
         }
         if ($lldpChanged) {
@@ -1017,7 +1035,7 @@ class SystemSettingsController extends ApiControllerBase
             $res = \OPNsense\PolicyNet\DhcpSync::apply();
             $ran[] = 'dhcp/dns: ' . ($res['status'] ?? 'failed');
         }
-        $guiRestart = $any(['https_port', 'http_redirect', 'https_cert']);
+        $guiRestart = $any(['https_port', 'http_redirect', 'https_cert', 'pq_kex']);
         if ($guiRestart) {
             /* detached and delayed, like the stock page: this response still reaches the browser */
             $run('webgui restart 3', true);

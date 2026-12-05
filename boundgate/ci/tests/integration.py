@@ -29,6 +29,11 @@ Checks (in this order):
   guestagent  hypervisor guest agent: on the QEMU test VM (kern.vm_guest kvm) only the QEMU guest agent runs and answers
               guest-ping through the VM's channel socket; set to Off in System > Settings it stops, back on
               Automatic it runs again
+  pqc         post-quantum key exchange: web GUI negotiates X25519MLKEM768 and still X25519 / secp384r1 / TLS 1.2; sshd
+              negotiates mlkem768x25519-sha256 and curve25519-sha256; an OpenVPN loopback pair with the product's
+              tls-groups agrees on X25519MLKEM768 and falls back to X25519 for a classical peer; two IKEv2
+              connections of charon over loopback with the product's proposals: ML-KEM hybrid, classical
+              fallback, and required against classical refused (pqc_ipsec.py)
   phplog      no PHP errors were logged during the run
 
 Credentials and URL come from the environment (vm.sh creds). Exit code: number of failed checks.
@@ -827,6 +832,79 @@ def check_guestagent(args):
     return "kvm: only qemu-ga runs and answers guest-ping; Off stops it, Automatic starts it again"
 
 
+PQC_PHP = "require '/usr/local/opnsense/mvc/script/load_phalcon.php'; "
+
+
+def pqc_php(expr):
+    return ssh("/usr/local/bin/php -r %s" % shell_quote(PQC_PHP + "echo " + expr + ";")).strip()
+
+
+def check_pqc(args):
+    done = []
+    # web GUI (lighttpd, Groups from webgui.inc)
+    port = ssh("/usr/local/sbin/pluginctl -g system.webgui.port 2>/dev/null || true").strip() or "443"
+    probe = ("echo Q | /usr/bin/timeout 10 openssl s_client -connect 127.0.0.1:%s %s 2>&1 | "
+             "grep -E 'Negotiated TLS1.3 group|Peer Temp Key' | head -1 || true")
+    for opts, want in (("", "X25519MLKEM768"), ("-groups X25519MLKEM768", "X25519MLKEM768"),
+                       ("-groups SecP256r1MLKEM768", "SecP256r1MLKEM768"), ("-groups X25519", "X25519"),
+                       ("-groups secp384r1", "secp384r1"), ("-tls1_2", "X25519")):
+        got = ssh(probe % (port, opts)).strip()
+        expect(want in got, "web GUI (port %s) with '%s': expected %s, got %r" % (port, opts or "default client", want, got))
+    done.append("GUI hybrid + classical")
+    # sshd (OpenSSH defaults: hybrid KEX first); only the "none" method is tried, which is no failed login
+    sport = ssh("/usr/local/sbin/pluginctl -g system.ssh.port 2>/dev/null || true").strip() or "22"
+    for kex in ("mlkem768x25519-sha256", "sntrup761x25519-sha512", "curve25519-sha256"):
+        got = ssh("ssh -v -p %s -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "
+                  "-o KexAlgorithms=%s -o PreferredAuthentications=none root@127.0.0.1 true 2>&1 | "
+                  "grep -E 'kex: algorithm|no matching' | head -1 || true" % (sport, kex)).strip()
+        expect("kex: algorithm: " + kex in got, "sshd with KexAlgorithms=%s: %r" % (kex, got))
+    done.append("SSH hybrid + classical KEX")
+    # OpenVPN: loopback pair (--dev null) with the product's tls-groups
+    hybrid = pqc_php("OPNsense\\PolicyOvpn\\Apply::TLS_GROUPS['hybrid']")
+    classical = pqc_php("OPNsense\\PolicyOvpn\\Apply::TLS_GROUPS['classical']")
+    expect("X25519MLKEM768" in hybrid, "unexpected hybrid tls-groups %r" % hybrid)
+    ssh("""set -e; D=/tmp/bgpqovpn; rm -rf $D; mkdir -p $D; cd $D
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout ca.key -out ca.crt -subj /CN=bgpq-ca -days 2 2>/dev/null
+for n in srv cli; do openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout $n.key -out $n.csr -subj /CN=bgpq-$n 2>/dev/null; done
+printf 'extendedKeyUsage=serverAuth\nkeyUsage=digitalSignature\n' > s.ext; printf 'extendedKeyUsage=clientAuth\nkeyUsage=digitalSignature\n' > c.ext
+openssl x509 -req -in srv.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out srv.crt -days 2 -extfile s.ext 2>/dev/null
+openssl x509 -req -in cli.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out cli.crt -days 2 -extfile c.ext 2>/dev/null""")
+    pair = ("cd /tmp/bgpqovpn; /usr/bin/timeout 15 openvpn --dev null --proto udp4 --local 127.0.0.1 --lport 21194 "
+            "--tls-server --ca ca.crt --cert srv.crt --key srv.key --dh none --tls-groups '%s' --verb 3 > s.log 2>&1 & "
+            "sleep 1; /usr/bin/timeout 10 openvpn --dev null --proto udp4 --remote 127.0.0.1 21194 --nobind --tls-client "
+            "--ca ca.crt --cert cli.crt --key cli.key --remote-cert-tls server --tls-groups '%s' --verb 3 > c.log 2>&1; "
+            "pkill -f 'lport 21194'; sleep 1; grep -ho 'key agreement: [A-Za-z0-9]*' c.log | head -1 || true")
+    try:
+        got = ssh(pair % (hybrid, hybrid), check=False).strip()
+        expect(got.endswith("X25519MLKEM768"), "OpenVPN hybrid pair: %r" % got)
+        got = ssh(pair % (hybrid, classical), check=False).strip()
+        expect(got.lower().endswith("x25519"), "OpenVPN hybrid server, classical client: %r" % got)
+    finally:
+        ssh("rm -rf /tmp/bgpqovpn", check=False)
+    done.append("OpenVPN hybrid + fallback")
+    # IKEv2 additional key exchange between two charon connections over loopback
+    started = False
+    if ssh("test -S /var/run/charon.vici && echo up || echo down").strip() != "up":
+        ssh("/usr/local/sbin/ipsec start >/dev/null 2>&1; sleep 3", check=False)
+        started = True
+    try:
+        subprocess.run(["sh", VM, "put", os.path.join(HERE, "pqc_ipsec.py"), "/tmp/pqc_ipsec.py"], check=True, timeout=120)
+        prop = {m: pqc_php("OPNsense\\PolicyVpn\\Algorithms::ikeProposals('aes256-sha256,aes256gcm-prfsha384', '20', '%s')" % m)
+                for m in ("off", "mlkem768", "mlkem768_req", "mlkem1024_req")}
+        for a, b, want in (("mlkem768", "mlkem768_req", "pq"), ("mlkem768", "off", "classical"),
+                           ("off", "mlkem768_req", "fail"), ("mlkem1024_req", "mlkem1024_req", "pq")):
+            out = ssh("/usr/local/bin/python3 /tmp/pqc_ipsec.py %s %s %s" % (shell_quote(prop[a]), shell_quote(prop[b]), want),
+                      check=False).strip().splitlines()
+            res = json.loads(out[-1]) if out and out[-1].startswith("{") else {"ok": False, "detail": "\n".join(out)[-800:]}
+            expect(res.get("ok"), "IKEv2 %s -> %s, expected %s: %s" % (a, b, want, res))
+    finally:
+        ssh("rm -f /tmp/pqc_ipsec.py", check=False)
+        if started:
+            ssh("/usr/local/sbin/ipsec stop >/dev/null 2>&1", check=False)
+    done.append("IKEv2 ML-KEM hybrid, fallback, required")
+    return "; ".join(done)
+
+
 def check_phplog(args):
     out = ssh("cat /var/lib/php/tmp/PHP_errors.log 2>/dev/null | tail -n 200")
     lines = [line for line in out.splitlines() if line.strip()]
@@ -835,7 +913,7 @@ def check_phplog(args):
 
 
 CHECKS = ["product", "install", "defaults", "unit", "configd", "filter", "api", "match", "gui", "console",
-          "natmode", "nat", "restore", "guestagent", "phplog"]
+          "natmode", "nat", "restore", "guestagent", "pqc", "phplog"]
 
 
 def main():

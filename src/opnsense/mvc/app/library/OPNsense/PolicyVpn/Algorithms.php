@@ -41,6 +41,11 @@ namespace OPNsense\PolicyVpn;
  *
  * Stored tokens use the reference spelling in lower case: phase 1 "aes256-sha256", "aes256gcm-prfsha384";
  * phase 2 "aes256-sha256", "aes128-null", "aes256gcm".
+ *
+ * Post-quantum key exchange (IKEv2 only, RFC 9370 additional key exchange, strongSwan 6 "ke1_" keywords, ML-KEM from
+ * the "ml" / "openssl" plugins): the classical DH groups stay in IKE_SA_INIT, ML-KEM runs as additional key exchange
+ * 1. A peer without RFC 9370 must reject a proposal with the unknown transform type, so the classical fallback is a
+ * second set of proposals without "ke1_" (not "ke1_none"). Design: docs/pqc-design.md.
  */
 class Algorithms
 {
@@ -77,6 +82,40 @@ class Algorithms
     const P2_DEFAULT = 'aes128-sha1,aes256-sha1,aes128-sha256,aes256-sha256,aes128gcm,aes256gcm,chacha20poly1305';
     const P2_DH_DEFAULT = '20';
     const RECOMMENDED = ['proposals' => 'aes256-sha256', 'dh_groups' => '20'];
+
+    /* post-quantum setting => [strongSwan key exchange method, required]; "off": classical only */
+    const PQ_KE = [
+        'off' => null,
+        'mlkem768' => ['mlkem768', false],
+        'mlkem768_req' => ['mlkem768', true],
+        'mlkem1024' => ['mlkem1024', false],
+        'mlkem1024_req' => ['mlkem1024', true],
+    ];
+    const PQ_DEFAULT = 'mlkem768';
+
+    /**
+     * @param string $setting stored post-quantum setting (unknown values count as off)
+     * @return array [method or null, required]
+     */
+    public static function pq(string $setting): array
+    {
+        $pq = self::PQ_KE[$setting] ?? null;
+        return $pq === null ? [null, false] : $pq;
+    }
+
+    /**
+     * proposal list with the additional key exchange: the hybrid proposals first, then (not required) the same
+     * proposals without it as classical fallback
+     */
+    private static function withPq(array $proposals, string $pq): array
+    {
+        [$method, $required] = self::pq($pq);
+        if ($method === null || empty($proposals)) {
+            return $proposals;
+        }
+        $hybrid = array_map(fn($p) => $p . '-ke1_' . $method, $proposals);
+        return $required ? $hybrid : array_merge($hybrid, $proposals);
+    }
 
     /**
      * @param string $token phase 1 token
@@ -142,7 +181,7 @@ class Algorithms
     /**
      * IKE proposals: one strongSwan proposal per row with all groups, e.g. aes256-sha256-ecp384-ecp521
      */
-    public static function ikeProposals(string $proposals, string $groups): string
+    public static function ikeProposals(string $proposals, string $groups, string $pq = 'off'): string
     {
         $dh = self::groups($groups);
         $result = [];
@@ -152,13 +191,14 @@ class Algorithms
                 $result[] = implode('-', array_merge([$base], $dh));
             }
         }
-        return implode(',', $result);
+        return implode(',', self::withPq($result, $pq));
     }
 
     /**
-     * ESP proposals; PFS adds the groups (a peer without PFS is not accepted, like the reference)
+     * ESP proposals; PFS adds the groups (a peer without PFS is not accepted, like the reference) and the
+     * post-quantum additional key exchange (used when the CHILD SA is rekeyed)
      */
-    public static function espProposals(string $proposals, bool $pfs, string $groups): string
+    public static function espProposals(string $proposals, bool $pfs, string $groups, string $pq = 'off'): string
     {
         $dh = $pfs ? self::groups($groups) : [];
         $result = [];
@@ -168,7 +208,7 @@ class Algorithms
                 $result[] = implode('-', array_merge([$base], $dh));
             }
         }
-        return implode(',', $result);
+        return implode(',', $pfs ? self::withPq($result, $pq) : $result);
     }
 
     /**
@@ -191,6 +231,14 @@ class Algorithms
                 'p1' => self::P1_DEFAULT, 'p1_dh' => self::P1_DH_DEFAULT, 'p2' => self::P2_DEFAULT, 'p2_dh' => self::P2_DH_DEFAULT,
             ],
             'recommended' => self::RECOMMENDED,
+            'pq' => [
+                ['value' => 'off', 'label' => gettext('Off (classical key exchange only)')],
+                ['value' => 'mlkem768', 'label' => gettext('ML-KEM-768 hybrid, classical fallback')],
+                ['value' => 'mlkem768_req', 'label' => gettext('ML-KEM-768 hybrid, required')],
+                ['value' => 'mlkem1024', 'label' => gettext('ML-KEM-1024 hybrid, classical fallback')],
+                ['value' => 'mlkem1024_req', 'label' => gettext('ML-KEM-1024 hybrid, required')],
+            ],
+            'pq_default' => self::PQ_DEFAULT,
         ];
     }
 }

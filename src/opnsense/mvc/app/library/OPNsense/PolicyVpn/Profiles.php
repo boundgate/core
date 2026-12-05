@@ -73,6 +73,11 @@ class Profiles
         $sels = $mdl->selectorsOf($uuid);
         $sel = reset($sels);
         $file = preg_replace('/[^A-Za-z0-9_-]/', '_', (string)$tunnel->name);
+        /* the operating systems' built-in clients have no ML-KEM: a required post-quantum key exchange locks them out */
+        if ((string)$tunnel->ike_version === '2' && (Algorithms::pq((string)$tunnel->pq_ke)[1] ||
+            ($sel !== false && !empty((string)$sel->pfs) && Algorithms::pq((string)$sel->pq_ke)[1]))) {
+            return ['error' => gettext('The built-in clients of Windows and Apple devices have no post-quantum key exchange: set the tunnel\'s post-quantum key exchange to "classical fallback" for them.')];
+        }
         switch ($kind) {
             case 'windows':
                 return self::windows($tunnel, $sel, $server, $file);

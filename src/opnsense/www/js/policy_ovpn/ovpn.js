@@ -390,7 +390,10 @@
                         {id: 'login_attempt_limit', type: 'number', label: 'Login attempt limit', visibleWhen: ra, advanced: true,
                             help: 'Failed sign-ins in a row from one address before it is blocked. 0: no limit.'},
                         {id: 'login_block_time', type: 'number', label: 'Block duration (seconds)', visibleWhen: ra, advanced: true},
-                        {id: 'one_session', type: 'switch', label: 'Limit users to one connection at a time', visibleWhen: ra, advanced: true}
+                        {id: 'one_session', type: 'switch', label: 'Limit users to one connection at a time', visibleWhen: ra, advanced: true},
+                        {id: 'tls_groups', type: 'select', label: 'TLS Key Exchange', options: [
+                            {value: 'hybrid', label: 'Hybrid ML-KEM, classical fallback'}, {value: 'classical', label: 'Classical only'}
+                        ], help: 'Key exchange of the TLS 1.3 control channel, which also derives the data channel keys. Hybrid: X25519 with ML-KEM-768 (post-quantum) for peers that support it (OpenVPN 2.6+ with OpenSSL 3.5); other peers use X25519 / ECDHE as before. Peers that negotiate TLS 1.2 stay classical.'}
                     ]},
                     {id: 'auth', title: 'Authentication', fields: [
                         {id: 'auth_method', type: 'toggle', label: 'Authentication method', visibleWhen: (v) => ra(v) && v.device === 'tun', options: [

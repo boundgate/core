@@ -360,14 +360,14 @@
         };
         const write = (rows) => form.set('selectors_json', JSON.stringify(rows));
         /* all selectors of a tunnel are negotiated as one SA (one tunnel interface): they share these settings */
-        const SHARED = ['proposals', 'pfs', 'dh_groups', 'replay', 'auto_negotiate', 'keepalive', 'keylife_type', 'keylife_seconds', 'keylife_kbytes'];
+        const SHARED = ['proposals', 'pfs', 'dh_groups', 'pq_ke', 'replay', 'auto_negotiate', 'keepalive', 'keylife_type', 'keylife_seconds', 'keylife_kbytes'];
         const assign = (rows, idx, key, value) => {
             (SHARED.indexOf(key) !== -1 ? rows : [rows[idx]]).forEach((r) => { r[key] = value; });
         };
         const defaults = () => {
             const row = {uuid: '', name: '', local: form.get('family') === 'inet6' ? '::/0' : '0.0.0.0/0',
                 remote: form.get('family') === 'inet6' ? '::/0' : '0.0.0.0/0', protocol: '0', local_port: '0', remote_port: '0',
-                proposals: catalog.defaults.p2, pfs: '1', dh_groups: catalog.defaults.p2_dh, replay: '1', auto_negotiate: '0',
+                proposals: catalog.defaults.p2, pfs: '1', dh_groups: catalog.defaults.p2_dh, pq_ke: catalog.pq_default || 'off', replay: '1', auto_negotiate: '0',
                 keepalive: '0', keylife_type: 'seconds', keylife_seconds: '43200', keylife_kbytes: '5120', comments: ''};
             const first = read()[0];
             if (first) {
@@ -435,6 +435,10 @@
                 proto.value = String(row.protocol);
             }
             proto.addEventListener('change', () => { setKey('protocol')(proto.value); paint(); });
+            const v2 = form.get('ike_version') !== '1';
+            const pq = el('select', {class: 'form-control', disabled: !!disabled, 'aria-label': t('pqKe', 'Post-quantum Key Exchange')});
+            optionNodes(pq, catalog.pq || [], row.pq_ke || 'off');
+            pq.addEventListener('change', () => { setKey('pq_ke')(pq.value); });
             const life = [];
             if (row.keylife_type !== 'kbytes') {
                 life.push(el('span', {class: 'vpn-inline'}, [input(row, 'keylife_seconds', {idx: idx, type: 'number', label: t('seconds', 'Seconds')}),
@@ -460,6 +464,8 @@
                 line('', check(row, 'pfs', idx, t('pfs', 'Enable perfect forward secrecy (PFS)'))),
                 row.pfs === '1' ? line(t('dhGroups', 'Diffie-Hellman Groups'),
                     groupEditor(() => rowsNow()[idx].dh_groups, setKey('dh_groups'), disabled, t('dhGroups', 'Diffie-Hellman Groups')).node) : null,
+                row.pfs === '1' && v2 ? line(t('pqKe', 'Post-quantum Key Exchange'), [pq, el('div', {class: 'help-block vpn-p2-help', text: t('pqP2Help',
+                    'ML-KEM next to the Diffie-Hellman group each time the SA is rekeyed. Classical fallback: peers without it rekey with the Diffie-Hellman group alone.')})]) : null,
                 line(t('protocol', 'Protocol'), proto),
                 row.protocol !== '0' && row.protocol !== '1' && row.protocol !== '58' ? line(t('localPort', 'Local Port'),
                     input(row, 'local_port', {idx: idx, type: 'number', hint: '0 = ' + t('all', 'All'), label: t('localPort', 'Local Port')})) : null,
@@ -644,6 +650,10 @@
                     {id: 'dh_ui', type: 'static', label: t('dhGroups', 'Diffie-Hellman Groups'),
                         render: () => { widgets.dh = groupEditor(() => (form ? form.get('dh_groups') : ''), (v) => form.set('dh_groups', v), readOnly,
                             t('dhGroups', 'Diffie-Hellman Groups')); return widgets.dh.node; }},
+                    {id: 'pq_ke', type: 'select', label: t('pqKe', 'Post-quantum Key Exchange'), visibleWhen: (v) => !v1(v),
+                        help: t('pqKeHelp', 'Hybrid key exchange: ML-KEM (FIPS 203) runs as additional key exchange (RFC 9370) next to the Diffie-Hellman group, so recorded traffic stays protected against a future quantum computer. Classical fallback: peers without ML-KEM negotiate the Diffie-Hellman group alone, as before. Required: such peers can not connect.')},
+                    {id: 'pq_v1_info', type: 'static', label: t('pqKe', 'Post-quantum Key Exchange'), visibleWhen: v1,
+                        render: () => el('span', {class: 'help-block', text: t('pqV1Info', 'Not available with IKE version 1 (it has no additional key exchanges).')})},
                     {id: 'keylife', type: 'number', label: t('keyLifetime', 'Key Lifetime (s)')},
                     {id: 'local_id', label: t('localId', 'Local ID'), maxlength: 128, hint: t('auto', 'Auto (interface address)')},
                     {id: 'rekey', type: 'switch', advanced: true, label: t('rekey', 'Rekey'), onLabel: t('enable', 'Enable'), offLabel: t('disable', 'Disable')},
@@ -783,15 +793,30 @@
                             /* keep */
                         }
                     }
+                    if (id === 'ike_version' && value === '1') {
+                        /* IKEv1 has no additional key exchanges: a required post-quantum exchange becomes the fallback
+                           variant (ignored with IKEv1, kept for a switch back to IKEv2) */
+                        const relax = (v) => String(v || '').replace(/_req$/, '');
+                        f.set('pq_ke', relax(f.get('pq_ke')));
+                        try {
+                            const rows = JSON.parse(f.get('selectors_json') || '[]').map((r) => Object.assign(r, {pq_ke: relax(r.pq_ke)}));
+                            f.set('selectors_json', JSON.stringify(rows));
+                        } catch (e) {
+                            /* keep */
+                        }
+                    }
                     if (id === 'ike_version' && widgets.p1) {
                         widgets.p1.refresh();
+                    }
+                    if (id === 'ike_version' && widgets.p2) {
+                        widgets.p2.refresh();
                     }
                     if (id === 'name' && widgets.p2) {
                         widgets.p2.refresh();
                     }
                 },
                 beforeSave: (record) => {
-                    ['proposals_ui', 'dh_ui', 'recommended', 'selectors_ui', 'psk_set', 'net_device_info', 'user_group_info', 'p2_dial_info'].forEach((k) => { delete record[k]; });
+                    ['proposals_ui', 'dh_ui', 'recommended', 'selectors_ui', 'psk_set', 'net_device_info', 'user_group_info', 'p2_dial_info', 'pq_v1_info'].forEach((k) => { delete record[k]; });
                     return record;
                 },
                 onSaved: function (data, f) {

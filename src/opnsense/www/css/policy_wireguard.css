@@ -47,6 +47,18 @@
 .wg-user .fa {
     color: var(--wg-muted);
 }
+/* pre-shared key in use: post-quantum resistance of the handshake */
+.wg-pq {
+    display: inline-block;
+    padding: 0 4px;
+    border: 1px solid var(--wg-good);
+    border-radius: 3px;
+    color: var(--wg-good);
+    font-size: 0.78em;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+}
 .wg-sub {
     color: var(--wg-muted);
     font-size: 0.9em;

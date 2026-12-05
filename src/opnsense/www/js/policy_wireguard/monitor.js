@@ -210,7 +210,8 @@
         const columns = [
             {id: 'name', title: t('peer', 'Peer'), minWidth: 160, grow: 1.1, fixed: true,
                 render: (r) => el('span', {class: 'wg-name', title: [r.name, r.comments].filter(Boolean).join('\n')}, [
-                    stateIcon(r.status, stateText(r.status, r)), el('span', {text: r.name})]),
+                    stateIcon(r.status, stateText(r.status, r)), el('span', {text: r.name}),
+                    r.psk_set === '1' ? el('span', {class: 'wg-pq', text: 'PSK', title: t('pskInUse', 'Pre-shared key in use (post-quantum resistance)')}) : null]),
                 text: (r) => r.name},
             {id: 'user', title: t('user', 'User'), minWidth: 100, grow: 0.7, priority: 1,
                 render: (r) => (r.user ? el('span', {class: 'wg-user'}, [icon('fa-user'), el('span', {text: r.user})]) : ''), text: (r) => r.user || ''},
@@ -229,6 +230,8 @@
             {id: 'age', title: t('handshakeAge', 'Handshake age'), visible: false, minWidth: 120, grow: 0.6, priority: 3, text: (r) => ageLabel(ageBucket(r))},
             {id: 'networks', title: t('networks', 'Networks'), visible: false, minWidth: 130, grow: 0.9, priority: 3, text: (r) => (r.networks || []).join(', ')},
             {id: 'kind', title: t('type', 'Type'), visible: false, minWidth: 120, grow: 0.7, priority: 3, text: (r) => KIND[r.kind] || r.kind},
+            {id: 'psk', title: t('psk', 'Pre-shared Key'), visible: false, minWidth: 120, grow: 0.6, priority: 3,
+                text: (r) => (r.psk_set === '1' ? t('pskYes', 'In use (post-quantum resistance)') : t('pskNo', 'None'))},
             {id: 'comments', title: t('comments', 'Comments'), visible: false, minWidth: 140, grow: 1, priority: 3, text: (r) => r.comments || ''}
         ];
         list = new O.List('#wgm_list', {

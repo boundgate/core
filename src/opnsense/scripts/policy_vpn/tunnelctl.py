@@ -67,6 +67,15 @@ def our_conns(s):
     return result
 
 
+def additional_ke(sa):
+    """additional key exchanges of an IKE / CHILD SA (RFC 9370, vici ake1..ake7), e.g. ['ML_KEM_768']"""
+    return [text(sa.get('ake%d' % i)) for i in range(1, 8) if sa.get('ake%d' % i)]
+
+
+def proposal(sa, keys):
+    return '-'.join(filter(None, [text(sa.get(k, b'')) for k in keys] + additional_ke(sa)))
+
+
 def status():
     s = session()
     if s is None:
@@ -93,7 +102,8 @@ def status():
                 'established': int(text(sa.get('established', b'0')) or 0),
                 'version': text(sa.get('version', b'')),
                 'nat': bool(sa.get('nat-remote')),
-                'proposal': '-'.join(filter(None, [text(sa.get(k, b'')) for k in ('encr-alg', 'integ-alg', 'prf-alg', 'dh-group')])),
+                'proposal': proposal(sa, ('encr-alg', 'integ-alg', 'prf-alg', 'dh-group')),
+                'pq': additional_ke(sa),
                 'bytes_in': 0, 'bytes_out': 0, 'packets_in': 0, 'packets_out': 0, 'children': 0,
             }
             for child in (sa.get('child-sas') or {}).values():
@@ -115,7 +125,8 @@ def status():
                 'established': int(text(sa.get('established', b'0')) or 0),
                 'version': text(sa.get('version', b'')),
                 'nat': bool(sa.get('nat-any') or sa.get('nat-remote') or sa.get('nat-local')),
-                'proposal': '-'.join(filter(None, [text(sa.get(k, b'')) for k in ('encr-alg', 'integ-alg', 'prf-alg', 'dh-group')])),
+                'proposal': proposal(sa, ('encr-alg', 'integ-alg', 'prf-alg', 'dh-group')),
+                'pq': additional_ke(sa),
             })
             for child in (sa.get('child-sas') or {}).values():
                 cname = text(child.get('name', b''))
@@ -134,7 +145,8 @@ def status():
                     'rekey': int(text(child.get('rekey-time', b'0')) or 0),
                     'local_ts': text(child.get('local-ts', [])),
                     'remote_ts': text(child.get('remote-ts', [])),
-                    'proposal': '-'.join(filter(None, [text(child.get(k, b'')) for k in ('encr-alg', 'integ-alg', 'dh-group')])),
+                    'proposal': proposal(child, ('encr-alg', 'integ-alg', 'dh-group')),
+                    'pq': additional_ke(child),
                 }
     return {'running': True, 'tunnels': tunnels}
 

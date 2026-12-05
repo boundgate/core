@@ -117,6 +117,8 @@
             sshHelp: "{{ lang._('The ADMIN-SSH service of the Local-In policies follows it.') }}",
             idle: "{{ lang._('Idle timeout') }}",
             idleHelp: "{{ lang._('Minutes (1 - 1440) of inactivity before a web interface session ends.') }}",
+            pqKex: "{{ lang._('Post-quantum Key Exchange') }}",
+            pqKexHelp: "{{ lang._('HTTPS and SSH offer a hybrid key exchange (X25519 with ML-KEM-768) to browsers and SSH clients that support it, so recorded sessions stay protected against a future quantum computer. Other clients use the classical key exchange as before. Off: classical key exchange only.') }}",
             sectionView: "{{ lang._('View Settings') }}",
             language: "{{ lang._('Language') }}",
             sectionOperation: "{{ lang._('System Operation Settings') }}",
@@ -430,7 +432,8 @@
                         {id: 'http_redirect', type: 'switch', label: tr.redirect, help: tr.redirectHelp},
                         {id: 'https_cert', type: 'select', label: tr.cert},
                         {id: 'ssh_port', type: 'number', label: tr.sshPort, help: tr.sshHelp, required: true},
-                        {id: 'idle_timeout', type: 'number', label: tr.idle, help: tr.idleHelp, required: true}
+                        {id: 'idle_timeout', type: 'number', label: tr.idle, help: tr.idleHelp, required: true},
+                        {id: 'pq_kex', type: 'switch', label: tr.pqKex, help: tr.pqKexHelp}
                     ]
                 },
                 {

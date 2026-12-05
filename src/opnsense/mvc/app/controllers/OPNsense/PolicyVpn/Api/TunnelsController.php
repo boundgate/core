@@ -62,7 +62,7 @@ class TunnelsController extends ApiMutableModelControllerBase
     protected static $internalModelClass = 'OPNsense\PolicyVpn\PolicyVpn';
 
     const SELECTOR_FIELDS = [
-        'name', 'local', 'remote', 'protocol', 'local_port', 'remote_port', 'proposals', 'pfs', 'dh_groups', 'replay',
+        'name', 'local', 'remote', 'protocol', 'local_port', 'remote_port', 'proposals', 'pfs', 'dh_groups', 'pq_ke', 'replay',
         'auto_negotiate', 'keepalive', 'keylife_type', 'keylife_seconds', 'keylife_kbytes', 'comments',
     ];
     /* set in the interface editor only */

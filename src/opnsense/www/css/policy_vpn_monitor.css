@@ -192,6 +192,18 @@
     color: var(--vpnm-muted);
     font-size: 0.92em;
 }
+/* post-quantum hybrid key exchange negotiated (additional key exchange, e.g. ML-KEM-768) */
+.vpnm-pq {
+    display: inline-block;
+    padding: 0 4px;
+    border: 1px solid var(--vpnm-good);
+    border-radius: 3px;
+    color: var(--vpnm-good);
+    font-size: 0.78em;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+}
 .vpnm-num {
     text-align: right;
     white-space: nowrap;

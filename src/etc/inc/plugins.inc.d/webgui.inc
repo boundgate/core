@@ -416,13 +416,18 @@ EOD;
         $lighty_config .= "ssl.privkey = \"{$key_location}\"\n";
         $lighty_config .= "ssl.pemfile = \"{$cert_location}\"\n";
 
+        /* Boundgate: TLS 1.3 key exchange, hybrid post-quantum groups first unless switched off (System Settings) */
+        $tls_groups = empty($config['system']['webgui']['classical_kex']) ?
+            'X25519MLKEM768:SecP256r1MLKEM768:SecP384r1MLKEM1024/X25519:secp256r1:x448:secp384r1:secp521r1/ffdhe2048:ffdhe3072' :
+            'X25519:secp256r1:x448:secp384r1:secp521r1/ffdhe2048:ffdhe3072';
         if (empty($config['system']['webgui']['ssl-ciphers'])) {
             /* harden TLS for PCI conformance */
             $lighty_config .= <<<EOD
 ssl.openssl.ssl-conf-cmd = (
     "MinProtocol" => "TLSv1.2",
     "Options" => "-ServerPreference,-KTLS",
-    "CipherString" => "EECDH+AESGCM:AES256+EECDH:CHACHA20:!SHA1:!SHA256:!SHA384"
+    "CipherString" => "EECDH+AESGCM:AES256+EECDH:CHACHA20:!SHA1:!SHA256:!SHA384",
+    "Groups" => "{$tls_groups}"
 )
 
 EOD;
@@ -438,6 +443,7 @@ EOD;
             $tlsminproto = empty($tls_suites_selected) ? 'TLSv1.3' : 'TLSv1';
             $lighty_config .= "ssl.openssl.ssl-conf-cmd = (\n";
             $lighty_config .= "    \"MinProtocol\" => \"{$tlsminproto}\"";
+            $lighty_config .= ",\n    \"Groups\" => \"{$tls_groups}\"";
             if ($tls13_suites_selected) {
                 $lighty_config .= ",\n    \"Ciphersuites\" => \"" . implode(":", $tls13_suites_selected) . "\"";
             }

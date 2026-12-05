@@ -102,6 +102,16 @@
                 <auth_digest type="TextField">
                     <Mask>/^[A-Za-z0-9-]{0,32}$/</Mask>
                 </auth_digest>
+                <!-- TLS 1.3 key exchange of the control channel (tls-groups, PolicyOvpn\Apply::TLS_GROUPS): hybrid
+                     post-quantum groups first with classical fallback, or classical only -->
+                <tls_groups type="OptionField">
+                    <Default>hybrid</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <hybrid>Hybrid ML-KEM, classical fallback</hybrid>
+                        <classical>Classical only</classical>
+                    </OptionValues>
+                </tls_groups>
                 <!-- site to site server: certificate common name of the peer, its networks (routes here) -->
                 <peer_cn type="TextField">
                     <Mask>/^[^,\r\n\/]{0,128}$/</Mask>

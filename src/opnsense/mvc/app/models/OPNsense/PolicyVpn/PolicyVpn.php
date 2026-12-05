@@ -44,7 +44,7 @@ class PolicyVpn extends BaseModel
     const REQID_FIRST = 1000;
     /* phase 2 settings all selectors of a tunnel share (they are negotiated as one SA) */
     const SHARED_SELECTOR_FIELDS = [
-        'proposals', 'pfs', 'dh_groups', 'replay', 'auto_negotiate', 'keepalive', 'keylife_type', 'keylife_seconds', 'keylife_kbytes',
+        'proposals', 'pfs', 'dh_groups', 'pq_ke', 'replay', 'auto_negotiate', 'keepalive', 'keylife_type', 'keylife_seconds', 'keylife_kbytes',
     ];
 
     /**
@@ -203,6 +203,12 @@ class PolicyVpn extends BaseModel
                 }
             }
             $this->checkGroups((string)$tunnel->dh_groups, $ref . '.dh_groups', $messages, true);
+            if ((string)$tunnel->ike_version === '1' && Algorithms::pq((string)$tunnel->pq_ke)[1]) {
+                $messages->appendMessage(new Message(
+                    gettext('A required post-quantum key exchange needs IKE version 2 (IKEv1 has no additional key exchanges).'),
+                    $ref . '.pq_ke'
+                ));
+            }
             foreach (['tunnel_ip' => 'inet', 'tunnel_remote' => 'inet', 'tunnel_ip6' => 'inet6', 'tunnel_remote6' => 'inet6'] as $f => $fam) {
                 $v = trim((string)$tunnel->$f);
                 $base = explode('/', $v)[0];
@@ -229,7 +235,7 @@ class PolicyVpn extends BaseModel
                     $firstSel = $sel;
                 } else {
                     foreach (self::SHARED_SELECTOR_FIELDS as $f) {
-                        if ($f === 'dh_groups' && empty((string)$sel->pfs)) {
+                        if (($f === 'dh_groups' || $f === 'pq_ke') && empty((string)$sel->pfs)) {
                             continue;
                         }
                         $a = $f === 'proposals' || $f === 'dh_groups' ? Algorithms::tokens((string)$sel->$f) : (string)$sel->$f;
@@ -279,6 +285,12 @@ class PolicyVpn extends BaseModel
                 }
                 if (!empty((string)$sel->pfs)) {
                     $this->checkGroups((string)$sel->dh_groups, $sref . '.dh_groups', $messages, true, $sname);
+                    if ((string)$tunnel->ike_version === '1' && Algorithms::pq((string)$sel->pq_ke)[1]) {
+                        $messages->appendMessage(new Message(sprintf(
+                            gettext('Selector %s: a required post-quantum key exchange needs IKE version 2.'),
+                            $sname
+                        ), $sref . '.pq_ke'));
+                    }
                 }
                 if ((int)(string)$sel->protocol === 0 && ((int)(string)$sel->local_port !== 0 || (int)(string)$sel->remote_port !== 0)) {
                     $messages->appendMessage(new Message(sprintf(gettext('Selector %s: ports need a protocol.'), $sname), $sref . '.protocol'));

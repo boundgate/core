@@ -37,8 +37,9 @@ use OPNsense\PolicyVpn\PolicyVpn;
  * (scripts/policy_vpn/tunnelctl.py through configd), bring tunnels or single phase 2 selectors up and down.
  *
  *   list   GET   {running, now, rows: [{uuid, name, enabled, status, remote_gateway, remote_host, interface,
- *                 bytes_in, bytes_out, packets_in, packets_out, established, peer_id, ..., selectors: [{name, state,
- *                 local, remote, local_ts, remote_ts, bytes_in, ..., installed, rekey, proposal}]}]}
+ *                 bytes_in, bytes_out, packets_in, packets_out, established, peer_id, ..., ike_pq, selectors: [{name,
+ *                 state, local, remote, local_ts, remote_ts, bytes_in, ..., installed, rekey, proposal, pq}]}]}
+ *                 ike_pq / pq: additional key exchanges negotiated (e.g. ["ML_KEM_768"]: post-quantum hybrid)
  *   up     POST  {tunnel, selector}  initiate one selector (empty: every selector of the tunnel)
  *   down   POST  {tunnel, selector}  terminate one selector (empty: the whole tunnel, phase 1 included)
  *   disconnect POST {tunnel, id}     dial-up tunnel: end one connected client (IKE SA unique id)
@@ -131,6 +132,7 @@ class MonitorController extends ApiControllerBase
                     'installed' => $selUp ? self::int($cs['installed'] ?? 0) : null,
                     'rekey' => $selUp ? self::int($cs['rekey'] ?? 0) : null,
                     'proposal' => (string)($cs['proposal'] ?? ''),
+                    'pq' => $selUp ? array_values(array_map('strval', (array)($cs['pq'] ?? []))) : [],
                     'comments' => (string)$sel->comments,
                 ];
             }
@@ -163,6 +165,7 @@ class MonitorController extends ApiControllerBase
                         'packets_out' => self::int($c['packets_out'] ?? 0),
                         'nat' => !empty($c['nat']),
                         'proposal' => (string)($c['proposal'] ?? ''),
+                        'pq' => array_values(array_map('strval', (array)($c['pq'] ?? []))),
                     ];
                 }
             }
@@ -206,6 +209,8 @@ class MonitorController extends ApiControllerBase
                 'peer_id' => (string)($state['remote_id'] ?? ''),
                 'nat' => !empty($state['nat']),
                 'ike_proposal' => (string)($state['proposal'] ?? ''),
+                /* additional key exchanges of the IKE SA (ML-KEM: post-quantum hybrid) */
+                'ike_pq' => $ike === 'up' ? array_values(array_map('strval', (array)($state['pq'] ?? []))) : [],
             ], $totals, ['selectors' => $dialup && $enabled && empty($clients)
                 ? array_map(fn($sel) => array_merge($sel, ['state' => 'listening']), $selectors) : $selectors]);
         }
