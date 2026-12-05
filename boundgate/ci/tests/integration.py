@@ -38,6 +38,9 @@ Checks (in this order):
               tls-groups agrees on X25519MLKEM768 and falls back to X25519 for a classical peer; two IKEv2
               connections of charon over loopback with the product's proposals: ML-KEM hybrid, classical
               fallback, and required against classical refused (pqc_ipsec.py)
+  security    security events end to end: an IPS, an AntiVirus and a web filter verdict on HTTP between two jails
+              behind a flow-based policy are blocked and listed in Log & Report > Security within a minute
+              (security_events.py)
   phplog      no PHP errors were logged during the run
 
 Credentials and URL come from the environment (vm.sh creds). Exit code: number of failed checks.
@@ -980,6 +983,19 @@ openssl x509 -req -in cli.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out cli.
     return "; ".join(done)
 
 
+def check_security(args):
+    import security_events
+    try:
+        return security_events.run(log=print)
+    except security_events.Failed as exc:
+        raise CheckFailed(str(exc))
+    finally:
+        try:
+            security_events.teardown()
+        except Exception as exc:  # cleanup problems are reported, the verdict stays the check's own
+            print("    security: cleanup incomplete: %s" % exc)
+
+
 def check_phplog(args):
     out = ssh("cat /var/lib/php/tmp/PHP_errors.log 2>/dev/null | tail -n 200")
     lines = [line for line in out.splitlines() if line.strip()]
@@ -988,7 +1004,7 @@ def check_phplog(args):
 
 
 CHECKS = ["product", "repository", "install", "defaults", "unit", "configd", "filter", "api", "match", "gui", "console",
-          "natmode", "nat", "restore", "guestagent", "pqc", "phplog"]
+          "natmode", "nat", "restore", "guestagent", "pqc", "security", "phplog"]
 
 
 def main():

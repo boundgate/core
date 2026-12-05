@@ -57,12 +57,16 @@ function policy_proxy_configure_do($verbose = false)
     /* a boot hook must never stop the others: plugins_configure() only catches \Error */
     try {
         $mdl = new \OPNsense\PolicyProxy\PolicyProxy();
-        if ($mdl->listeners->listener->isEmpty()) {
+        /* an ArrayField has no value of its own (isEmpty() is always true): count its items */
+        if (count(iterator_to_array($mdl->listeners->listener->iterateItems())) == 0) {
             return;
         }
         service_log('Starting proxy-based inspection...', $verbose);
-        /* directly in the background: configd restarts during the boot (a request can get lost) */
-        mwexecfb('/usr/local/opnsense/scripts/policy_proxy/proxyctl.sh apply');
+        /*
+         * directly in the background: configd restarts during the boot (a request can get lost). The policy
+         * ruleset was compiled before (proxy down: web traffic not redirected), "boot" reloads it once the proxy runs.
+         */
+        mwexecfb('/usr/local/opnsense/scripts/policy_proxy/proxyctl.sh boot');
         service_log("done.\n", $verbose);
     } catch (\Throwable $e) {
         syslog(LOG_ERR, 'policy_proxy_configure_do: ' . $e->getMessage());
@@ -107,6 +111,10 @@ function policy_proxy_cron()
     $jobs = [];
     $settings = policy_proxy_settings();
 
+    if (!empty($settings['proxy'])) {
+        /* restart a crashed / never started proxy, put the web redirects back into the policy ruleset */
+        $jobs[]['autocron'] = ['/usr/local/sbin/configctl -d policy_proxy watchdog', '*'];
+    }
     /* System > Updates schedules the category and signature updates when installed */
     if (!empty($settings['proxy']) && (!function_exists('policy_updates_owns') || !policy_updates_owns('webcat'))) {
         switch ($settings['categories_update'] ?? 'daily') {

@@ -232,6 +232,7 @@ class Collector:
         self.geo = geoblock.GeoBlocks()     # Geo Blocking anchors of the filter log (profile, policy)
         self.ips_logs = {}      # divert port => FileFollower of the inspection instance's eve.json
         self.avscan_logs = {}   # divert port => FileFollower of the virus scan detections (flow-based AntiVirus)
+        self.ips_started = False    # first discovery done: instances found later are new, read from their start
         self.discover_ips_logs()
         self.proxy_log = sources.FileFollower(sources.PROXY_LOG, self.offsets)
         self.proxy_conns = {}   # flow key => {'id', 'seen', 'end'} proxied client connections
@@ -842,15 +843,22 @@ class Collector:
         try:
             names = os.listdir(sources.IPS_LOG_DIR)
         except OSError:
-            return
+            # no instance yet (fresh installation): every log directory that appears later is new
+            names = []
         for name in names:
             if name[:1] == 'i' and name[1:].isdigit() and int(name[1:]) not in self.ips_logs:
+                # an instance started after the collector (first policy with a security profile): its first
+                # verdicts are in the log before it is found, read it from its start
                 self.ips_logs[int(name[1:])] = sources.FileFollower(
-                    '%s/%s/eve.json' % (sources.IPS_LOG_DIR, name), self.offsets
+                    '%s/%s/eve.json' % (sources.IPS_LOG_DIR, name), self.offsets, new=self.ips_started
                 )
                 self.avscan_logs[int(name[1:])] = sources.FileFollower(
-                    '%s/%s/avscan.json' % (sources.IPS_LOG_DIR, name), self.offsets
+                    '%s/%s/avscan.json' % (sources.IPS_LOG_DIR, name), self.offsets, new=self.ips_started
                 )
+                if self.ips_started:
+                    # its policies and profiles are new as well (otherwise refreshed once a minute)
+                    self.profiles.refresh()
+        self.ips_started = True
 
     def find_session(self, proto, src, sport, dst, dport, stamp):
         """ :return: id of the session of a connection (either direction), None when not logged """
@@ -1829,6 +1837,7 @@ def main():
     syslog.syslog(syslog.LOG_NOTICE, 'collecting sessions, flow records on 127.0.0.1:%d' % port)
 
     next_maintenance = 0
+    next_discovery = 0
     while not stop.is_set():
         try:
             ready, _, _ = select.select([sock], [], [], 0.5)
@@ -1853,11 +1862,14 @@ def main():
                 reload_requested.clear()
                 collector.enricher.refresh(force=True)
                 collector.profiles.refresh()
+            if now >= next_discovery:
+                # a started inspection instance (one directory listing): its verdicts logged within seconds
+                next_discovery = now + 5
+                collector.discover_ips_logs()
             if now >= next_maintenance:
                 next_maintenance = now + 60
                 collector.enricher.refresh()
                 collector.profiles.refresh()
-                collector.discover_ips_logs()
                 collector.purge(now)
                 collector.save_offsets()
             collector.db.commit()

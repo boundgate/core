@@ -33,9 +33,19 @@
 #   proxyctl.sh start | stop | restart
 #   proxyctl.sh status     json
 #   proxyctl.sh freshclam  update the antivirus signatures (cron)
+#   proxyctl.sh boot       apply at boot, then bring the loaded policy ruleset in line with the proxy's state
+#   proxyctl.sh watchdog   (cron, every minute) start a proxy that is in use but not running (crashed, never
+#                          started) unless it was stopped on purpose, and reload the policy ruleset when it was
+#                          compiled with the proxy in another state (down: web traffic not redirected, uninspected)
 
 ETC=/usr/local/etc/ospolicy_proxy
 RUN=/var/run/ospolicy_proxy
+# "stop" was requested (services page): the watchdog leaves the engines alone until the next apply / start
+STOPPED=${RUN}/stopped
+WATCHDOG_RETRY=${RUN}/watchdog.retry
+# compiler notes of the loaded policy ruleset (Policy\Inspection::NOTES_FILE): "proxy_down" = compiled without
+# the proxy redirects
+NOTES=/var/run/ospolicy_inspection.json
 SCRIPTS=/usr/local/opnsense/scripts/policy_proxy
 SQUID="/usr/local/sbin/squid -n ospolicy -f ${ETC}/squid.conf"
 SQUID_PID=${RUN}/squid.pid
@@ -75,6 +85,12 @@ squid_start()
     if ! ${SQUID} -k parse > /tmp/ospolicy_proxy_parse.log 2>&1; then
         echo "proxy configuration invalid, see /tmp/ospolicy_proxy_parse.log" >&2
         return 1
+    fi
+    # worker processes of this instance left without their master (master killed, e.g. out of memory) keep the
+    # listening ports and the new instance could not open them; their helpers end with them
+    if pkill -f -- "-n ospolicy -f ${ETC}/squid.conf"; then
+        sleep 1
+        pkill -9 -f -- "-n ospolicy -f ${ETC}/squid.conf"
     fi
     ${SQUID}
     for i in 1 2 3 4 5 6 7 8 9 10; do
@@ -252,6 +268,7 @@ fingerprint()
 
 apply()
 {
+    rm -f ${STOPPED}
     out=$(/usr/local/bin/php ${SCRIPTS}/setup.php)
     rc=0
     av_restarted=
@@ -363,6 +380,39 @@ apply()
     return $rc
 }
 
+# the policy compiler leaves the web traffic of proxy-based policies uninspected while the proxy is down (no
+# redirect, note proxy_down) and nothing recompiles when it comes up later (boot: the proxy starts in the background
+# after the first compile; restart after a crash): reload the ruleset once the proxy runs. Once per proxy start (its
+# pid file newer than the compiler notes), so a note with another cause (listener missing) never loops.
+sync_ruleset()
+{
+    running ${SQUID_PID} || return 0
+    [ -f ${NOTES} ] && grep -q '"proxy_down"' ${NOTES} || return 0
+    [ ${SQUID_PID} -nt ${NOTES} ] || return 0
+    logger -p daemon.notice -t ospolicy_proxy "proxy-based inspection is running, reloading the firewall policies to redirect web traffic to it"
+    /usr/local/sbin/configctl -d filter reload > /dev/null
+}
+
+watchdog()
+{
+    [ "$(setting proxy)" = "1" ] || return 0
+    if [ ! -f ${STOPPED} ] && ! running ${SQUID_PID}; then
+        now=$(date +%s)
+        if [ "$(cat ${WATCHDOG_RETRY} 2>/dev/null || echo 0)" -le "${now}" ]; then
+            logger -p daemon.warning -t ospolicy_proxy "proxy-based inspection is not running, starting it"
+            apply > /dev/null
+            if running ${SQUID_PID}; then
+                rm -f ${WATCHDOG_RETRY}
+            else
+                # a start that keeps failing (configuration, memory): next attempt in 5 minutes
+                echo $((now + 300)) > ${WATCHDOG_RETRY}
+                logger -p daemon.err -t ospolicy_proxy "proxy-based inspection did not start, next attempt in 5 minutes"
+            fi
+        fi
+    fi
+    sync_ruleset
+}
+
 status()
 {
     p=false; i=false; c=false; h=false
@@ -381,7 +431,12 @@ case "$1" in
 apply|start)
     apply
     ;;
+boot)
+    apply
+    sync_ruleset
+    ;;
 stop)
+    mkdir -p ${RUN} && touch ${STOPPED}
     squid_stop; icap_stop; clamd_stop; hop_stop; hop_if_down; portal_stop; ff_stop
     status
     ;;
@@ -395,8 +450,11 @@ status)
 freshclam)
     [ -f ${ETC}/freshclam.conf ] && /usr/local/bin/freshclam --config-file=${ETC}/freshclam.conf --quiet --no-warnings
     ;;
+watchdog)
+    watchdog
+    ;;
 *)
-    echo "usage: $0 apply|start|stop|restart|status|freshclam" >&2
+    echo "usage: $0 apply|start|stop|restart|status|freshclam|boot|watchdog" >&2
     exit 2
     ;;
 esac

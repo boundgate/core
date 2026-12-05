@@ -64,9 +64,12 @@ AUDIT_LOG = EVENT_LOGS[0]
 
 class FileFollower:
     """ tail -F like reader: survives rotation (inode change) and truncation, resumes from a saved offset """
-    def __init__(self, path, offsets):
+    def __init__(self, path, offsets, new=False):
+        """ new: the file appeared while the collector runs (e.g. the log of an inspection instance started later):
+            without a saved offset it is read from its start, not from its end """
         self.path = path
         self.offsets = offsets
+        self.new = new
         self.handle = None
         self.inode = None
         self.partial = b''
@@ -84,6 +87,8 @@ class FileFollower:
             position = 0
         elif saved and saved[0] == stat.st_ino and saved[1] <= stat.st_size:
             position = saved[1]
+        elif self.new:
+            position = 0
         else:
             position = stat.st_size
         self.inode = stat.st_ino
