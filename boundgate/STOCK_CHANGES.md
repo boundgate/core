@@ -11,7 +11,7 @@ Files that only Boundgate adds (our modules, `boundgate/`, the slate theme) are 
 | `Mk/defaults.mk` | `CORE_REPOSITORY` (default `OPNsense`) and `CORE_UPSTREAM_VERSION` (default: the upstream tag) added to the replacements | V9, F6 |
 | `src/opnsense/version/core.in` | keys `product_repository`, `product_upstream_version` (and their `CORE_*` twins) | V9, F6 |
 | `LICENSE` | regenerated (`Scripts/license`): adds our copyright holder and the notices of bundled libraries in our files | section 11 |
-| `src/etc/config.xml.sample` | factory defaults: hostname `boundgate`, theme `slate`, NTP `0-3.pool.ntp.org`, root password `boundgate`; no stock filter rules, policy engine and Local-In on, LAN / WAN roles, administrative access HTTPS, HTTP, SSH and PING on LAN | C3, N6, N7 |
+| `src/etc/config.xml.sample` | factory defaults: hostname `boundgate`, theme `slate`, NTP `0-3.pool.ntp.org`, root password `boundgate`; no stock filter rules, policy engine and Local-In on, LAN / WAN roles, administrative access HTTPS, HTTP, SSH and PING on LAN; sshd on with root and password login (the SSH of that administrative access; see boundgate/docs-internal/defaults-audit.md) | C3, N6, N7 |
 | `src/etc/rc.loader.d/20-brand` | loader brand and logo `boundgate` (files `src/root/boot/lua/brand-boundgate.lua`, `logo-boundgate.lua.in` are new) | C4, C5 |
 | `src/etc/inc/system.inc` | `system_firmware_configure()`: the boot console reports "Writing firmware settings: done." instead of the repository script names (one of them is the upstream project's) | C1 |
 | `src/etc/rc.syshook.d/early/99-selftest` | core package repository compared with `product_repository` | F8 |

@@ -534,7 +534,26 @@ foreach ($proxy->webfilters->webfilter->iterateItems() as $node) {
 $loc = new OPNsense\PolicyVpn\DeviceLocation();
 $geo = @json_decode((string)@file_get_contents('/usr/local/share/GeoIP/alias.stats'), true);
 $unbound = new OPNsense\Unbound\Unbound();
+/* the installed factory configuration (what a new installation starts from; the CI configuration sets SSH itself) */
+$sample = simplexml_load_file('/usr/local/etc/config.xml.sample');
+$lanScope = 0;
+foreach ((new OPNsense\PolicyNet\NetServices())->dhcp->scope->iterateItems() as $scope) {
+    if ((string)$scope->interface === 'lan' && (string)$scope->v4_enabled === '1') {
+        $lanScope++;
+    }
+}
 echo json_encode([
+    'factory_ssh' => $sample === false ? null : [(string)$sample->system->ssh->enabled,
+        isset($sample->system->ssh->permitrootlogin), isset($sample->system->ssh->passwordauth)],
+    'dhcp_lan_scope' => $lanScope,
+    'dhcp_conflicts' => OPNsense\PolicyNet\DhcpSync::conflicts(),
+    'stock_services' => [
+        'kea4' => (string)(new OPNsense\Kea\KeaDhcpv4())->general->enabled,
+        'kea6' => (string)(new OPNsense\Kea\KeaDhcpv6())->general->enabled,
+        'ids' => (string)(new OPNsense\IDS\IDS())->general->enabled,
+        'monit' => (string)(new OPNsense\Monit\Monit())->general->enabled,
+        'gw_switch' => isset(OPNsense\Core\Config::getInstance()->object()->system->gw_switch_default) ? '1' : '0',
+    ],
     'engine' => (string)$policy->general->enabled,
     'localin' => (string)(new OPNsense\Policy\LocalIn())->general->enabled,
     'deny_log' => (string)$policy->general->implicit_deny_log,
@@ -667,6 +686,18 @@ def check_defaults(args):
         want("DNS upstream", d["dns_upstream"] == "isp" and d["dns_forwarding"] == "1",
              "Network > DNS %r, Unbound forwarding %r (expected isp / on)" % (d["dns_upstream"], d["dns_forwarding"]))
     if args.scenario == "install":
+        # SSH of the LAN administrative access works from the factory configuration: sshd on, root and password login
+        want("factory SSH", d["factory_ssh"] == ["enabled", True, True],
+             "config.xml.sample SSH enabled / root login / password login: %r (expected enabled, on, on)" % d["factory_ssh"])
+        sshd = ssh("sockstat -4 -6 -l -P tcp | awk '$2 == \"sshd\"' | head -n 3", check=False).strip()
+        want("sshd running", sshd != "", "no listening sshd")
+        # DHCP of LAN is the product's scope (Network > Interfaces), no second DHCP / RA service on it
+        want("LAN DHCP scope", d["dhcp_lan_scope"] == 1, "%d DHCPv4 scope(s) of LAN (expected 1)" % d["dhcp_lan_scope"])
+        want("DHCP conflicts", not d["dhcp_conflicts"], "other DHCP / RA services: %s" % json.dumps(d["dhcp_conflicts"])[:300])
+        # stock services the product replaces stay off: Kea (DHCP), stock IDS (IPS profiles), Monit, gateway switching
+        # (SD-WAN moves the default route)
+        on = [k for k, v in d["stock_services"].items() if v != "0"]
+        want("stock services off", not on, "on: %s" % ", ".join(on))
         want("violation logging", d["deny_log"] == "0" and d["deny_log6"] == "0",
              "Log IPv4 / IPv6 Violation Traffic %r / %r (expected off)" % (d["deny_log"], d["deny_log6"]))
         want("session logging", d["session_log"] == "1", "Log & Report session logging %r (expected on)" % d["session_log"])
