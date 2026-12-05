@@ -22,6 +22,29 @@ and minute, always six digits), tagged `vYYYY.MM.DDHHMM`, for example `2026.12.0
 15:30 UTC. CI builds use the same form and are never released. The platform series
 (26.7) is the upstream series the release is based on.
 
+## Release channels
+
+Every build that passes the pipeline keeps its build number and is published as a **Feature** build: a GitHub
+pre-release titled "Boundgate YYYY.MM.DDHHMM (Feature)" and the `feature` channel of the package repository.
+One build at a time is promoted to the **Mature** release: the same files and the same version, no rebuild;
+the GitHub release becomes a full release marked Latest, titled "Boundgate YYYY.MM.DDHHMMM (Mature)", with
+notes that list every change since the previous Mature release, and the package repository's `mature` channel
+points at it. The "M" is a display label only: package versions and tags stay `YYYY.MM.DDHHMM`, so the
+upgrade path does not change. Firewalls update from the Mature channel and show a Mature release as
+`YYYY.MM.DDHHMMM` (the package repository publishes the list of Mature releases as `mature.json`). The
+download page of boundgate.org lists the Mature release only.
+
+Promote a build (default: the newest build):
+
+```sh
+gh workflow run promote.yml -R boundgate/core -f version=YYYY.MM.DDHHMM
+```
+
+Upstream security and hotfix releases do not wait for a promotion: when a build holds upstream changes only
+since the Mature release (no product change of our own, `ci/release/channel.sh upstream-only`) and all tests
+passed, the release pipeline promotes it right away. A build with product changes of our own stays a
+Feature build until it is promoted.
+
 ## Pipeline
 
 All of it runs on GitHub-hosted runners without manual steps:
@@ -34,9 +57,11 @@ All of it runs on GitHub-hosted runners without manual steps:
   the product is not based on yet.
 * `.github/workflows/release.yml` (daily and on new upstream releases): merges what upstream ships (a release
   tag, or stable/<series> for a hotfix) on a `sync/<version>` branch, runs the CI pipeline on the candidate and
-  only then moves `boundgate`, tags and publishes the release; boundgate/pkg picks it up. A merge conflict or a
+  only then moves `boundgate`, tags and publishes the build as a Feature build (promoting it right away when it
+  holds upstream changes only); boundgate/pkg picks it up. A merge conflict or a
   failed test opens an issue ("Merge conflict with upstream X", "Upstream X failed tests") and nothing is
   published.
+* `.github/workflows/promote.yml` (on demand, and from the release pipeline): makes a build the Mature release.
 
 ## Local use
 

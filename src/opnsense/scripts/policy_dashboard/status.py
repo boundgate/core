@@ -179,6 +179,16 @@ def resources():
     }
 
 
+def display_version(version):
+    """ <version>M for a Mature release (list kept by scripts/firmware/repos/Boundgate.sh), else the version """
+    try:
+        with open('/usr/local/opnsense/version/core.mature') as fh:
+            mature = json.load(fh).get('mature') or []
+    except (OSError, ValueError, AttributeError):
+        mature = []
+    return version + 'M' if version and re.split(r'[_,]', version)[0] in mature else version
+
+
 def plugin_version():
     for path in ('/usr/local/opnsense/version/policy', '/usr/local/opnsense/version/os-policy'):
         try:
@@ -222,7 +232,7 @@ def sysinfo():
         'maker': kenv.get('maker', ''), 'product': kenv.get('product', ''), 'serial': kenv.get('serial', ''),
         'product_name': core.get('CORE_PRODUCT', ''),
         'upstream_version': core.get('CORE_UPSTREAM_VERSION', ''),
-        'product_version': core.get('CORE_PKGVERSION', core.get('CORE_VERSION', '')),
+        'product_version': display_version(core.get('CORE_PKGVERSION', core.get('CORE_VERSION', ''))),
         'plugin_version': plugin_version(),
         'os_version': run('/usr/bin/uname', '-sr').strip(),
     }

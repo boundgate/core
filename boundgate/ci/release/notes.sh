@@ -8,7 +8,10 @@
 # with an internal prefix (Build:, CI:, Release:, Test:, Tests:, Docs:, Images:). A line
 # "Changelog: <text>" in the commit message replaces the subject; "Changelog: none" leaves the commit out.
 #
-# Environment: VERSION, SHA, UPSTREAM_VERSION, PREVIOUS (empty for the first release), SERIES,
+# CHANNEL: feature (a build, the default: changes since the previous build) or mature (a promoted build:
+# changes since the previous Mature release, PREVIOUS is that release).
+#
+# Environment: VERSION, SHA, UPSTREAM_VERSION, PREVIOUS (empty for the first release), SERIES, CHANNEL,
 # ASSETS (directory with the release files; optional), CHANGES_FILE (use this Markdown list as the changes
 # instead of the commit log; optional), GITHUB_REPOSITORY.
 set -eu
@@ -31,7 +34,13 @@ size()
 	awk -v b="$(wc -c < "${1}")" 'BEGIN { if (b >= 1000000) printf "%d MB", (b + 500000) / 1000000; else printf "%d kB", (b + 500) / 1000 }'
 }
 
-echo "Boundgate ${VERSION}, platform ${SERIES}."
+CHANNEL=${CHANNEL:-feature}
+if [ "${CHANNEL}" = mature ]; then
+	echo "Boundgate ${VERSION}M, Mature release, platform ${SERIES}. Firewalls update to this release."
+else
+	echo "Boundgate ${VERSION}, Feature build, platform ${SERIES}. Firewalls update to it when it is promoted to"
+	echo "a Mature release."
+fi
 echo
 
 if [ -n "${ASSETS:-}" ] && ls "${ASSETS}"/Boundgate-"${VERSION}"-*-amd64.* > /dev/null 2>&1; then
@@ -88,9 +97,14 @@ echo "Default login: root / boundgate (change it in the setup wizard)"
 echo
 echo "Firewalls running Boundgate update from **System > Firmware** (or option 12 on the console). The update"
 echo "comes from the signed package repository https://pkg.boundgate.org/ together with the upstream packages."
+echo "Firewalls update to Mature releases."
 echo
 
-echo "## Changes"
+if [ "${CHANNEL}" = mature ] && [ -n "${PREVIOUS}" ]; then
+	echo "## Changes since ${PREVIOUS#v}M"
+else
+	echo "## Changes"
+fi
 echo
 if [ -n "${CHANGES_FILE:-}" ]; then
 	cat "${CHANGES_FILE}"
@@ -131,6 +145,6 @@ if [ -n "${PREVIOUS}" ]; then
 	PREV_UPSTREAM=$(sh "${HERE}/upstream-record.sh" version "${PREVIOUS}" 2> /dev/null || true)
 	if [ -n "${PREV_UPSTREAM}" ] && [ "${PREV_UPSTREAM}" != "${UPSTREAM_VERSION}" ]; then
 		echo
-		echo "The previous release was based on OPNsense ${PREV_UPSTREAM}."
+		echo "${PREVIOUS#v} was based on OPNsense ${PREV_UPSTREAM}."
 	fi
 fi

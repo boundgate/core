@@ -98,7 +98,7 @@ class Firmware extends Provider
     {
         $p = $this->product();
         $check = $p['product_check'] ?? null;
-        $version = trim(($p['product_version'] ?? '') . ' ' . ($p['product_nickname'] ?? ''));
+        $version = trim(($p['product_display_version'] ?? $p['product_version'] ?? '') . ' ' . ($p['product_nickname'] ?? ''));
         if (!is_array($check)) {
             return [
                 'version' => $version, 'content_date' => null, 'entries' => null, 'size' => null,

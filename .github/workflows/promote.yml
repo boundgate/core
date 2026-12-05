@@ -1,0 +1,75 @@
+name: Promote
+
+# Marks one build as the Mature release, without rebuilding (boundgate/ci/release/promote.sh): its GitHub
+# release becomes a full release marked Latest ("Boundgate <version>M (Mature)", notes: every change since the
+# previous Mature release), then the run waits until boundgate/pkg (pulls every 15 minutes) lists it in the
+# Mature channel, which firewalls use by default.
+#
+#   gh workflow run promote.yml -R boundgate/core -f version=YYYY.MM.DDHHMM     (empty: the newest build)
+#
+# Also called by release.yml right after a build that holds upstream changes only (security and hotfix
+# releases reach the Mature channel without waiting).
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Build to promote (YYYY.MM.DDHHMM); empty: the newest build"
+        type: string
+        default: ""
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+env:
+  SERIES: "26.7"
+  ABI: "FreeBSD:15:amd64"
+
+jobs:
+  promote:
+    name: Promote ${{ inputs.version || 'the newest build' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 200
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: boundgate
+          fetch-depth: 0
+
+      - name: Mature release
+        id: promote
+        env:
+          VERSION: ${{ inputs.version }}
+        run: sh boundgate/ci/release/promote.sh "$VERSION"
+
+      - name: Published in the Mature channel
+        env:
+          VERSION: ${{ steps.promote.outputs.version }}
+        run: |
+          set -eu
+          url="https://pkg.boundgate.org/$ABI/$SERIES/mature/packagesite.pkg"
+          for _ in $(seq 1 90); do
+            dir=$(mktemp -d)
+            if curl -sSf -o "$dir/p.pkg" "$url" 2>/dev/null && tar -xf "$dir/p.pkg" -C "$dir" packagesite.yaml 2>/dev/null \
+               && jq -e --arg v "$VERSION" 'select(.name == "boundgate" and .version == $v)' "$dir/packagesite.yaml" > /dev/null; then
+              echo "boundgate $VERSION is the Mature release in $ABI/$SERIES/mature" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            rm -rf "$dir"
+            sleep 120
+          done
+          echo "::error::boundgate $VERSION did not appear in $url within 3 hours (see the publish workflow of boundgate/pkg)"
+          exit 1

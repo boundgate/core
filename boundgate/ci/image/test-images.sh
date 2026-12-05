@@ -101,7 +101,7 @@ image_checks()
 	check core-repository ${VM} ssh "pkg query '%R' boundgate | grep -x Boundgate && ! pkg info -e opnsense"
 	check repositories ${VM} ssh "printf 'nameserver 203.0.113.3\n' > /etc/resolv.conf; pkg -vv | sed -n '/^Repositories:/,\$p' > /tmp/r; cat /tmp/r;
 	    grep -A2 '^  Boundgate-Platform: {' /tmp/r | grep -Eq 'pkg.opnsense.org/FreeBSD:[0-9]+:amd64/26.7/latest' &&
-	    grep -A2 '^  Boundgate: {' /tmp/r | grep -Eq 'pkg.boundgate.org/FreeBSD:[0-9]+:amd64/26.7/latest' &&
+	    grep -A2 '^  Boundgate: {' /tmp/r | grep -Eq 'pkg.boundgate.org/FreeBSD:[0-9]+:amd64/26.7/mature' &&
 	    grep -A3 '^  OPNsense: {' /tmp/r | grep -Eq 'enabled *: no' &&
 	    [ \$(grep -c 'enabled *: yes' /tmp/r) -eq 2 ] && echo 'Boundgate-Platform + Boundgate latest, upstream name off, nothing else enabled'"
 	check signed-catalogues ${VM} ssh "pkg update -f 2>&1 | tee /tmp/u; grep -q 'Boundgate repository update completed' /tmp/u &&

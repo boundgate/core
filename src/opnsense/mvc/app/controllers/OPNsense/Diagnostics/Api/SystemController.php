@@ -109,7 +109,7 @@ class SystemController extends ApiControllerBase
             !empty($product['product_check']['upgrade_packages']);
 
         $versions = [
-            sprintf('%s %s-%s', $product['product_name'], $product['product_version'], $product['product_arch']),
+            sprintf('%s %s-%s', $product['product_name'], $product['product_display_version'] ?? $product['product_version'], $product['product_arch']),
             php_uname('s') . ' ' . php_uname('r'),
             trim($backend->configdRun('system openssl version')),
         ];

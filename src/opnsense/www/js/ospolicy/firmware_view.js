@@ -541,7 +541,7 @@
         u.append(u.clear(node), [
             el('div', {class: 'ofw-card-head'}, [icon('fa-microchip'), el('span', {text: s.fwTitle})]),
             el('div', {class: 'ofw-card-ver'}, [
-                el('span', {class: 'ofw-ver', text: [p.product_name, p.product_version].filter(Boolean).join(' ') || '—'}),
+                el('span', {class: 'ofw-ver', text: [p.product_name, p.product_display_version || p.product_version].filter(Boolean).join(' ') || '—'}),
                 p.product_nickname ? el('span', {class: 'opu-muted', text: ' ' + p.product_nickname}) : null
             ]),
             el('div', {class: 'ofw-chips'}, stateChips()),
@@ -666,7 +666,7 @@
 
         const current = panel(s.currentVersion, [
             el('div', {class: 'ofw-current'}, [
-                el('div', {class: 'ofw-ver', text: [p.product_name, p.product_version].filter(Boolean).join(' ') || '—'}),
+                el('div', {class: 'ofw-ver', text: [p.product_name, p.product_display_version || p.product_version].filter(Boolean).join(' ') || '—'}),
                 el('div', {class: 'opu-muted', text: p.product_nickname || ''}),
                 el('div', {class: 'ofw-chips'}, stateChips())
             ]),

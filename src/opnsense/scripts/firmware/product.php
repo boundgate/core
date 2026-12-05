@@ -46,6 +46,17 @@ if ($ret != null) {
         }));
     }
     sort($repos);
+    /* Boundgate: display version, <version>M for a Mature release, "<version> (Feature)" for a build that is not
+     * (list of the Mature releases from the package repository, kept by repos/Boundgate.sh) */
+    $mature = json_decode(@file_get_contents($metafile . '.mature'), true);
+    $plain = preg_replace('/[_,].*$/', '', $ret['product_version'] ?? '');
+    $ret['product_mature'] = is_array($mature['mature'] ?? null) && in_array($plain, $mature['mature'], true) ? 1 : 0;
+    $ret['product_display_version'] = $ret['product_version'] ?? '';
+    if ($ret['product_mature']) {
+        $ret['product_display_version'] .= 'M';
+    } elseif (!empty($mature['mature']) && preg_match('/^\d{4}\.\d{2}\.\d{6}$/', $plain)) {
+        $ret['product_display_version'] .= ' (Feature)';
+    }
     $ret['product_log'] = empty(shell_safe('opnsense-update -G')) ? 0 : 1;
     $ret['product_repos'] = implode(', ', $repos);
     $ret['product_check'] = json_decode(@file_get_contents('/tmp/pkg_upgrade.json'), true);

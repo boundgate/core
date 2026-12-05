@@ -45,6 +45,9 @@ REQUEST="CHECK FOR UPDATES"
 
 . /usr/local/opnsense/scripts/firmware/config.sh
 
+# Boundgate: refresh the list of Mature releases (version display <version>M) along with the check
+/usr/local/opnsense/scripts/firmware/repos/Boundgate.sh mature > /dev/null 2>&1 &
+
 LICENSEFILE="/usr/local/opnsense/version/core.license"
 OUTFILE="/tmp/pkg_update.out"
 

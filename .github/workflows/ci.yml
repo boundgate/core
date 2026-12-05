@@ -99,7 +99,7 @@ jobs:
         run: |
           set -eu
           found=$(cd .github/workflows && ls | sort | tr '\n' ' ')
-          want="ci.yml images.yml release.yml upstream-sync.yml "
+          want="ci.yml images.yml promote.yml release.yml upstream-sync.yml "
           [ "$found" = "$want" ] || { echo "::error::unexpected workflow files: $found (allowed: $want)"; exit 1; }
 
       - name: Content check (vendor names)

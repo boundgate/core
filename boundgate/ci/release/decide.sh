@@ -1,7 +1,7 @@
 #!/bin/sh
 # Is there anything to release, and under which version?
 #
-# A release is made when the product branch has changes since the last full release (v*) in what is
+# A build is made when the product branch has changes since the last build (v*, Feature or Mature) in what is
 # shipped (source, packaging, extra packages, upstream record, image build), or when there is no release yet. The version is
 # YYYY.MM.DDHHMM: UTC date, hour and minute of this step (the concurrency group allows one release run at
 # a time; if a tag for that minute exists, the next minute is used, at most 3 tries).
@@ -12,9 +12,8 @@ set -eu
 OUTPUT=${GITHUB_OUTPUT:-/dev/stdout}
 SHA=$(git rev-parse HEAD)
 UPSTREAM_VERSION=$(sh "$(dirname "$0")/upstream-record.sh" version)
-# the last full release (pre-releases for the testing channel do not count)
-PREVIOUS=$(gh release list -R "${GITHUB_REPOSITORY}" --exclude-drafts --exclude-pre-releases --limit 50 \
-    --json tagName --jq '[.[].tagName | select(test("^v[0-9]{4}[.][0-9]{2}[.][0-9]{6}$"))] | sort | last // empty')
+# the last build (Feature or Mature): every build is a release candidate of its own
+PREVIOUS=$(sh "$(dirname "$0")/channel.sh" build)
 
 RELEASE=false
 if [ -z "${PREVIOUS}" ]; then

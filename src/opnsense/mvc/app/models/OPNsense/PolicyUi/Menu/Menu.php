@@ -246,10 +246,18 @@ class Menu extends MenuContainer
                 $count++;
             }
         }
-        if ($count == 0) {
+        /* To Sort is shown on developer firewalls only (system.developer, scripts/firmware/developer.sh);
+           its pages stay reachable by their address */
+        if ($count == 0 || !self::developer()) {
             $target->setVisibility('delete');
         }
         $this->markGroups();
+    }
+
+    /** the hidden developer flag <system><developer>1</developer></system> */
+    private static function developer(): bool
+    {
+        return (string)(\OPNsense\Core\Config::getInstance()->object()->system->developer ?? '') === '1';
     }
 
     /**
