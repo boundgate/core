@@ -39,7 +39,8 @@
 #
 #   platform_repository.sh sync              write the copies and the override from the current upstream files
 #   platform_repository.sh annotate          move installed packages from the upstream names to the new names
-#   platform_repository.sh annotate --defer  the same in the background once no pkg process runs (package
+#                                            (in the background while a pkg process runs)
+#   platform_repository.sh annotate --defer  always in the background, once no pkg process runs (package
 #                                            scripts: the running pkg holds the package database)
 #   platform_repository.sh restore [--defer] remove the copies and the override, annotate back (deinstall)
 #   platform_repository.sh status            names, files and package counts per repository
@@ -153,7 +154,9 @@ annotate_pkgs()
 		if ${PKG} annotate -qMy "${NAME}" repository "${2}" > /dev/null 2>&1; then
 			N=$((N + 1))
 		else
-			echo "platform_repository: could not annotate ${NAME}" >&2
+			# the package database is busy or read-only: the next run (boot, firmware configuration) retries
+			echo "platform_repository: could not annotate ${NAME}, stopping" >&2
+			break
 		fi
 	done
 	[ ${N} -eq 0 ] || echo "platform_repository: ${N} packages moved from ${1} to ${2}"
@@ -211,7 +214,9 @@ sync)
 	sync_repos
 	;;
 annotate)
-	if [ "${2:-}" = "--defer" ]; then
+	if [ "${2:-}" = "--defer" ] || /bin/pgrep -qx 'pkg|pkg-static'; then
+		# a running pkg holds the package database (e.g. the firmware configuration of a package
+		# script): annotate once it has ended
 		[ -z "${PLATFORM}" ] || defer annotate
 	else
 		annotate

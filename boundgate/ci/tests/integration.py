@@ -121,7 +121,7 @@ def check_repository(args):
     expect(platform == PLATFORM_REPO, "product_platform_repository is %r, expected %r" % (platform, PLATFORM_REPO))
     # pkg: the product's name active, the upstream name switched off, same URL and keys as the upstream file
     conf = ssh("pkg -vv 2>&1")
-    blocks = dict(re.findall(r"(?m)^  ([A-Za-z0-9_-]+): \{\n(.*?)^  \}", conf, re.S))
+    blocks = dict(re.findall(r"(?m)^  ([A-Za-z0-9_-]+): \{[ \t]*\n(.*?)^  \}", conf, re.S))
     expect(PLATFORM_REPO in blocks, "pkg does not know the repository %s:\n%s" % (PLATFORM_REPO, conf[-3000:]))
     expect(re.search(r"enabled\s*:\s*yes", blocks[PLATFORM_REPO]), "%s is not enabled" % PLATFORM_REPO)
     expect("OPNsense" in blocks and re.search(r"enabled\s*:\s*no", blocks["OPNsense"]),
@@ -148,7 +148,9 @@ def check_repository(args):
     expect("EXIT=0" in out and ("%s repository" % PLATFORM_REPO) in out and "OPNsense repository" not in out,
            "pkg update:\n" + out[-2000:])
     mirror = ssh("opnsense-update -M").strip()
-    expect(mirror and mirror.split("/${ABI}")[0] in repo_url("%s.conf" % PLATFORM_REPO).replace("pkg+", ""),
+    abi = ssh("opnsense-verify -a").strip()
+    expanded = repo_url("%s.conf" % PLATFORM_REPO).replace("pkg+", "").replace("${ABI}", abi)
+    expect(mirror and expanded.startswith(mirror + "/"),
            "opnsense-update -M %r does not match %s.conf" % (mirror, PLATFORM_REPO))
     out = ssh("/usr/local/opnsense/scripts/firmware/changelog.sh fetch 2>&1; echo EXIT=$?", timeout=300)
     expect("EXIT=0" in out, "signed changelog set did not verify (opnsense-verify):\n" + out[-2000:])
