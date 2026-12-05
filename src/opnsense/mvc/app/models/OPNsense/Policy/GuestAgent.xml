@@ -1,0 +1,21 @@
+<model>
+    <mount>//OPNsense/Policy/GuestAgent</mount>
+    <version>1.0.0</version>
+    <!-- own prefix, the default "M" would also glob the other migrations (MP*, MS*, MLI*, MLO*) in this folder -->
+    <migration_prefix>MGA</migration_prefix>
+    <description>Hypervisor guest agent (System > Settings), applied by scripts/policy/guest_agent.php at boot and on save</description>
+    <items>
+        <!-- auto: the agent of the hypervisor kern.vm_guest reports (kvm, vmware, hv), none elsewhere -->
+        <mode type="OptionField">
+            <Required>Y</Required>
+            <Default>auto</Default>
+            <OptionValues>
+                <auto>Automatic</auto>
+                <off>Off</off>
+                <qemu>QEMU</qemu>
+                <vmware>VMware</vmware>
+                <hyperv>Hyper-V</hyperv>
+            </OptionValues>
+        </mode>
+    </items>
+</model>

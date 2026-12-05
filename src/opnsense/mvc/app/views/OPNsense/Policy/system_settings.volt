@@ -120,6 +120,8 @@
             sectionView: "{{ lang._('View Settings') }}",
             language: "{{ lang._('Language') }}",
             sectionOperation: "{{ lang._('System Operation Settings') }}",
+            guestAgent: "{{ lang._('Hypervisor guest agent') }}",
+            guestAgentHelp: "{{ lang._('Automatic starts the agent of the hypervisor this system runs on (QEMU/KVM incl. Proxmox, VMware, Hyper-V) and none on hardware. The hypervisor uses it for shutdown, addresses and backups.') }}",
             sectionLldp: "{{ lang._('LLDP') }}",
             lldpRx: "{{ lang._('Receive LLDP') }}",
             lldpTx: "{{ lang._('Transmit LLDP') }}",
@@ -567,7 +569,8 @@
                                 }
                                 return notes.length ? el('div', {class: 'alert alert-info ospl-inline-alert'}, notes.join(' ')) : '';
                             }
-                        }
+                        },
+                        {id: 'guest_agent', type: 'select', label: tr.guestAgent, help: tr.guestAgentHelp, optional: true}
                     ]
                 },
                 {

@@ -26,6 +26,9 @@ Checks (in this order):
   restore     System > Configuration restore of a different configuration (other host name and administrative
               access) and of the original one, with pf on: SSH and the web GUI keep answering, the policy engine
               is on, the restored Local-In is the confirmed one
+  guestagent  hypervisor guest agent: on the QEMU test VM (kern.vm_guest kvm) only the QEMU guest agent runs and answers
+              guest-ping through the VM's channel socket; set to Off in System > Settings it stops, back on
+              Automatic it runs again
   phplog      no PHP errors were logged during the run
 
 Credentials and URL come from the environment (vm.sh creds). Exit code: number of failed checks.
@@ -37,6 +40,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import ssl
 import subprocess
 import sys
@@ -717,6 +721,81 @@ def check_defaults(args):
         d["ca"], d["geo_networks"], "; install defaults as listed" if args.scenario == "install" else "")
 
 
+def qga_ping(timeout=20):
+    """guest-sync + guest-ping over the QEMU guest agent channel socket of the test VM (vm.sh: BG_VM_DIR/qga.sock)"""
+    path = os.path.join(os.environ.get("BG_VM_DIR") or os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "bgvm"),
+                        "qga.sock")
+    expect(os.path.exists(path), "no guest agent channel socket %s" % path)
+    sync_id = int(time.time()) % 100000000
+    sock = socket.socket(socket.AF_UNIX)
+    sock.settimeout(timeout)
+    try:
+        sock.connect(path)
+        buf = b""
+        sock.sendall(json.dumps({"execute": "guest-sync", "arguments": {"id": sync_id}}).encode() + b"\n")
+        deadline = time.time() + timeout
+        synced = False
+        while time.time() < deadline:
+            try:
+                chunk = sock.recv(4096)
+            except socket.timeout:
+                break
+            if not chunk:
+                break
+            buf += chunk
+            while b"\n" in buf:
+                line, buf = buf.split(b"\n", 1)
+                try:
+                    msg = json.loads(line.decode(errors="replace").strip() or "null")
+                except ValueError:
+                    continue
+                if not synced and isinstance(msg, dict) and msg.get("return") == sync_id:
+                    synced = True
+                    sock.sendall(b'{"execute": "guest-ping"}\n')
+                elif synced and isinstance(msg, dict) and "return" in msg:
+                    return msg["return"] == {}
+        return False
+    except OSError as exc:
+        raise CheckFailed("guest agent channel %s: %s" % (path, exc))
+    finally:
+        sock.close()
+
+
+def guest_status():
+    out = ssh("configctl policy guestagent status").strip()
+    try:
+        return json.loads(out.splitlines()[-1])
+    except (ValueError, IndexError):
+        raise CheckFailed("guest agent status answered no JSON: %s" % out[-500:])
+
+
+def set_guest_agent(mode):
+    res = bgapi.post("/api/policy/system_settings/set", {"settings": {"guest_agent": mode}})
+    expect((res or {}).get("result") == "saved", "set guest agent %s: %s" % (mode, json.dumps(res)[:300]))
+
+
+def check_guestagent(args):
+    st = guest_status()
+    expect(st.get("vm_guest") == "kvm", "kern.vm_guest on the QEMU test VM is %r, expected 'kvm'" % st.get("vm_guest"))
+    expect(st.get("mode") == "auto", "guest agent setting %r, expected the default 'auto'" % st.get("mode"))
+    expect(st.get("agent") == "qemu" and st.get("channel"), "agent %r, channel %r: expected qemu with its channel" % (
+        st.get("agent"), st.get("channel")))
+    run = st.get("running", {})
+    expect(run.get("qemu") and not run.get("vmware") and not run.get("hyperv"),
+           "after boot: running agents %s, expected only qemu" % json.dumps(run))
+    expect(qga_ping(), "qemu-ga did not answer guest-ping through the channel")
+    try:
+        set_guest_agent("off")
+        off = guest_status().get("running", {})
+        expect(not any(off.values()), "setting Off: still running %s" % json.dumps(off))
+    finally:
+        set_guest_agent("auto")
+    on = guest_status().get("running", {})
+    expect(on.get("qemu"), "back on Automatic: qemu-ga does not run (%s)" % json.dumps(on))
+    expect(qga_ping(), "back on Automatic: qemu-ga did not answer guest-ping")
+    return "kvm: only qemu-ga runs and answers guest-ping; Off stops it, Automatic starts it again"
+
+
 def check_phplog(args):
     out = ssh("cat /var/lib/php/tmp/PHP_errors.log 2>/dev/null | tail -n 200")
     lines = [line for line in out.splitlines() if line.strip()]
@@ -725,7 +804,7 @@ def check_phplog(args):
 
 
 CHECKS = ["product", "install", "defaults", "unit", "configd", "filter", "api", "match", "gui", "console",
-          "natmode", "nat", "restore", "phplog"]
+          "natmode", "nat", "restore", "guestagent", "phplog"]
 
 
 def main():

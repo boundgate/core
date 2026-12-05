@@ -13,6 +13,8 @@
 #   vm.sh put SRC DST        copy a file to the VM
 #   vm.sh get SRC DST        copy a file from the VM
 #
+# QEMU guest agent channel (org.qemu.guest_agent.0): socket BG_VM_DIR/qga.sock on the runner.
+#
 # Networks (QEMU user networking, documentation ranges):
 #   vtnet0 LAN   192.0.2.0/25, firewall .1; runner 127.0.0.1:10443 -> 443 and 127.0.0.1:10022 -> 22
 #   vtnet1 WAN   203.0.113.0/28, firewall .2, gateway .1 with NAT to the internet, DNS .3
@@ -131,7 +133,7 @@ start()
 	running && { echo "already running"; return 0; }
 	EXTRA=
 	[ "${1:-}" = "--import" ] && EXTRA="-drive file=${D}/import.img,format=raw,if=virtio,readonly=on"
-	rm -f "${D}/console.sock"
+	rm -f "${D}/console.sock" "${D}/qga.sock"
 	# shellcheck disable=SC2086
 	qemu-system-x86_64 -enable-kvm -cpu host -m "${MEM}" -smp "${CPUS}" -name boundgate-ci \
 	    -drive file="${D}/disk.qcow2",format=qcow2,if=virtio,cache=unsafe ${EXTRA} \
@@ -145,6 +147,8 @@ start()
 	    -device virtio-net-pci,netdev=dmz,mac=52:54:00:b6:00:13 \
 	    -display none -chardev "socket,id=con,path=${D}/console.sock,server=on,wait=off,logfile=${D}/console.log,logappend=on" \
 	    -serial chardev:con -monitor "unix:${D}/monitor.sock,server,nowait" \
+	    -device virtio-serial -chardev "socket,id=qga,path=${D}/qga.sock,server=on,wait=off" \
+	    -device virtserialport,chardev=qga,name=org.qemu.guest_agent.0 \
 	    -pidfile "${D}/vm.pid" -daemonize
 	echo "started (pid $(cat "${D}/vm.pid")), console log ${D}/console.log"
 }

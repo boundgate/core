@@ -166,6 +166,10 @@ class Menu extends MenuContainer
        (PolicyAdmin\Access::RETIRE_STOCK_ACCESS) */
     private const RETIRED_PATHS = ['System.Access.Users', 'System.Access.Groups', 'System.Access.Privileges'];
 
+    /* stock plugin pages replaced by a setting of ours, removed from the menu: the QEMU guest agent plugin
+       (os-qemu-guest-agent; System > Settings, Hypervisor guest agent starts the agents; os-vmware has no page) */
+    private const HIDDEN_PATHS = ['Services.QemuGuestAgent'];
+
     private MenuSystem $menu;
 
     /** @var array groups: key => [name, icon, order, entries: [[name, node, replaced]]] */
@@ -194,6 +198,9 @@ class Menu extends MenuContainer
         }
         $this->runLaterCollectors();
         $this->loadReplaced();
+        foreach (self::HIDDEN_PATHS as $path) {
+            $this->menu->getItem($path)?->setVisibility('delete');
+        }
         if (class_exists('OPNsense\\PolicyAdmin\\Access') && \OPNsense\PolicyAdmin\Access::RETIRE_STOCK_ACCESS) {
             foreach (self::RETIRED_PATHS as $path) {
                 $this->menu->getItem($path)?->setVisibility('delete');

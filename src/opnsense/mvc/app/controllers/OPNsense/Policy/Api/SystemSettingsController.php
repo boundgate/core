@@ -210,7 +210,15 @@ class SystemSettingsController extends ApiControllerBase
             'theme' => (string)$cfg->theme ?: 'slate',
             'central_snat' => NatObjects::mode() === NatObjects::MODE_CENTRAL ? '1' : '0',
         ] + $this->ipVersionsCurrent() + $this->mailCurrent() + $this->lldpCurrent() + $this->assetsCurrent() + $this->lockoutCurrent() +
-            $this->acmeCurrent();
+            $this->acmeCurrent() + $this->guestAgentCurrent();
+    }
+
+    /**
+     * Hypervisor guest agent (OPNsense.Policy.GuestAgent, applied by scripts/policy/guest_agent.php)
+     */
+    private function guestAgentCurrent(): array
+    {
+        return ['guest_agent' => (string)(new \OPNsense\Policy\GuestAgent())->mode];
     }
 
     /**
@@ -525,6 +533,7 @@ class SystemSettingsController extends ApiControllerBase
             $settings['acme_installed'] = $st['installed'] ? '1' : '0';
             $settings['acme_challenge_port'] = $st['challenge_port'];
         }
+        $settings['guest_agent'] = (new \OPNsense\Policy\GuestAgent())->mode->getNodeData();
         return ['settings' => $settings, 'nat_conflicts' => NatObjects::switchConflicts(NatObjects::MODE_CENTRAL)];
     }
 
@@ -743,6 +752,11 @@ class SystemSettingsController extends ApiControllerBase
                 $v[$key] = $v[$key] ?? $msg;
             }
         }
+        $guestAgent = new \OPNsense\Policy\GuestAgent();
+        $guestAgent->mode = $new['guest_agent'];
+        foreach ($guestAgent->performValidation() as $msg) {
+            $v['settings.guest_agent'] = $msg->getMessage();
+        }
         if (!empty($v)) {
             return ['result' => 'failed', 'validations' => $v];
         }
@@ -918,6 +932,10 @@ class SystemSettingsController extends ApiControllerBase
         if ($ipChanged) {
             IpVersions::write($ipNew);
         }
+        $guestAgentChanged = in_array('guest_agent', $changed, true);
+        if ($guestAgentChanged) {
+            $guestAgent->serializeToConfig(false, true);
+        }
         $dns64Changed = isset($cur['ipv_dns64']) && !empty(array_intersect($changed, ['ipv_dns64', 'ipv_dns64prefix']));
         if ($dns64Changed) {
             $net = new \OPNsense\PolicyNet\NetServices();
@@ -981,6 +999,9 @@ class SystemSettingsController extends ApiControllerBase
             \OPNsense\PolicyAssets\PolicyAssets::writeWindow();
             $run((string)(new \OPNsense\PolicyAssets\PolicyAssets())->general->enabled === '1' ? 'policy_assets restart' : 'policy_assets stop');
             $run('filter refresh_aliases', true);
+        }
+        if ($guestAgentChanged) {
+            $run('policy guestagent apply');
         }
         if ($ipChanged) {
             /* interfaces, DHCP / DNS (also DNS64), IPsec, firewall; reverted by the timer unless confirmed */

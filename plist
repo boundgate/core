@@ -162,6 +162,7 @@
 /usr/local/etc/rc.syshook.d/start/10-newwanip
 /usr/local/etc/rc.syshook.d/start/20-freebsd
 /usr/local/etc/rc.syshook.d/start/25-syslog
+/usr/local/etc/rc.syshook.d/start/30-guestagent
 /usr/local/etc/rc.syshook.d/start/60-policy-firstboot
 /usr/local/etc/rc.syshook.d/start/90-carp
 /usr/local/etc/rc.syshook.d/start/90-cron
@@ -1334,6 +1335,8 @@
 /usr/local/opnsense/mvc/app/models/OPNsense/Policy/FieldTypes/PolicyInterfaceField.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Policy/FieldTypes/PolicyIpField.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Policy/FieldTypes/PolicyNetworkField.php
+/usr/local/opnsense/mvc/app/models/OPNsense/Policy/GuestAgent.php
+/usr/local/opnsense/mvc/app/models/OPNsense/Policy/GuestAgent.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/Policy/IpPool.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Policy/IpPool.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/Policy/LocalIn.php
@@ -1343,6 +1346,7 @@
 /usr/local/opnsense/mvc/app/models/OPNsense/Policy/Menu/Menu.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Policy/Menu/Menu.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/Policy/Migrations/MAM1_0_1.php
+/usr/local/opnsense/mvc/app/models/OPNsense/Policy/Migrations/MGA1_0_0.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Policy/Migrations/MLI1_0_1.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Policy/Migrations/MLI1_0_2.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Policy/Migrations/MP1_0_1.php
@@ -2091,6 +2095,7 @@
 /usr/local/opnsense/scripts/policy/config_restored.sh
 /usr/local/opnsense/scripts/policy/factory_defaults.php
 /usr/local/opnsense/scripts/policy/firstboot.sh
+/usr/local/opnsense/scripts/policy/guest_agent.php
 /usr/local/opnsense/scripts/policy/localin_rollback.php
 /usr/local/opnsense/scripts/policy/lockout.py
 /usr/local/opnsense/scripts/policy/mailtest.py

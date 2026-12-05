@@ -1,0 +1,6 @@
+#!/bin/sh
+
+# Boundgate: the guest agent of the hypervisor (System > Settings, Hypervisor guest agent), after the services
+# configured in rc.conf started
+
+/usr/local/opnsense/scripts/policy/guest_agent.php apply

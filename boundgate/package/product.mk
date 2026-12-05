@@ -42,9 +42,13 @@ CORE_CONFLICTS?=	firewall wireguard wireguard-go \
 #   OIDC single sign-on of OpenVPN and the CLI console (ttyd): not in the upstream package set yet, built from
 #   boundgate/ports and
 #   published in the Boundgate repository
+# - hypervisor guest agents (QEMU, VMware; upstream repository): installed everywhere, started only on the
+#   matching hypervisor (scripts/policy/guest_agent.php); as dependencies firmware updates bring them to existing
+#   installations too
 # - boundgate-repo: the configuration and keys of the Boundgate repository
 CORE_ADDITIONS?=	squid c-icap c-icap-modules clamav dnscrypt-proxy2 \
 			os-acme-client os-lldpd os-haproxy os-net-snmp \
 			py${CORE_PYTHON}-pywinrm py${CORE_PYTHON}-requests_ntlm py${CORE_PYTHON}-pyspnego \
 			py${CORE_PYTHON}-xmltodict py${CORE_PYTHON}-pykerberos krb5 \
-			py${CORE_PYTHON}-maxminddb openvpn-auth-oauth2 ttyd boundgate-repo
+			py${CORE_PYTHON}-maxminddb openvpn-auth-oauth2 ttyd \
+			qemu-guest-agent open-vm-tools-nox11 boundgate-repo

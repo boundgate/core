@@ -172,6 +172,8 @@ CONF
 		for N in ${NAMES}; do [ "$(pkg query "%R" "$N")" = Boundgate ] || { echo "$N is not from Boundgate"; exit 1; }; done
 		pkg set -y -v 1 boundgate
 		if pkg rquery -r OPNsense "%n" ttyd > /dev/null 2>&1; then pkg install -y -r OPNsense ttyd; fi
+		# hypervisor guest agents (dependencies of the core package; only the matching one starts at boot)
+		for N in qemu-guest-agent open-vm-tools-nox11; do pkg info -e "$N" || pkg install -y -r OPNsense "$N"; pkg info -e "$N"; done
 		pkg check -d -n -y
 		echo "installed: $(pkg query "%n-%v (%R)" boundgate) $(pkg query "%n-%v" boundgate-repo)"
 		opnsense-version
