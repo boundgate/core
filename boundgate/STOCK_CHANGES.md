@@ -20,7 +20,7 @@ Files that only Boundgate adds (our modules, `boundgate/`, the slate theme) are 
 | `src/opnsense/service/templates/OPNsense/Auth/motd.in` | product, version, platform series, Boundgate links | C1 |
 | `src/opnsense/data/firmware/upgrade.html.in` | product name, issue tracker instead of the forum | F17 |
 | `src/opnsense/scripts/firmware/config.sh` | `PRODUCT_REPOSITORY` from the product file; the upstream forum is not part of the CRL refresh | F6 |
-| `src/opnsense/scripts/firmware/check.sh` | release-type target from the product id; core reinstall check uses `PRODUCT_REPOSITORY` | F6 |
+| `src/opnsense/scripts/firmware/check.sh` | release-type target from the product id; core reinstall and the core package's own availability check use `PRODUCT_REPOSITORY` (the core package is in the product's repository, not the platform's) | F6 |
 | `src/opnsense/scripts/firmware/update.sh` | `-t` type switch only for the upstream core; failure text names the product | F7, I5 |
 | `src/opnsense/scripts/firmware/health.sh` | dependencies from the product repository accepted | F6 |
 | `src/opnsense/scripts/firmware/feed.sh` | announcements from `<product website>announcements.xml` | F11 |

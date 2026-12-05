@@ -1,5 +1,5 @@
 # Upstream OPNsense release this tree is based on, as shipped by the upstream package repository.
 # Written by the release pipeline (boundgate/ci/release/merge-upstream.sh) with every upstream merge.
-version=26.7.10p1
-commit=517f16bffcce887f9a5672fda47d6540a3e236c7
-source=stable/26.7 at 517f16bffcce887f9a5672fda47d6540a3e236c7
+version=26.7.10p2
+commit=da4bec043c27183d5923604dccce1c36d85c8cc0
+source=stable/26.7 at da4bec043c27183d5923604dccce1c36d85c8cc0

@@ -62,7 +62,7 @@ needs_reboot="0"
 packages_downgraded=
 packages_new=
 packages_upgraded=
-product_repo="OPNsense"
+product_repo=${PRODUCT}
 repository="error"
 sets_upgraded=
 upgrade_needs_reboot="0"
@@ -90,7 +90,7 @@ if [ -n "${product_xabi}" -a "${product_abi}" != "${product_xabi}" ]; then
 fi
 
 # business subscriptions come with additional license metadata
-if [ -n "$(opnsense-update -x)" ]; then
+if [ -n "$(opnsense-update -Y)" ]; then
     output_txt -n "Fetching subscription information, please wait... "
     if output_cmd fetch -qT 30 -o "${LICENSEFILE}" "$(opnsense-update -M)/subscription"; then
         output_txt "done"
@@ -109,7 +109,7 @@ fi
 output_cmd -o ${OUTFILE} ${PKG} update -f
 
 PKG_LOCAL=$(${PKG} query %v pkg)
-PKG_REMOTE=$(${PKG} rquery -r "${product_repo}" %v pkg)
+PKG_REMOTE=$(${PKG} rquery -Ur "${product_repo}" %v pkg)
 
 # always update when the remote package manager
 # version mismatches or seems unfetchable
@@ -161,7 +161,7 @@ else
         output_cmd -o ${OUTFILE} ${PKG} install -fUn "${CUSTOMPKG}"
     elif [ "${product_id}" != "${product_target}" ]; then
         output_cmd -o ${OUTFILE} ${PKG} install -r "${PRODUCT_REPOSITORY}" -fUn "${product_target}"
-    elif [ -z "$(${PKG} rquery %n ${product_id})" ]; then
+    elif [ -z "$(${PKG} rquery -Ur "${PRODUCT_REPOSITORY}" %n ${product_id})" ]; then
         # although this should say "to update matching" we emulate for
         # check below as the package manager does not catch this
         output_txt -o ${OUTFILE} "self: No packages available to install matching '${product_id}'"
