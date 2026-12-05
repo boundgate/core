@@ -66,9 +66,12 @@ jobs:
           [ "$(printf '%s\n%s\n' "$based" "$shipped" | sort -V | tail -n 1)" = "$shipped" ] || exit 0
           title="Upstream release ${shipped} available"
           if gh issue list --state all --search "in:title \"${title}\"" --json title --jq "[.[] | select(.title == \"${title}\")] | length" | grep -qx 0; then
-            gh label create upstream-release --color 0E8A16 --description "New upstream release to merge" 2>/dev/null || true
-            gh issue create --title "$title" --label upstream-release \
-              --body "Upstream ships OPNsense ${shipped} (series ${series}). The release pipeline merges it into \`${PRODUCT_BRANCH}\`, builds and tests the release candidate and publishes it when the tests pass; this issue is closed by the release that includes it."
+            body="Upstream ships OPNsense ${shipped} (series ${series}). The release pipeline merges it into \`${PRODUCT_BRANCH}\`, builds and tests the release candidate and publishes it when the tests pass; this issue is closed by the release that includes it."
+            # the label is created when missing; without it the issue is still opened
+            gh label create upstream-release -R "$GITHUB_REPOSITORY" --force --color 0E8A16 \
+              --description "New upstream release to merge" || echo "::warning::could not create the label upstream-release"
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --label upstream-release --body "$body" ||
+              gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "$body"
             # issues opened with the workflow token start no workflows: start the release pipeline directly
             # (later attempts, e.g. after failed tests, come with the daily release run)
             gh workflow run release.yml --ref "${PRODUCT_BRANCH}" || echo "::warning::could not start the release workflow"
