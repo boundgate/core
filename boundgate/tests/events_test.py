@@ -74,4 +74,11 @@ assert (e['subtype'], e['user']) == ('success', 'erin'), e
 e = ev('sshd', 'Accepted publickey for root from 192.0.2.10 port 50000 ssh2')
 assert e['reason'] == '', e
 
+# factory reset (System > Configuration > Restore): a system event with the mode, administrator and address
+e = ev('audit', 'factory reset (keep network access) started by root from 192.0.2.10')
+assert (e['type'], e['category'], e['subtype'], e['severity']) == ('system', 'config', 'factory_reset', 'warning'), e
+assert (e['object'], e['user'], e['ip'], e['action']) == ('keep network access', 'root', '192.0.2.10', 'factory-reset'), e
+e = ev('audit', 'factory reset (reset everything) started by admin2 from 2001:db8::5')
+assert (e['object'], e['user'], e['ip']) == ('reset everything', 'admin2', '2001:db8::5'), e
+
 print('events_test: ok')

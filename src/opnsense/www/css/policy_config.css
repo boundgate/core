@@ -92,6 +92,129 @@
     color: var(--slate-muted, #6b747c);
 }
 
+/* ---------- Factory reset: separate box below the restore form, danger styling ---------- */
+
+.pcf-reset {
+    max-width: 52rem;
+    margin-top: 2rem;
+    padding: 1rem 1.25rem 0;
+    border: 1px solid var(--osp-deny, #c82333);
+    border-left-width: 4px;
+    border-radius: 3px;
+    background: rgba(200, 35, 51, .04);
+}
+
+.pcf-reset-title {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    margin: 0 0 .5rem;
+    color: var(--osp-deny, #c82333);
+    font-size: 1.15em;
+    font-weight: 600;
+}
+
+.pcf-reset-desc {
+    margin: 0 0 .9rem;
+}
+
+.pcf-reset-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: .75rem;
+}
+
+.pcf-reset-option {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+    margin: 0;
+    padding: .7rem .8rem;
+    border: 1px solid var(--slate-border, #dde2e6);
+    border-radius: 3px;
+    background: var(--slate-surface, #fff);
+    font-weight: normal;
+    cursor: pointer;
+}
+
+.pcf-reset-option.is-selected {
+    border-color: var(--osp-deny, #c82333);
+    box-shadow: inset 0 0 0 1px var(--osp-deny, #c82333);
+}
+
+.pcf-reset-option input {
+    margin-top: .2rem;
+}
+
+.pcf-reset-option-title {
+    display: block;
+    margin-bottom: .3rem;
+    font-weight: 600;
+}
+
+.pcf-reset-points {
+    margin: 0;
+    padding-left: 1.1rem;
+    color: var(--slate-muted, #6b747c);
+}
+
+.pcf-reset-points li + li {
+    margin-top: .2rem;
+}
+
+.pcf-reset-backup {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-top: .9rem;
+}
+
+.pcf-reset-backup-text {
+    flex: 1 1 18rem;
+}
+
+.pcf-reset .pcf-alert {
+    margin: .9rem 0 0;
+}
+
+.pcf-reset-footer {
+    display: flex;
+    justify-content: center;
+    margin: 1rem -1.25rem 0 calc(-1.25rem - 3px);
+    padding: .6rem 1rem;
+    background: var(--slate-surface-2, #f3f4f6);
+    border-top: 1px solid var(--slate-border, #dde2e6);
+}
+
+.pcf-reset-footer .btn,
+.pcf-reset-backup .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+}
+
+.pcf-reset-footer .btn {
+    min-width: 9rem;
+}
+
+.pcf-reset-dialog code {
+    font-weight: 600;
+}
+
+.pcf-reset-dialog .form-control {
+    margin-top: .35rem;
+}
+
+.pcf-reset-dialog-error {
+    margin: .75rem 0 0;
+}
+
+.pcf-reset-dialog [hidden] {
+    display: none !important;
+}
+
 /* ---------- Revisions ---------- */
 
 .pcr-num {

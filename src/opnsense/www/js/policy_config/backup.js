@@ -178,6 +178,15 @@
 
     /* ---------------------------------------------------------------------------------------------- */
 
+    /* hand a downloaded configuration ({filename, content}) to the browser */
+    function saveFile(res) {
+        const blob = new Blob([res.content], {type: 'application/octet-stream'});
+        const link = el('a', {href: URL.createObjectURL(blob), download: res.filename, style: {display: 'none'}});
+        document.body.appendChild(link);
+        link.click();
+        setTimeout(() => { URL.revokeObjectURL(link.href); link.remove(); }, 1000);
+    }
+
     function backupTab(target) {
         panel(target, {
             id: 'pcfb',
@@ -205,11 +214,7 @@
                         p.error(res, 'backup');
                         return;
                     }
-                    const blob = new Blob([res.content], {type: 'application/octet-stream'});
-                    const link = el('a', {href: URL.createObjectURL(blob), download: res.filename, style: {display: 'none'}});
-                    document.body.appendChild(link);
-                    link.click();
-                    setTimeout(() => { URL.revokeObjectURL(link.href); link.remove(); }, 1000);
+                    saveFile(res);
                     p.ok(el('span', {text: fmt(tr.downloaded, res.filename)}));
                 });
             }
@@ -298,6 +303,142 @@
                 onhidden: () => resolve(false)
             });
         });
+    }
+
+    /* ---------------------------------------------------------------------------------------------- */
+
+    /*
+     * Factory reset: a separate box below the restore form. Two modes, one confirmation that names the
+     * consequence and asks for the host name of the firewall (checked again by the API).
+     */
+    function factoryResetBox(target, info) {
+        const modes = {
+            full: {title: tr.resetFull, points: [fmt(tr.resetFullLan, info.factory_lan || ''), tr.resetFullLogin, tr.resetFullErase],
+                consequence: tr.resetFullConfirm},
+            keep: {title: tr.resetKeep, points: [tr.resetKeepKept, tr.resetKeepErase, tr.resetKeepNotes],
+                consequence: tr.resetKeepConfirm}
+        };
+        let mode = 'full';
+        const status = el('div', {class: 'pcf-alert', hidden: true});
+        const options = Object.keys(modes).map((key) => {
+            const radio = el('input', {type: 'radio', name: 'pcf_reset_mode', value: key, checked: key === mode,
+                on: {change: () => { mode = key; paint(); }}});
+            const card = el('label', {class: 'pcf-reset-option'}, [
+                radio,
+                el('span', {class: 'pcf-reset-option-body'}, [
+                    el('span', {class: 'pcf-reset-option-title', text: modes[key].title}),
+                    el('ul', {class: 'pcf-reset-points'}, modes[key].points.map((t) => el('li', {text: t})))
+                ])
+            ]);
+            return {key: key, card: card};
+        });
+        function paint() {
+            options.forEach((o) => o.card.classList.toggle('is-selected', o.key === mode));
+        }
+        paint();
+
+        const backupBtn = el('button', {type: 'button', class: 'btn btn-default', on: {click: () => {
+            backupBtn.disabled = true;
+            post(API + 'download', {rrd: '0', encrypt: '0'}).then((res) => {
+                backupBtn.disabled = false;
+                if (res.result === 'ok') {
+                    saveFile(res);
+                }
+            });
+        }}}, [icon('fa-download'), el('span', {text: tr.resetBackupButton})]);
+        const resetBtn = el('button', {type: 'button', class: 'btn btn-danger', on: {click: () => confirmReset()}}, [
+            icon('fa-exclamation-triangle'), el('span', {text: tr.resetButton})
+        ]);
+
+        const box = el('section', {class: 'pcf-reset', 'aria-labelledby': 'pcf_reset_title'}, [
+            el('h3', {class: 'pcf-reset-title', id: 'pcf_reset_title'}, [icon('fa-exclamation-triangle'), el('span', {text: tr.resetTitle})]),
+            el('p', {class: 'pcf-reset-desc', text: tr.resetHelp}),
+            el('div', {class: 'pcf-reset-options', role: 'radiogroup', 'aria-labelledby': 'pcf_reset_title'}, options.map((o) => o.card)),
+            el('div', {class: 'pcf-reset-backup'}, [
+                icon('fa-info-circle'), el('span', {class: 'pcf-reset-backup-text', text: tr.resetBackup}), backupBtn
+            ]),
+            status,
+            el('div', {class: 'pcf-reset-footer'}, [resetBtn])
+        ]);
+        target.appendChild(box);
+
+        function done(res) {
+            resetBtn.disabled = true;
+            backupBtn.disabled = true;
+            box.querySelectorAll('input').forEach((i) => { i.disabled = true; });
+            clear(status);
+            status.className = 'alert alert-info pcf-alert';
+            if (res.mode === 'full') {
+                util.append(status, [el('strong', {text: tr.resetStarted}), ' ',
+                    el('span', {text: fmt(tr.resetFullDone, res.address || '')})]);
+            } else {
+                util.append(status, [el('strong', {text: tr.resetStarted}), ' ', el('span', {text: tr.rebooting})]);
+                waitForReboot();
+            }
+            status.hidden = false;
+        }
+
+        function confirmReset() {
+            const host = String(info.hostname || '');
+            const input = el('input', {type: 'text', class: 'form-control', autocomplete: 'off', spellcheck: 'false',
+                id: 'pcf_reset_host', 'aria-describedby': 'pcf_reset_host_help'});
+            const error = el('div', {class: 'alert alert-danger pcf-reset-dialog-error', role: 'alert', hidden: true});
+            const typeHost = String(tr.resetTypeHost).split('%s');
+            const message = el('div', {class: 'pcf-reset-dialog'}, [
+                el('p', {}, [el('strong', {text: modes[mode].title + ': '}), modes[mode].consequence]),
+                el('p', {text: tr.resetIrreversible}),
+                el('label', {for: 'pcf_reset_host', id: 'pcf_reset_host_help'}, [
+                    typeHost[0], el('code', {text: host}), typeHost[1] || ''
+                ]),
+                input,
+                error
+            ]);
+            const matches = () => host !== '' && input.value.trim().toLowerCase() === host.toLowerCase();
+            const dlg = BootstrapDialog.show({
+                type: BootstrapDialog.TYPE_DANGER,
+                title: tr.resetTitle,
+                message: $(message),
+                buttons: [{
+                    id: 'pcf_reset_go',
+                    label: tr.resetConfirmButton,
+                    cssClass: 'btn-danger',
+                    action: (d) => {
+                        if (!matches()) {
+                            return;
+                        }
+                        const go = d.getButton('pcf_reset_go');
+                        go.disable();
+                        go.spin();
+                        error.hidden = true;
+                        post(API + 'factory_reset', {mode: mode, hostname: input.value}).then((res) => {
+                            if (res.result === 'reset') {
+                                d.close();
+                                done(res);
+                                return;
+                            }
+                            go.stopSpin();
+                            go.enable();
+                            const v = res.validations || {};
+                            error.textContent = res.message || v['reset.hostname'] || v['reset.mode'] || tr.requestFailed;
+                            error.hidden = false;
+                        });
+                    }
+                }, {
+                    label: tr.cancel,
+                    action: (d) => d.close()
+                }],
+                onshown: () => input.focus()
+            });
+            const go = dlg.getButton('pcf_reset_go');
+            go.disable();
+            input.addEventListener('input', () => { matches() ? go.enable() : go.disable(); });
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && matches()) {
+                    e.preventDefault();
+                    go.trigger('click');
+                }
+            });
+        }
     }
 
     /* after a reboot: reload the page once the firewall answers again */
@@ -422,6 +563,9 @@
         panels.restore.appendChild(el('div', {class: 'pcf-loading'}, [icon('fa-spinner fa-pulse'), el('span', {text: tr.loading})]));
         $.ajax({url: API + 'get', type: 'GET', dataType: 'json', global: false}).done((data) => {
             restoreTab(panels.restore, (data.areas || []).map((a) => ({value: a.value, label: a.label})));
+            if (!OSP.isReadOnly()) {
+                factoryResetBox(panels.restore, data);
+            }
             const providers = data.providers || {};
             if (Object.keys(providers).length) {
                 tabs.querySelector('li[data-panel="remote"]').hidden = false;

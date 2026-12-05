@@ -137,6 +137,9 @@ PATTERNS = [
     E('system', 'config', 'change', 'notice', 'audit',
       r'^(?P<object>.+?) (?P<verb>created|changed|deleted|enabled|disabled|removed|added|imported|restored) by (?P<user>[^\s:()]+)',
       action='{verb}', status='success', desc='Configuration {verb}'),
+    E('system', 'config', 'factory_reset', 'warning', 'audit',
+      r'^factory reset \((?P<object>[^)]+)\) started by (?P<user>\S+) from ' + A,
+      action='factory-reset', status='success', desc='Factory reset ({object})'),
     E('system', 'access', 'test', 'notice', 'audit', r'^logged-on user detection of LDAP server "(?P<object>[^"]+)" tested by (?P<user>\S+)',
       action='test', status='success', desc='Logged-on user detection tested'),
 

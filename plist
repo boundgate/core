@@ -882,6 +882,7 @@
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyCert/Acme.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyCert/TrustStore.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyConfig/Backup.php
+/usr/local/opnsense/mvc/app/library/OPNsense/PolicyConfig/FactoryReset.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyDiag/ApiSupport.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyDiag/DiagMatcher.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyDiag/Environment.php
@@ -2136,6 +2137,7 @@
 /usr/local/opnsense/scripts/policy_assets/query.py
 /usr/local/opnsense/scripts/policy_cert/acme.php
 /usr/local/opnsense/scripts/policy_cli/console.py
+/usr/local/opnsense/scripts/policy_config/factory_reset.sh
 /usr/local/opnsense/scripts/policy_dashboard/status.py
 /usr/local/opnsense/scripts/policy_diag/capture.py
 /usr/local/opnsense/scripts/policy_diag/diaglib.py
@@ -2391,6 +2393,7 @@
 /usr/local/opnsense/service/conf/actions.d/actions_policy_assets.conf
 /usr/local/opnsense/service/conf/actions.d/actions_policy_cert.conf
 /usr/local/opnsense/service/conf/actions.d/actions_policy_cli.conf
+/usr/local/opnsense/service/conf/actions.d/actions_policy_config.conf
 /usr/local/opnsense/service/conf/actions.d/actions_policy_dashboard.conf
 /usr/local/opnsense/service/conf/actions.d/actions_policy_diag.conf
 /usr/local/opnsense/service/conf/actions.d/actions_policy_dns.conf

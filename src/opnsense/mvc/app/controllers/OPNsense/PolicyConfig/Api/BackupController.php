@@ -29,17 +29,24 @@
 namespace OPNsense\PolicyConfig\Api;
 
 use OPNsense\Base\ApiControllerBase;
+use OPNsense\Base\UserException;
+use OPNsense\Core\ACL;
 use OPNsense\Core\Backend;
+use OPNsense\PolicyAdmin\Access;
 use OPNsense\PolicyConfig\Backup;
+use OPNsense\PolicyConfig\FactoryReset;
 
 /**
  * System > Configuration > Backup & Restore (/ui/policy_config/backup)
  *
- *   get              GET   {areas: [{value, label}], providers: {id: {name, enabled, fields}}}
+ *   get              GET   {areas: [{value, label}], providers: {id: {name, enabled, fields}}, hostname,
+ *                          factory_lan}
  *   download         POST  {rrd, encrypt, password, password_confirm} => {result: ok, filename, content}
  *   restore          POST  multipart: file, password, areas (JSON list, empty: whole file), keep_console,
  *                          flush_history, reboot => {result: restored, reboot, mismatch} | {result: failed, ...}
  *   provider/<id>    POST  multipart: provider fields (files as uploads) => {result: saved, files} | errors
+ *   factory_reset    POST  {mode: full|keep, hostname} => {result: reset, mode, address} | {result: failed, ...}
+ *                          super_admin only; hostname must name this firewall (the confirmation of the page)
  */
 class BackupController extends ApiControllerBase
 {
@@ -60,7 +67,13 @@ class BackupController extends ApiControllerBase
         foreach (Backup::areas() as $value => $label) {
             $areas[] = ['value' => (string)$value, 'label' => (string)$label];
         }
-        return ['areas' => $areas, 'providers' => Backup::providers()];
+        [$lanAddr, $lanBits] = FactoryReset::factoryLan();
+        return [
+            'areas' => $areas,
+            'providers' => Backup::providers(),
+            'hostname' => FactoryReset::hostname(),
+            'factory_lan' => $lanAddr . '/' . $lanBits,
+        ];
     }
 
     public function downloadAction()
@@ -177,5 +190,51 @@ class BackupController extends ApiControllerBase
             return ['result' => 'failed', 'message' => implode(' ', array_map('strval', $errors))];
         }
         return ['result' => 'saved', 'files' => $files];
+    }
+
+    /**
+     * Factory reset (Restore tab): everything, or everything but network access. The page asks for the host name
+     * of the firewall; the same check is made here, so a stray API call can not reset the firewall.
+     */
+    public function factoryResetAction()
+    {
+        if (!$this->request->isPost()) {
+            return ['result' => 'failed'];
+        }
+        $this->throwReadOnly();
+        $user = (string)$this->getUserName();
+        $rec = Access::record($user);
+        $super = $user === 'root' || ($rec !== null ? $rec['super'] : (new ACL())->hasPrivilege($user, 'page-all'));
+        if (!$super) {
+            throw new UserException(
+                gettext('Only a super_admin administrator can reset the firewall to factory settings.'),
+                gettext('Factory reset')
+            );
+        }
+        $mode = (string)$this->request->getPost('mode');
+        if (!in_array($mode, FactoryReset::MODES, true)) {
+            return ['result' => 'failed', 'validations' => ['reset.mode' => gettext('Select what to reset.')]];
+        }
+        if (!FactoryReset::confirmed((string)$this->request->getPost('hostname'))) {
+            return ['result' => 'failed', 'validations' => [
+                'reset.hostname' => gettext('Enter the host name of this firewall to confirm.'),
+            ]];
+        }
+        $this->getLogger('audit')->notice(sprintf(
+            'factory reset (%s) started by %s from %s',
+            $mode === 'full' ? 'reset everything' : 'keep network access',
+            $user,
+            $this->request->getClientAddress()
+        ));
+        if ($mode === 'full') {
+            FactoryReset::full();
+            [$lanAddr, $lanBits] = FactoryReset::factoryLan();
+            return ['result' => 'reset', 'mode' => $mode, 'address' => $lanAddr];
+        }
+        $error = FactoryReset::keep();
+        if ($error !== null) {
+            return ['result' => 'failed', 'message' => $error];
+        }
+        return ['result' => 'reset', 'mode' => $mode, 'address' => ''];
     }
 }
