@@ -1,18 +1,28 @@
 #!/usr/bin/env python3
 #
 # Brand text check (called by brand-check.sh): the upstream product name "OPNsense" must not appear in
-# user-visible text of shipped files. User-visible text is what the GUI, the API answers and the console
-# show: volt templates, JavaScript strings, XML form/menu/model labels and help, PHP/Python strings and the
-# output of console scripts. Not reported:
-#   - comments (#, //, /* */, {# #}, <!-- -->, Python docstrings) and copyright headers;
-#   - the identifier: config root <OPNsense>, ->OPNsense, the PHP/Python namespace and paths
-#     (OPNsense\..., /OPNsense/, OPNsense/...), and a string literal that is exactly 'OPNsense'
-#     (config keys, pkg repository name, gettext text domain, fallbacks without a product file);
-#   - lines matched by brand-text.allow (attribution, licence page, trademark notice, third-party
-#     services named after their operator).
-# Man pages, READMEs and service templates are not scanned (developer and daemon files).
+# user-visible text of shipped files. User-visible text is what the GUI, the API answers, the console,
+# the manual pages and the generated system files show: volt templates, JavaScript strings, XML
+# form/menu/model labels and help, PHP/Python strings, the output of console and rc scripts, man pages
+# (src/man), configd service templates (src/opnsense/service/templates), *.in templates and the data
+# files under src/opnsense/data. Not reported:
+#   - comments (#, //, /* */, {# #}, <!-- -->, Python docstrings, .\" in man pages,
+#     whole-line # comments in templates and generated files) and copyright headers;
+#   - the identifier: config root <OPNsense>, ->OPNsense, the PHP/Python namespace, config paths and
+#     file paths (OPNsense\..., OPNsense.Netflow..., /OPNsense/, OPNsense/...), and a string literal that
+#     is exactly 'OPNsense' (config keys, pkg repository name, gettext text domain, fallbacks without a
+#     product file); command names (opnsense-version) are lower case and never match;
+#   - lines matched by brand-text.allow (attribution, licence page, trademark notice, history of the
+#     platform in man pages, third-party services named after their operator).
+# READMEs, tests and bundled third-party code are not scanned.
 #
-# usage: brand-text-check.py ROOT ALLOWFILE   prints "file:line: text", exit 1 when something is found
+# With --vendors the same files are checked for the names of other firewall and VPN vendors
+# (VENDOR below) in user-visible text instead; factual names (protocol attributes, catalogues of real
+# services and devices) are listed in vendor-text.allow. The reference firewall's vendor is checked
+# everywhere, comments and file names included, by content-check.sh, which runs this mode as well.
+#
+# usage: brand-text-check.py [--vendors] ROOT ALLOWFILE
+#   prints "file:line: text", exit 1 when something is found, 2 on usage errors
 
 import fnmatch
 import os
@@ -27,10 +37,18 @@ EXTENSIONS = {
     '.volt': 'volt', '.js': 'js', '.xml': 'xml', '.php': 'php', '.inc': 'php',
     '.sh': 'sh', '.py': 'py', '.json': 'json',
 }
+# names of other firewall and VPN vendors (--vendors); "Check Point" is case sensitive, as the word
+# "checkpoint" is ordinary (database checkpoints)
+VENDOR = re.compile(r'(?i:\b(cisco|palo ?alto|paloaltonetworks|pan-?os|globalprotect|sonicwall|sophos|watchguard'
+                    r'|juniper|junos|meraki|ubiquiti|unifi|anyconnect)\b)|\bCheck ?Point\b|\bcheckpoint\.com\b')
 # extensionless console scripts and hooks
 SCRIPT_DIRS = ('src/etc/rc.syshook.d/', 'src/etc/rc.d/', 'src/sbin/', 'src/opnsense/scripts/', 'src/etc/rc.')
-SKIP_DIRS = ('src/man/', 'src/opnsense/mvc/tests/', 'src/opnsense/service/templates/',
-             'src/opnsense/contrib/', 'src/opnsense/www/js/tabulator', 'src/opnsense/www/js/jquery')
+# whole-file text: man pages, configd templates (Jinja, generated system files), data files
+TEMPLATE_DIRS = ('src/opnsense/service/templates/', 'src/opnsense/data/')
+MAN_PAGE = re.compile(r'\.[1-9]$')
+SKIP_DIRS = ('src/opnsense/mvc/tests/', 'src/opnsense/contrib/', 'src/opnsense/www/js/tabulator',
+             'src/opnsense/www/js/jquery')
+SKIP_NAMES = ('README', 'README.md')
 MINIFIED = re.compile(r'\.min\.js$')
 
 
@@ -40,7 +58,18 @@ def file_kind(rel, path):
             return None
     if MINIFIED.search(rel) or '/build/js/' in rel and rel.endswith('.min.js'):
         return None
+    if os.path.basename(rel) in SKIP_NAMES:
+        return None
+    if MAN_PAGE.search(rel) and (rel.startswith('src/man/') or '/man/man' in rel):
+        return 'man'
     ext = os.path.splitext(rel)[1]
+    if ext == '.in':
+        # foo.html.in, motd.in: the kind of the generated file, plain text otherwise
+        ext = os.path.splitext(rel[:-3])[1]
+        if ext not in EXTENSIONS:
+            return 'tmpl'
+    if rel.startswith(TEMPLATE_DIRS):
+        return 'tmpl' if ext not in ('.py', '.sh', '.php') else EXTENSIONS[ext]
     if ext in EXTENSIONS:
         return EXTENSIONS[ext]
     if ext == '' and rel.startswith(SCRIPT_DIRS):
@@ -74,7 +103,7 @@ def strip_comments(kind, lines):
                 starts.append(('/*', '*/'))
             if kind in ('xml', 'volt'):
                 starts.append(('<!--', '-->'))
-            if kind == 'volt':
+            if kind in ('volt', 'tmpl'):
                 starts.append(('{#', '#}'))
             if kind == 'py':
                 starts.extend([('"""', '"""'), ("'''", "'''")])
@@ -90,7 +119,9 @@ def strip_comments(kind, lines):
             rest = rest[first[0] + len(first[1]):]
             in_block = first[2]
         stripped = out.lstrip()
-        if kind in ('sh', 'py') and stripped.startswith('#'):
+        if kind == 'man' and (stripped.startswith('.\\"') or stripped.startswith('\\"')):
+            out = ''
+        elif kind in ('sh', 'py', 'tmpl') and stripped.startswith('#'):
             out = ''
         elif kind in ('php', 'js') and (stripped.startswith('//') or stripped.startswith('* ')):
             out = ''
@@ -119,10 +150,23 @@ def allowed(entries, rel, text):
 
 
 def main():
-    if len(sys.argv) != 3:
-        print('usage: brand-text-check.py ROOT ALLOWFILE', file=sys.stderr)
+    args = sys.argv[1:]
+    vendors = bool(args) and args[0] == '--vendors'
+    if vendors:
+        args = args[1:]
+    if len(args) != 2:
+        print('usage: brand-text-check.py [--vendors] ROOT ALLOWFILE', file=sys.stderr)
         return 2
-    root, allow = sys.argv[1], load_allow(sys.argv[2])
+    root, allow = args[0], load_allow(args[1])
+    if not os.path.isdir(os.path.join(root, 'src')):
+        print('brand-text-check: no src directory in %s' % root, file=sys.stderr)
+        return 2
+    if vendors:
+        prefilter = lambda line: VENDOR.search(line) is not None
+        match = lambda text: VENDOR.search(text) is not None
+    else:
+        prefilter = lambda line: 'OPNsense' in line
+        match = lambda text: WORD.search(EXACT_LITERAL.sub('', text)) is not None
     found = 0
     for base, dirs, files in os.walk(os.path.join(root, 'src')):
         dirs.sort()
@@ -137,13 +181,12 @@ def main():
                     lines = fh.read().split('\n')
             except OSError:
                 continue
-            if not any('OPNsense' in line for line in lines):
+            if not any(prefilter(line) for line in lines):
                 continue
             for num, text in strip_comments(kind, lines):
-                if 'OPNsense' not in text or COPYRIGHT.search(text):
+                if not prefilter(text) or COPYRIGHT.search(text):
                     continue
-                probe = EXACT_LITERAL.sub('', text)
-                if not WORD.search(probe) or allowed(allow, rel, text):
+                if not match(text) or allowed(allow, rel, text):
                     continue
                 print('%s:%d: %s' % (rel, num, text.strip()[:180]))
                 found = 1

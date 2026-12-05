@@ -622,7 +622,7 @@
                     {id: 'ike_version', type: 'toggle', label: 'IKE'},
                     {id: 'ike_mode', type: 'toggle', label: t('mode', 'Mode'), visibleWhen: v1},
                     {id: 'peer_id', label: t('peerId', 'Accepted Peer ID'), maxlength: 128, hint: t('anyPeer', 'Any peer ID'),
-                        help: t('peerIdHelp', 'IKE identity the peer must present (IP address, name, user@name or key ID). Empty: any. Several dial-up tunnels on one address are told apart by it; keep "any" on the tunnel used by Windows clients (they send their IP address). Apple "Cisco IPSec" group name: keyid:<group>.')},
+                        help: t('peerIdHelp', 'IKE identity the peer must present (IP address, name, user@name or key ID). Empty: any. Several dial-up tunnels on one address are told apart by it; keep "any" on the tunnel for clients that identify with their IP address. IKEv1 clients with a group name (pre-shared key + XAuth): keyid:<group>.')},
                     {id: 'peer_id_type', type: 'select', label: t('peerIdType', 'Peer ID Type'), visibleWhen: (v) => !!String(v.peer_id || '').trim(),
                         help: t('peerIdTypeHelp', 'IKE ID type the peer sends with this ID (it must match as well). Automatic: an IP address or a distinguished name as such, otherwise a name (FQDN), user@name included (IPsec clients that send an FQDN identity); choose E-mail for clients that send it as an e-mail address.')},
                     {id: 'eap', type: 'switch', label: 'EAP', visibleWhen: (v) => dial(v) && !v1(v),
@@ -712,7 +712,7 @@
                     btn('windows', t('profWindows', 'Windows (PowerShell, IKEv2)'), 'fa-windows', ikev2 && v.auth_method === 'signature',
                         t('profWindowsNo', 'Windows needs IKEv2 with a gateway certificate (Signature).')),
                     btn('apple', t('profApple', 'Apple (IKEv2 .mobileconfig)'), 'fa-apple', ikev2, t('profAppleNo', 'Needs IKE version 2.')),
-                    btn('apple_ikev1', t('profAppleV1', 'Apple (Cisco IPSec, IKEv1)'), 'fa-apple', !ikev2 && v.auth_method === 'psk' && v.xauth !== 'disable',
+                    btn('apple_ikev1', t('profAppleV1', 'Apple built-in client (IKEv1)'), 'fa-apple', !ikev2 && v.auth_method === 'psk' && v.xauth !== 'disable',
                         t('profAppleV1No', 'Needs IKE version 1 with a pre-shared key and XAUTH.'))
                 ]));
             }

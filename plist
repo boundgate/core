@@ -155,6 +155,7 @@
 /usr/local/etc/rc.syshook.d/early/05-upgrade
 /usr/local/etc/rc.syshook.d/early/10-configd
 /usr/local/etc/rc.syshook.d/early/15-templates
+/usr/local/etc/rc.syshook.d/early/50-platform-repository
 /usr/local/etc/rc.syshook.d/early/90-carp
 /usr/local/etc/rc.syshook.d/early/99-selftest
 /usr/local/etc/rc.syshook.d/import/20-importer
@@ -1953,6 +1954,7 @@
 /usr/local/opnsense/scripts/firmware/reinstall.sh
 /usr/local/opnsense/scripts/firmware/remove.sh
 /usr/local/opnsense/scripts/firmware/repos/OPNsense.php
+/usr/local/opnsense/scripts/firmware/repos/Platform.sh
 /usr/local/opnsense/scripts/firmware/repos/README
 /usr/local/opnsense/scripts/firmware/resync.sh
 /usr/local/opnsense/scripts/firmware/running.sh
@@ -2101,6 +2103,7 @@
 /usr/local/opnsense/scripts/policy/mailtest.py
 /usr/local/opnsense/scripts/policy/management_listen.php
 /usr/local/opnsense/scripts/policy/package_hooks.sh
+/usr/local/opnsense/scripts/policy/platform_repository.sh
 /usr/local/opnsense/scripts/policy/public_ranges.py
 /usr/local/opnsense/scripts/policy/scanwatch.py
 /usr/local/opnsense/scripts/policy/scanwatchd.sh

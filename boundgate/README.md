@@ -8,7 +8,7 @@ build and test pipeline, release tooling. Upstream merges never touch this direc
 | `package/` | product identity of the core package (`product.mk`), package build (`build.sh`, `exclude.list`), template rendering |
 | `bootstrap/` | the `boundgate-repo` package: configuration and signing key fingerprints of the package repository |
 | `ports/` | packages the upstream package set does not provide yet (WinRM client chain, MaxMind DB reader, OpenVPN OIDC plugin); pinned sources, sha256 checked |
-| `tools/` | generators run by hand (world map data, wireless regulatory data, placeholder artwork) |
+| `tools/` | generators run by hand (world map data, wireless regulatory data); `tools/artwork/`: the product artwork (mark, wordmark, favicon) and where each copy is used |
 | `ci/` | content, brand and secret checks, the package build (`build-packages.sh`), the QEMU test firewall (`vm/`), the integration checks (`tests/`), release scripts (`release/`) |
 | `tests/` | unit tests: Python and JavaScript run on any machine, PHP on the firewall (`php <test>.php`) |
 | `docs-internal/` | design notes of the modules (developer documentation, not the user guide) |

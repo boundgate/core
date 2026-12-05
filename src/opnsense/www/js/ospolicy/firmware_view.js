@@ -225,6 +225,12 @@
         return check && check.last_check ? check.last_check : '';
     }
 
+    /** repositories of the product and of the platform (under its upstream or the product's name) */
+    function trustedRepo(name) {
+        const p = product();
+        return name === 'OPNsense' || name === p.product_repository || name === p.product_platform_repository;
+    }
+
     /**
      * the product itself: the core package when installed from the product repository, the os-policy plugin
      * package of earlier installations, else a manual installation (deploy script)
@@ -833,7 +839,7 @@
                                 () => runJob('remove/' + encodeURIComponent(r.name), fmt(s.removing, r.name)), true)}}, icon('fa-trash'))
                         : el('button', {type: 'button', class: 'btn btn-default btn-xs', title: s.install, 'aria-label': s.install, disabled: busy,
                             on: {click: () => confirmAction(s.installTitle, [el('p', {text: fmt(s.installMsg, r.name, r.version)}),
-                                r.repository !== 'OPNsense' && r.repository !== product().product_repository ? el('div', {class: 'opu-alert opu-alert--warn'}, [icon('fa-exclamation-triangle'), el('span', {text: s.thirdParty})]) : null],
+                                !trustedRepo(r.repository) ? el('div', {class: 'opu-alert opu-alert--warn'}, [icon('fa-exclamation-triangle'), el('span', {text: s.thirdParty})]) : null],
                             s.install, () => runJob('install/' + encodeURIComponent(r.name), fmt(s.installing, r.name)))}}, icon('fa-plus'))
                 ])
             ]);

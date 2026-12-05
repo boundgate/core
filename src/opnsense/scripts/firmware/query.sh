@@ -28,7 +28,7 @@
 
 LIC="BSD2CLAUSE"
 OS="FreeBSD"
-REPO="OPNsense"
+REPO="${PRODUCT}"
 SEP="|||"
 
 case "${1}" in

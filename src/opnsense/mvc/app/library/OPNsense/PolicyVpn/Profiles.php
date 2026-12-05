@@ -36,7 +36,7 @@ use OPNsense\Firewall\Util;
  *   windows      PowerShell script (Add-VpnConnection, IKEv2; gateway certificate + EAP-MSCHAPv2, or machine
  *                certificate when the tunnel has no EAP; IPsec parameters and split tunnel routes of the tunnel)
  *   apple        .mobileconfig, IKEv2 (pre-shared key or certificate, EAP)
- *   apple_ikev1  .mobileconfig, IKEv1 "Cisco IPSec" (group pre-shared key + XAuth)
+ *   apple_ikev1  .mobileconfig, IKEv1 built-in IPSec client (group pre-shared key + XAuth)
  * Unsigned, and never with the pre-shared key: it is entered on the device (placeholder in the Apple profile).
  */
 class Profiles
@@ -246,7 +246,7 @@ class Profiles
         $dict = '';
         if ($ikev1) {
             if ((string)$tunnel->ike_version !== '1' || !$psk || (string)$tunnel->xauth === 'disable') {
-                return ['error' => gettext('The IKEv1 profile ("Cisco IPSec") needs a tunnel with IKE version 1, a pre-shared key and XAuth.')];
+                return ['error' => gettext('The Apple IKEv1 profile needs a tunnel with IKE version 1, a pre-shared key and XAuth.')];
             }
             /* group name = the accepted peer ID (strongSwan "keyid:<group>" matches the KeyID Apple sends) */
             $group = preg_replace('/^keyid:/i', '', trim((string)$tunnel->peer_id));

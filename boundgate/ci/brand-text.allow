@@ -22,3 +22,12 @@ src/opnsense/mvc/app/models/OPNsense/Core/repositories/opnsense.xml | <descripti
 # application and device signatures: names of the upstream product's traffic and devices on the network
 src/opnsense/scripts/policy_appcontrol/catalogue.json | "FreeBSD / OPNsense updates"
 src/opnsense/scripts/policy_assets/fingerprints.json | "re": "
+
+# man pages: HISTORY sections date the utilities by the release of the platform they first appeared in
+src/man/man8/*.8 | (first appeared in|until|in) OPNsense \d+\.\d+
+
+# Suricata classifications of the application detection rulesets published by the OPNsense project
+src/opnsense/service/templates/OPNsense/IDS/classification.config | app detection by OPNsense|OPNsense Test Rules
+
+# platform repository rename: the upstream repository name the update tools keep using (technical identifier)
+src/opnsense/scripts/policy/platform_repository.sh | UPSTREAM=OPNsense

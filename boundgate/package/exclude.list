@@ -6,3 +6,8 @@
 opnsense/www/themes/opnsense
 opnsense/www/themes/opnsense-dark
 opnsense/www/themes/opnsense-auto
+
+# upstream artwork of the stock captive portal template (OPNsense and Deciso logos, OPNsense favicon); the
+# template's page no longer references them (rebrand inventory P1)
+opnsense/scripts/captiveportal/htdocs_default/images
+opnsense/scripts/captiveportal/htdocs_default/favicon

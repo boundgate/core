@@ -904,12 +904,14 @@ class FirmwareController extends ApiMutableModelControllerBase
         });
 
         $response['plugin'] = [];
+        /* Boundgate: the platform repository under the product's name */
+        $platform = json_decode(@file_get_contents('/usr/local/opnsense/version/core'), true)['product_platform_repository'] ?? 'OPNsense';
         foreach ($plugins as $plugin) {
             /* for any community repository, orphaned package or otherwise unknown force the lowest tier */
             $plugin['tier'] = '4';
 
             /* trusted repository handling */
-            if (in_array($plugin['repository'], ['OPNsense', 'SunnyValley']) && $plugin['provided'] == '1') {
+            if (in_array($plugin['repository'], ['OPNsense', 'SunnyValley', $platform]) && $plugin['provided'] == '1') {
                 $plugin['tier'] = $tiers[$plugin['name']];
             }
 

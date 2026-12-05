@@ -8,13 +8,18 @@ Files that only Boundgate adds (our modules, `boundgate/`, the slate theme) are 
 | File | Change | Inventory |
 |---|---|---|
 | `README.md` | replaced by the Boundgate README (product, downloads, documentation, licence and credit) | - |
-| `Mk/defaults.mk` | `CORE_REPOSITORY` (default `OPNsense`) and `CORE_UPSTREAM_VERSION` (default: the upstream tag) added to the replacements | V9, F6 |
-| `src/opnsense/version/core.in` | keys `product_repository`, `product_upstream_version` (and their `CORE_*` twins) | V9, F6 |
+| `Mk/defaults.mk` | `CORE_REPOSITORY`, `CORE_PLATFORM_REPOSITORY` (default `OPNsense`) and `CORE_UPSTREAM_VERSION` (default: the upstream tag) added to the replacements | V9, F6 |
+| `src/opnsense/version/core.in` | keys `product_repository`, `product_platform_repository`, `product_upstream_version` (and their `CORE_*` twins) | V9, F6 |
 | `LICENSE` | regenerated (`Scripts/license`): adds our copyright holder and the notices of bundled libraries in our files | section 11 |
 | `src/etc/config.xml.sample` | factory defaults: hostname `boundgate`, theme `slate`, NTP `0-3.pool.ntp.org`, root password `boundgate`; no stock filter rules, policy engine and Local-In on, LAN / WAN roles, administrative access HTTPS, HTTP, SSH and PING on LAN; sshd on with root and password login (the SSH of that administrative access; see boundgate/docs-internal/defaults-audit.md) | C3, N6, N7 |
 | `src/etc/rc.loader.d/20-brand` | loader brand and logo `boundgate` (files `src/root/boot/lua/brand-boundgate.lua`, `logo-boundgate.lua.in` are new) | C4, C5 |
 | `src/etc/inc/system.inc` | `system_firmware_configure()`: the boot console reports "Writing firmware settings: done." instead of the repository script names (one of them is the upstream project's) | C1 |
-| `src/etc/rc.syshook.d/early/99-selftest` | core package repository compared with `product_repository` | F8 |
+| `src/etc/rc.syshook.d/early/99-selftest` | core package repository compared with `product_repository`; `pkg` package compared with `product_platform_repository` | F8, F20 |
+| `src/etc/rc.syshook.d/upgrade/10-sanity.sh` | `pkg` package compared with `product_platform_repository` | F20 |
+| `src/opnsense/scripts/firmware/config.sh` (`PRODUCT`), `query.sh`, `check.sh` (`product_repo`) | platform repository name from `product_platform_repository` (base / kernel sets, `pkg` self-upgrade, package listing) | F20 |
+| `src/opnsense/scripts/firmware/product.php` | repository list leaves out the upstream names switched off for pkg | F20 |
+| `src/opnsense/mvc/app/controllers/OPNsense/Core/Api/FirmwareController.php` | plugin tiers also for the platform repository's product name | F20 |
+| `src/man/man8/opnsense-{beep,crypt,importer,installer,log,shell,version}.8` | `.Nd` (and FILES of opnsense-version) name the product; HISTORY keeps the upstream release numbers | C8 |
 | `src/etc/inc/plugins.inc.d/webgui.inc` | self-signed certificate subject `CN`, `O` only; empty `server.tag` | N1, N2 |
 | `src/etc/ssl/opnsense.cnf` | `nsComment` "Locally Generated ..." | N4 |
 | `src/opnsense/service/templates/OPNsense/Captiveportal/lighttpd-zone.conf` | empty `server.tag` | N3 |

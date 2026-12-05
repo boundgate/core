@@ -35,7 +35,9 @@ FLOCK="/usr/local/bin/flock"
 SELF=$(basename ${0%.sh})
 PKG="/usr/local/sbin/pkg"
 TEE="/usr/bin/tee -a"
-PRODUCT="OPNsense"
+# repository of the platform packages and sets (upstream: OPNsense), from the product file
+PRODUCT=$(jq -r '.product_platform_repository // "OPNsense"' /usr/local/opnsense/version/core 2> /dev/null)
+PRODUCT=${PRODUCT:-OPNsense}
 # repository of the core package (upstream: OPNsense), from the product file
 PRODUCT_REPOSITORY=$(jq -r '.product_repository // "OPNsense"' /usr/local/opnsense/version/core 2> /dev/null)
 PRODUCT_REPOSITORY=${PRODUCT_REPOSITORY:-OPNsense}

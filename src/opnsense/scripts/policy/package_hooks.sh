@@ -27,9 +27,10 @@
 # Package install steps of the product, called from the core package's +POST_INSTALL (configd running)
 # and +PRE_DEINSTALL:
 #
-#   package_hooks.sh install     migrations, product theme, filter reload, factory defaults
-#                                (factory_defaults.php)
-#   package_hooks.sh deinstall   stop the product's services
+#   package_hooks.sh install     migrations, product theme, platform repository name, filter reload, factory
+#                                defaults (factory_defaults.php)
+#   package_hooks.sh deinstall   stop the product's services, platform
+#                                repository back to its upstream name
 
 LOG=/var/db/ospolicy/package-hooks.log
 
@@ -64,6 +65,10 @@ install)
 	    'require_once("config.inc"); require_once("util.inc"); require_once("system.inc"); system_sysctl_configure();'
 	# only the product theme ships: point a missing or removed theme at it
 	step theme /usr/local/opnsense/scripts/policy/theme_default.php
+	# the platform package repository under the product's name: pkg uses the new name from its next run, the
+	# installed packages move to it once this pkg run has ended (platform_repository.sh)
+	step platform-repository /usr/local/opnsense/scripts/policy/platform_repository.sh sync
+	step platform-annotate /usr/local/opnsense/scripts/policy/platform_repository.sh annotate --defer
 	# configd has to know the product's actions (Local-In rollback, menu) before they are used
 	step configd /usr/sbin/service configd restart
 	# recompile the policy anchors with the code that was just installed
@@ -91,6 +96,11 @@ deinstall)
 		/usr/local/opnsense/scripts/policy_proxy/proxyctl.sh stop > /dev/null || true
 	fi
 	/sbin/ifconfig ospx0 > /dev/null 2>&1 && /sbin/ifconfig ospx0 destroy
+	# the platform repository goes back to its upstream name (the upstream core package expects it)
+	if [ -x /usr/local/opnsense/scripts/policy/platform_repository.sh ]; then
+		echo "Restoring the platform repository name"
+		/usr/local/opnsense/scripts/policy/platform_repository.sh restore --defer || true
+	fi
 	;;
 *)
 	echo "usage: ${0} install|deinstall" >&2

@@ -7,7 +7,7 @@
 #
 # Second part (brand-text-check.py): the upstream product name "OPNsense" in user-visible text of
 # shipped files (volt templates, JavaScript strings, XML labels and help, PHP/Python strings, console
-# script output). Identifiers (config root, namespace, paths, the repository name) and comments are
+# and rc script output, man pages, configd templates, *.in templates, data files). Identifiers (config root, namespace, paths, the repository name) and comments are
 # skipped; attribution and third-party sources are listed in brand-text.allow.
 #
 # Third part (copied-text-check.py): distinctive phrases of the reference firewall's GUI and documentation

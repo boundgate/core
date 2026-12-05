@@ -23,6 +23,9 @@ CORE_COPYRIGHT_YEARS?=	2026
 
 # repository the core package is installed from (firmware scripts, boot selftest)
 CORE_REPOSITORY?=	Boundgate
+# name under which pkg uses the platform repository (upstream OPNsense.conf: base and kernel sets, platform
+# packages and plugins, same URL and keys); src/opnsense/scripts/policy/platform_repository.sh
+CORE_PLATFORM_REPOSITORY?=	Boundgate-Platform
 
 # the platform series stays the upstream series (26.7), not the first two parts of the
 # calendar version; CORE_UPSTREAM_VERSION is the upstream release the tree is based on (boundgate/UPSTREAM, set by

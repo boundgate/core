@@ -2,7 +2,8 @@
 
 CORE=$(opnsense-version -n)
 PKG="/usr/local/sbin/pkg-static"
-PRODUCT="OPNsense"
+PRODUCT=$(jq -r '.product_platform_repository // "OPNsense"' /usr/local/opnsense/version/core 2> /dev/null)
+PRODUCT=${PRODUCT:-OPNsense}
 
 if [ -z "${CORE}" ]; then
 	echo "Could not determine core package name."

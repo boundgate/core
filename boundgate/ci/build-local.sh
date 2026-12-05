@@ -9,7 +9,7 @@
 # copied into the VM; the packages are copied back to OUTDIR.
 #
 # Environment: BG_BUILD_DIR (work directory, default /tmp/bgbuild), BG_MEM (MB, default 2048), BG_CPUS
-# (default 2), CORE_HASH / CORE_TREE (default: from git), CORE_UPSTREAM_VERSION (default: boundgate/UPSTREAM).
+# (default 2), BG_BUILD_PORT (SSH port of the build VM, default 10122), CORE_HASH / CORE_TREE (default: from git), CORE_UPSTREAM_VERSION (default: boundgate/UPSTREAM).
 # Host requirements: qemu-system-x86_64 with KVM, qemu-img, xz, genisoimage, ssh, git.
 set -eu
 
@@ -30,7 +30,7 @@ CORE_HASH=${CORE_HASH:-$(git rev-parse --short=9 HEAD)}
 CORE_TREE=${CORE_TREE:-$(git rev-parse 'HEAD^{tree}')}
 CORE_UPSTREAM_VERSION=${CORE_UPSTREAM_VERSION:-$(sh "${HERE}/release/upstream-record.sh" version)}
 
-SSH="ssh -i ${D}/id_ed25519 -p 10122 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o BatchMode=yes -o ConnectTimeout=10 root@127.0.0.1"
+SSH="ssh -i ${D}/id_ed25519 -p ${BG_BUILD_PORT:-10122} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o BatchMode=yes -o ConnectTimeout=10 root@127.0.0.1"
 
 cd "${D}"
 [ -s CHECKSUM.SHA256 ] || curl -sSfO "${URL}/CHECKSUM.SHA256"
@@ -63,7 +63,7 @@ EOF
 genisoimage -quiet -output seed.iso -volid cidata -joliet -rock seed/user-data seed/meta-data
 qemu-system-x86_64 -enable-kvm -cpu host -m "${BG_MEM:-2048}" -smp "${BG_CPUS:-2}" -name boundgate-build \
     -drive file=disk.qcow2,format=qcow2,if=virtio -drive file=seed.iso,format=raw,if=virtio,readonly=on \
-    -netdev user,id=n0,hostfwd=tcp:127.0.0.1:10122-:22 -device virtio-net-pci,netdev=n0 \
+    -netdev "user,id=n0,hostfwd=tcp:127.0.0.1:${BG_BUILD_PORT:-10122}-:22" -device virtio-net-pci,netdev=n0 \
     -display none -serial file:console.log -pidfile vm.pid -daemonize
 trap 'kill "$(cat "${D}/vm.pid")" 2> /dev/null || true' EXIT
 

@@ -73,8 +73,9 @@ CORE_SYSLOGNG?=	${_CORE_SYSLOGNG:S/./ /g:[1..2]:tW:S/ /./g}
 
 VERSIONFILE=	opnsense/version/core
 
-# repository of the core package and the upstream release it is based on
+# repository of the core package, of the platform packages and sets, and the upstream release it is based on
 CORE_REPOSITORY?=	OPNsense
+CORE_PLATFORM_REPOSITORY?=	OPNsense
 CORE_UPSTREAM_VERSION?=	${CORE_SOURCE:[1]}
 
 REPLACEMENTS=	CORE_ABI \
@@ -92,6 +93,7 @@ REPLACEMENTS=	CORE_ABI \
 		CORE_NICKNAME \
 		CORE_PACKAGESITE \
 		CORE_PKGVERSION \
+		CORE_PLATFORM_REPOSITORY \
 		CORE_PRODUCT \
 		CORE_PYTHON_DOT \
 		CORE_REPOSITORY \

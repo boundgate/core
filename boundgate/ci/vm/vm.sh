@@ -22,6 +22,7 @@
 #   vtnet3 DMZ   192.0.2.128/27 (isolated)
 #
 # Environment: BG_VM_DIR (work directory, default $RUNNER_TEMP/bgvm), BG_CACHE (image cache directory),
+# BG_SSH_PORT / BG_HTTPS_PORT (runner ports, default 10022 / 10443; another port pair runs a second VM),
 # BG_SERIES (default 26.7), BG_MEM (MB, default 6144), BG_CPUS (default 4), BG_IMAGE (a Boundgate image to
 # boot instead of the upstream nano image: nano .img[.bz2] or an installed disk .qcow2).
 set -eu
@@ -34,6 +35,8 @@ SERIES=${BG_SERIES:-26.7}
 MIRROR=https://pkg.opnsense.org/releases/${SERIES}
 MEM=${BG_MEM:-6144}
 CPUS=${BG_CPUS:-4}
+SSH_PORT=${BG_SSH_PORT:-10022}
+HTTPS_PORT=${BG_HTTPS_PORT:-10443}
 # sha256 of the upstream release signing key OPNsense-<series>.pub (trust anchor of the image download)
 PUBKEY_SHA256_26_7=9f3b76ffef38fb6405595038b324b61043c9a2c375ae5c151d628508e9a845ce
 
@@ -47,7 +50,7 @@ fail()
 
 sshcmd()
 {
-	ssh -i "${D}/id_ed25519" -p 10022 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+	ssh -i "${D}/id_ed25519" -p "${SSH_PORT}" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
 	    -o LogLevel=ERROR -o ServerAliveInterval=30 -o ConnectTimeout=10 -o BatchMode=yes root@127.0.0.1 "$@"
 }
 
@@ -118,7 +121,7 @@ creds()
 		echo "BG_USER_PASS=${USER_PASS}"
 		echo "BG_PSK_BRANCH=${PSK1}"
 		echo "BG_PSK_RA=${PSK2}"
-		echo "BG_URL=https://127.0.0.1:10443"
+		echo "BG_URL=https://127.0.0.1:${HTTPS_PORT}"
 	} > "${D}/creds.env"
 	if [ -n "${GITHUB_ACTIONS:-}" ]; then
 		for V in "${ROOT_PASS}" "${API_SECRET}" "${USER_PASS}" "${PSK1}" "${PSK2}"; do
@@ -137,7 +140,7 @@ start()
 	# shellcheck disable=SC2086
 	qemu-system-x86_64 -enable-kvm -cpu host -m "${MEM}" -smp "${CPUS}" -name boundgate-ci \
 	    -drive file="${D}/disk.qcow2",format=qcow2,if=virtio,cache=unsafe ${EXTRA} \
-	    -netdev "user,id=lan,net=192.0.2.0/25,host=192.0.2.2,dhcpstart=192.0.2.100,ipv6=off,hostfwd=tcp:127.0.0.1:10443-192.0.2.1:443,hostfwd=tcp:127.0.0.1:10022-192.0.2.1:22" \
+	    -netdev "user,id=lan,net=192.0.2.0/25,host=192.0.2.2,dhcpstart=192.0.2.100,ipv6=off,hostfwd=tcp:127.0.0.1:${HTTPS_PORT}-192.0.2.1:443,hostfwd=tcp:127.0.0.1:${SSH_PORT}-192.0.2.1:22" \
 	    -device virtio-net-pci,netdev=lan,mac=52:54:00:b6:00:10 \
 	    -netdev "user,id=wan,net=203.0.113.0/28,host=203.0.113.1,dns=203.0.113.3,dhcpstart=203.0.113.9,ipv6=off" \
 	    -device virtio-net-pci,netdev=wan,mac=52:54:00:b6:00:11 \

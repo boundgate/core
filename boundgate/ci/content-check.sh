@@ -3,6 +3,11 @@
 # Content check: the product must not carry the names of the reference firewall's vendor
 # (company, product and service names, also as identifiers, CSS classes or config keys).
 #
+# Second part (brand-text-check.py --vendors): the names of other firewall and VPN vendors must not
+# appear in user-visible text of the shipped files of a tree with src/ (GUI, API, console, man pages,
+# templates). Factual names (protocol attributes, catalogues of real services and devices) are listed
+# in vendor-text.allow.
+#
 # usage: content-check.sh [ROOT ...]
 #   ROOT defaults to the core tree this script lives in, plus ../os-policy next to it
 #   while the plugin is still a separate tree. Paths listed in content-check.allow
@@ -71,6 +76,10 @@ for ROOT in "$@"; do
 		FOUND=1
 	done
 	IFS=${OLDIFS}
+	if [ -d "${ROOT}/src" ] && ! python3 "${HERE}/brand-text-check.py" --vendors "${ROOT}" "${HERE}/vendor-text.allow"; then
+		echo "content-check: vendor names in user-visible text of ${ROOT} (see vendor-text.allow)" >&2
+		FOUND=1
+	fi
 done
 
 if [ ${FOUND} -ne 0 ]; then

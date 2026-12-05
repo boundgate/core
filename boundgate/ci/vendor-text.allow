@@ -1,0 +1,21 @@
+# Allow-list for brand-text-check.py --vendors (run by content-check.sh): names of other firewall and VPN
+# vendors in user-visible text. One entry per line: "<shell glob relative to the core tree> | <Python
+# regex on the line>"; without " | regex" the whole file is allowed. Only factual names that cannot be
+# avoided belong here; every entry needs a reason. Our own wording names no vendor: describe the
+# behaviour or the client ("Apple built-in client (IKEv1)"), not a vendor's product.
+
+# protocol name: "Cisco Unity" is the IKEv1 vendor ID / mode-config extension and the strongSwan
+# setting (charon.cisco_unity) of that name (stock IPsec settings form)
+src/opnsense/mvc/app/controllers/OPNsense/IPsec/forms/settings.xml | Cisco Unity
+
+# data source attribution: the ClamAV signature databases are published by Cisco Talos
+src/opnsense/mvc/app/library/OPNsense/PolicyUpdates/Providers/Antivirus.php | ClamAV signature databases \(Cisco Talos\)
+
+# catalogues of real internet services and applications: the operator of a service is factual data
+src/opnsense/mvc/app/library/OPNsense/PolicyIsdb/catalog.json
+src/opnsense/scripts/policy_appcontrol/catalogue.json
+
+# device identification data: recognises network devices by LLDP/CDP/DHCP/SNMP strings, vendor domains
+# and SNMP enterprise numbers, which carry the manufacturer's name
+src/opnsense/scripts/policy_assets/fingerprints.json
+src/opnsense/scripts/policy_assets/fingerprints_vendor_domains.json

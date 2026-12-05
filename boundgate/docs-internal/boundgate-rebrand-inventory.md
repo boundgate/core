@@ -33,7 +33,7 @@ Decisions D1-D13 are final (section 15). The config root `<opnsense>`, the PHP n
 |---|---|---|
 | Identity (V1-V9) | `boundgate/package/product.mk` (read before the Makefile: `make -f boundgate/package/product.mk -f Makefile ...`), `CORE_REPOSITORY` / `CORE_UPSTREAM_VERSION` and the keys `product_repository`, `product_upstream_version`; `boundgate/package/render.sh` renders any `.in` template with these values (checked with bmake: `boundgate-2026.12.011530`, series 26.7, upstream 26.7.10, repository Boundgate, conflicts incl. `os-theme-*`) | `Mk/defaults.mk`, `src/opnsense/version/core.in`, `boundgate/package/*` |
 | Copyright holder (D2) | "Boundgate contributors": product file, footer, licence page first line, 757 file headers of our code (were "the OPNsense fork contributors" / "os-policy contributors"), `LICENSE` regenerated | |
-| Artwork (G5) | **placeholder** wordmark (theme font Source Sans Pro Semibold converted to outlines), mark (a boundary with a gateway in its lower edge) and favicon, slate theme only; generator `boundgate/tools/artwork/placeholder.py`. **Final artwork is pending the user** | `themes/slate/build/images/{default-logo.svg,icon-logo.svg,favicon.png}` |
+| Artwork (G5) | final wordmark (mark plus "Boundgate" in Source Sans Pro Semibold converted to outlines), mark (a boundary with a gateway in its lower edge) and favicon (white mark on a #C03E14 tile), identical to boundgate.org and docs.boundgate.org; reference files and their uses in `boundgate/tools/artwork/` (README); boot logo proportions match the mark; stock captive portal without upstream favicon (upstream images excluded from the package) | `themes/slate/build/images/{default-logo.svg,icon-logo.svg,favicon.png}`, `logo-boundgate.lua.in`, `htdocs_default/index.html`, `exclude.list` |
 | Slate theme (H1-H3, I13) | About dialog: product, version, based on OPNsense x, hostname, user, credits paragraph, links Licence / Documentation / Source code; user menu and hostname fallback without the upstream name; Help menu "Report a problem"; dashboard widgets show "Boundgate x (based on OPNsense y)" | `theme.js`, `main.css`, `_slate.scss`, `default.volt`, `PolicyStatus*.js`, `status.py` |
 | Firmware (F6-F8, F11, F12, F17, H4, H5) | `PRODUCT_REPOSITORY` from the product file in the firmware scripts and the boot selftest (**fixes the "core package is from an untrusted source" warning** for a core installed from the Boundgate repository; tested on the lab both ways); type switch `-t` only for the upstream core; health check accepts dependencies from the product repository; announcements from `boundgate.org/announcements.xml`; connectivity check without the forum; upgrade notice; our firmware view shows the product package, hides `os-theme-*` plugins, product texts instead of "os-policy" | `scripts/firmware/*.sh`, `99-selftest`, `upgrade.html.in`, `firmware_view.js`, `PolicyUpdates/index.volt` |
 | Reporting (section 17) | `crash_reporter.php` replaced by the review page: redacted, editable report, title, "I reviewed" checkbox, Open GitHub issue (prefilled `template=bug_report.yml`, `title`, `version`, `logs`; URL capped at 6 000 characters with a truncation marker, D4), Copy, Download (`<product>-report-<time>.txt`, with redacted dmesg), Dismiss; no upload, no contact e-mail; security notice with the advisory link. Collector and redaction `scripts/policy_report/issue_report.py` (IPv4/IPv6 tokens, MAC, host and domain names and FQDNs from the configuration, e-mail, user names, secrets, PEM, base64, serial numbers; kernel panic summary from textdumps / crashinfo, included and editable, D4), unit tests `boundgate/tests/issue_report_test.py`. Lab: the report built from the waiting `PHP_errors.log` showed 4 IPv4, 2 IPv6, 6 MAC addresses and 8 serial numbers redacted; the issue URL was built (2 899 characters) and not opened | `src/www/crash_reporter.php`, `issue_report.py` |
@@ -59,6 +59,8 @@ Decisions D1-D13 are final (section 15). The config root `<opnsense>`, the PHP n
 
 ### 0.3 Not done / pending
 
+* Stock System > Firmware page (`firmware.volt`, being replaced): its "third party software" notice still compares
+  with the literal `OPNsense`; our firmware view accepts the platform name.
 * Own core repository plumbing that needs `pkg.boundgate.org`: `repos/Boundgate.php`, `repositories/boundgate.xml`,
   hiding the subscription and business options of the stock mirror list (F13, F14, G14), our changelog feed
   (F10: the release notes still show upstream's changelog). Phase 2 of the fork design.
@@ -66,13 +68,15 @@ Decisions D1-D13 are final (section 15). The config root `<opnsense>`, the PHP n
   configuration not regenerated (portal `Server` header changes on the next portal reconfigure); the lab keeps the
   upstream core package, so `product_id` stays `opnsense` and the D1 syslog program name `boundgate` is only seen
   with the packaged core.
-* CI: the second rule of step 12 (user-visible `OPNsense` outside attribution places) is not implemented; the
-  endpoint rule is (`brand-check.sh`).
+* CI: both rules of step 12 are implemented (`brand-check.sh`, `brand-text-check.py`, also man pages, service
+  templates, `*.in` templates and data files since 2026-12-05); third-party firewall / VPN vendor names in
+  user-visible text are checked by `brand-text-check.py --vendors` (`vendor-text.allow`: factual exceptions such as
+  the Cisco Unity IKEv1 setting, the Cisco Talos feed credit, service and device catalogues).
 * Stock page removal (section 19), docs pages for DNS, addresses and the API.
 
 ### 0.4 User tasks
 
-* **Final artwork** (logo, mark, favicon) to replace the placeholders in `themes/slate/build/images/`.
+* Artwork: decided 2026-12-01, the boundgate.org wordmark, mark and favicon are final; reference files in `boundgate/tools/artwork/`.
 * Apply for an **IANA Private Enterprise Number** (D8, free) for DUID-EN; until then the upstream number stays.
 * Apply for an NTP Pool **vendor zone** `boundgate.pool.ntp.org` (D5 follow-up).
 * The project has no e-mail addresses: `CORE_MAINTAINER` is the GitHub no-reply address of the boundgate account; all contact runs through GitHub issues and private vulnerability reporting. Confirm the response targets in
@@ -172,7 +176,7 @@ literals, links and artwork.
 | C5 | `src/root/boot/lua/brand-opnsense.lua` + `src/etc/rc.loader.d/20-brand` (`loader_brand="opnsense"`, `loader_logo="hourglass"`) | ASCII "OPNsense" loader brand | RENAME | new `brand-boundgate.lua`; change the two values in `20-brand` (one 3-line file) | 0 |
 | C6 | `src/etc/rc.subr.d/livemode:85` | "Welcome! OPNsense is running in live mode" | RENAME | automatic via V2 (`product->name()`) | 2 |
 | C7 | `src/sbin/opnsense-shell`, `opnsense-version`, `opnsense-importer`, `opnsense-installer`, `opnsense-log`, `opnsense-crypt`, `opnsense-beep` | command names | KEEP | used by scripts, upstream packages and documentation; not presented as the product | - |
-| C8 | `src/man/man8/opnsense-*.8` (7 pages) | `.Nd OPNsense ... utility`, "first appeared in OPNsense x" | KEEP | historical and factual; optional wording change later | low |
+| C8 | `src/man/man8/opnsense-*.8` (7 pages) | `.Nd OPNsense ... utility`, "first appeared in OPNsense x" | DONE (2026-12-05) | `.Nd` names Boundgate, `opnsense-version.8` FILES "Boundgate packages"; command names, paths, copyright, AUTHORS and the HISTORY release numbers kept; `brand-text-check.py` scans `src/man` | low |
 | C9 | package `opnsense-installer` (`/usr/libexec/bsdinstall/opnsense*`, separate upstream repository) | `bsddialog --backtitle "OPNsense Installer"` (about 15 places) | RENAME at image build | `boundgate/ci/image/remaster.sh` replaces exactly the string `"OPNsense Installer"` with `"Boundgate Setup"` in the installer scripts and the partition editor binaries (`partedit`, `scriptedpart`, NUL-padded) of our images (no installer fork; product name and version on the screens come from `opnsense-version`); the installed package keeps upstream's text, only the live media show the installer (fork design 2.6) | 0 |
 | C10 | image names and volume labels (`OPNsense-26.7-dvd-amd64.iso`, `OPNsense_Install`, `OPNsense_Nano`) | upstream images | RENAME | own images `Boundgate-<version>-{dvd,vga,serial,nano}-amd64.{iso,img}.bz2` and `-vm-amd64.qcow2`, labels `Boundgate_Install` / `BOUNDGATE_INSTALL` / `Boundgate_Nano` (fork design 2.6) | 0 |
 | C11 | kernel ident (`uname -v`: `stable/26.7-n284337-...`), also LLDP and SNMP sysDescr default | upstream kernel build string | KEEP | base and kernel stay upstream sets | n/a |
@@ -226,6 +230,7 @@ literals, links and artwork.
 | F17 | `src/opnsense/data/firmware/upgrade.html.in` | "OPNsense 26.7 has reached its end of life ... in the forums" | RENAME/REDIRECT | product name and our release-notes link | 0 |
 | F18 | version file `/usr/local/opnsense/version/core` (lab: `product_name OPNsense`, `product_id opnsense`, `product_website https://opnsense.org/`) | generated | RENAME | automatic via section 2 | - |
 | F19 | `opnsense-update`, `opnsense-bootstrap`, `opnsense-code`, `opnsense-patch` (package `opnsense-update`, `PRODUCT="OPNsense"`, `SITE=https://github.com`, account `opnsense`) | upstream tools | KEEP | not forked (fork design 2.7); `opnsense-patch`/`opnsense-code` keep working for upstream repositories | - |
+| F20 | upstream repository name `OPNsense` (pkg `%R`, "Updating OPNsense repository catalogue", Firmware > Packages, repository list) | separate "OPNsense" repository on every firewall | RENAME (done 2026-12-05) | pkg uses the platform repository as `Boundgate-Platform` (`product_platform_repository`): `scripts/policy/platform_repository.sh` writes `Boundgate-Platform.conf` (and `-aux`) as a copy of `OPNsense.conf` (same URL, fingerprints, priority, state) after every firmware configuration (`firmware/repos/Platform.sh`), at boot (`rc.syshook.d/early/50-platform-repository`) and on package install, switches the upstream names off for pkg in `zz-platform-repository.conf` and re-annotates installed packages (`pkg annotate -M repository`, idempotent; deferred until pkg has ended when run from the package script; reversed on deinstall). `OPNsense.conf`, its `.shadow` sample and the fingerprints stay: `opnsense-update` rewrites that file for mirror / flavour / type and addresses it by name (`-t`, package sets of major upgrades: `pkg -r OPNsense` still uses a switched-off repository), `opnsense-verify` verifies the base / kernel / changelog sets against it. Remaining upstream name: the boot line "Writing firmware settings: OPNsense Platform" (script names of `firmware/repos/`) | - |
 
 ---
 

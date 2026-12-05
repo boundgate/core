@@ -5,6 +5,10 @@ usage: integration.py [--expect-version VERSION] [--only CHECK[,CHECK...]] [--re
 
 Checks (in this order):
   product     installed product, version, package database consistency
+  repository  the platform repository under the product's name (Boundgate-Platform): pkg configuration, the
+              upstream name switched off for pkg but kept for the update tools, no installed package left on
+              the upstream name, firmware API names, signed set verification, pkg upgrade -n neither
+              removes nor downgrades anything
   install     package install steps completed, migrations re-run cleanly
   defaults    factory defaults: policy engine and Local-In on, stock filter rules never loaded, AntiVirus always on, inspection CA,
               GeoIP country data (Geo Blocking available), the firewall resolves pkg.boundgate.org; scenario
@@ -98,6 +102,74 @@ def check_product(args):
     product = ver.get("product", {}) if isinstance(ver, dict) else {}
     return "boundgate %s (pkg: %s), firmware API product %s" % (
         version, info, product.get("product_name", "?") if isinstance(product, dict) else "?")
+
+
+PLATFORM_REPO = "Boundgate-Platform"
+REPOS_DIR = "/usr/local/etc/pkg/repos"
+
+
+def repo_url(conf):
+    out = ssh("sed -n 's/^[[:space:]]*url:[[:space:]]*\"\\(.*\\)\",*$/\\1/p' %s/%s" % (REPOS_DIR, conf)).strip()
+    expect(out, "no url in %s/%s" % (REPOS_DIR, conf))
+    return out
+
+
+def check_repository(args):
+    # the hook of the package install moves the installed packages in the background once pkg has ended
+    ssh("I=0; while pgrep -qf platform_repository && [ $I -lt 120 ]; do sleep 2; I=$((I+2)); done", timeout=300)
+    platform = ssh("jq -r .product_platform_repository /usr/local/opnsense/version/core").strip()
+    expect(platform == PLATFORM_REPO, "product_platform_repository is %r, expected %r" % (platform, PLATFORM_REPO))
+    # pkg: the product's name active, the upstream name switched off, same URL and keys as the upstream file
+    conf = ssh("pkg -vv 2>&1")
+    blocks = dict(re.findall(r"(?m)^  ([A-Za-z0-9_-]+): \{\n(.*?)^  \}", conf, re.S))
+    expect(PLATFORM_REPO in blocks, "pkg does not know the repository %s:\n%s" % (PLATFORM_REPO, conf[-3000:]))
+    expect(re.search(r"enabled\s*:\s*yes", blocks[PLATFORM_REPO]), "%s is not enabled" % PLATFORM_REPO)
+    expect("OPNsense" in blocks and re.search(r"enabled\s*:\s*no", blocks["OPNsense"]),
+           "the upstream repository name OPNsense is not switched off for pkg")
+    expect(repo_url("%s.conf" % PLATFORM_REPO) == repo_url("OPNsense.conf"),
+           "%s.conf and OPNsense.conf point to different URLs" % PLATFORM_REPO)
+    keys = ssh("grep -h -e fingerprints: -e signature_type: -e priority: %s/OPNsense.conf %s/%s.conf | sort | uniq -c"
+               % (REPOS_DIR, REPOS_DIR, PLATFORM_REPO))
+    expect(all(line.split()[0] == "2" for line in keys.strip().splitlines()),
+           "signature settings or priority differ between OPNsense.conf and %s.conf:\n%s" % (PLATFORM_REPO, keys))
+    # the firmware settings writer (opnsense-update -sd via OPNsense.php) runs first, the copy follows it
+    ssh("/usr/local/etc/rc.configure_firmware > /dev/null")
+    expect(repo_url("%s.conf" % PLATFORM_REPO) == repo_url("OPNsense.conf"),
+           "the copy did not follow the firmware settings writer")
+    # no installed package pinned to the upstream name; pkg itself on the platform repository
+    repos = ssh("pkg query -a '%R' | sort | uniq -c")
+    expect(not re.search(r"(?m)^\s*\d+ OPNsense(-aux)?$", repos),
+           "installed packages still on the upstream repository name:\n" + repos)
+    pkgrepo = ssh("pkg query %R pkg").strip()
+    expect(pkgrepo == PLATFORM_REPO, "pkg is annotated with repository %r" % pkgrepo)
+    # the update tools: catalogue of the product's name, mirror, set signature check (opnsense-verify uses
+    # OPNsense.conf by name), base and kernel set check
+    out = ssh("pkg update -f 2>&1; echo EXIT=$?")
+    expect("EXIT=0" in out and ("%s repository" % PLATFORM_REPO) in out and "OPNsense repository" not in out,
+           "pkg update:\n" + out[-2000:])
+    mirror = ssh("opnsense-update -M").strip()
+    expect(mirror and mirror.split("/${ABI}")[0] in repo_url("%s.conf" % PLATFORM_REPO).replace("pkg+", ""),
+           "opnsense-update -M %r does not match %s.conf" % (mirror, PLATFORM_REPO))
+    out = ssh("/usr/local/opnsense/scripts/firmware/changelog.sh fetch 2>&1; echo EXIT=$?", timeout=300)
+    expect("EXIT=0" in out, "signed changelog set did not verify (opnsense-verify):\n" + out[-2000:])
+    out = ssh("opnsense-update -c -bk; echo EXIT=$?; opnsense-update -vb; opnsense-version -v base", check=False)
+    expect(re.search(r"EXIT=[01]\b", out), "base / kernel set check failed:\n" + out[-2000:])
+    # firmware API: sets and packages under the product's names, no upstream repository listed
+    info = bgapi.get("/api/core/firmware/info")
+    names = set(p.get("repository") for p in info.get("package", []) if p.get("installed", "1") == "1")
+    expect("OPNsense" not in names, "firmware API lists packages of the repository OPNsense")
+    sets = [p for p in info.get("package", []) if p.get("name") in ("base", "kernel")]
+    expect(sets and all(p.get("repository") == PLATFORM_REPO for p in sets),
+           "base / kernel sets not listed under %s: %s" % (PLATFORM_REPO, sets))
+    listed = (info.get("product") or {}).get("product_repos", "")
+    expect(PLATFORM_REPO in listed and not re.search(r"(^|, )OPNsense(-aux)? ", listed),
+           "firmware repositories: %r" % listed)
+    # an upgrade from the renamed repository neither removes nor downgrades anything
+    plan = ssh("pkg upgrade -n 2>&1; true", timeout=900)
+    expect(not re.search(r"(?m)^(Installed packages to be REMOVED|Installed packages to be DOWNGRADED)", plan),
+           "pkg upgrade would remove or downgrade packages:\n" + plan[-3000:])
+    return "%s active (OPNsense switched off for pkg); packages per repository: %s" % (
+        PLATFORM_REPO, ", ".join(" ".join(l.split()[::-1]) for l in repos.strip().splitlines()))
 
 
 def check_install(args):
@@ -912,7 +984,7 @@ def check_phplog(args):
     return "no PHP errors logged"
 
 
-CHECKS = ["product", "install", "defaults", "unit", "configd", "filter", "api", "match", "gui", "console",
+CHECKS = ["product", "repository", "install", "defaults", "unit", "configd", "filter", "api", "match", "gui", "console",
           "natmode", "nat", "restore", "guestagent", "pqc", "phplog"]
 
 

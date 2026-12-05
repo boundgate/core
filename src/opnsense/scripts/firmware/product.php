@@ -38,6 +38,13 @@ if ($ret != null) {
     $ret['product_mirror'] = preg_replace('/\/[a-z0-9]{8}(-[a-z0-9]{4}){3}-[a-z0-9]{12}\//i', '/${SUBSCRIPTION}/', shell_safe('opnsense-update -M'));
     $ret['product_time'] = date('D M j H:i:s T Y', filemtime('/usr/local/opnsense/www/index.php'));
     $repos = shell_safe('opnsense-verify -l', [], true);
+    /* Boundgate: the upstream names of the platform repository are switched off for pkg (platform_repository.sh) */
+    if (($ret['product_platform_repository'] ?? 'OPNsense') != 'OPNsense') {
+        $off = @file_get_contents('/usr/local/etc/pkg/repos/zz-platform-repository.conf');
+        $repos = array_values(array_filter($repos, function ($repo) use ($off) {
+            return $off === false || !preg_match('/^' . preg_quote(explode(' ', $repo)[0], '/') . ': \{ enabled: no \}$/m', $off);
+        }));
+    }
     sort($repos);
     $ret['product_log'] = empty(shell_safe('opnsense-update -G')) ? 0 : 1;
     $ret['product_repos'] = implode(', ', $repos);
