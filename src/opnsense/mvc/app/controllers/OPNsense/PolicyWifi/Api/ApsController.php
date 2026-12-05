@@ -45,7 +45,7 @@ class ApsController extends ApiMutableModelControllerBase
     use AutoApplyTrait;
 
     /* read only actions clients may POST */
-    public static $ospReadActions = ['discover', 'hostkey', 'status', 'planning'];
+    public static $ospReadActions = ['discover', 'hostkey', 'status', 'planning', 'firmware', 'firmwareCheck'];
 
     protected static $internalModelName = 'ap';
     protected static $internalModelClass = 'OPNsense\PolicyWifi\PolicyWifi';
@@ -57,12 +57,20 @@ class ApsController extends ApiMutableModelControllerBase
     {
         $status = Controller::status((int)$this->request->get('max_age', 'int', 15));
         $plan = Controller::plan();
+        $firmware = Controller::firmware();
+        $fwRunning = !empty($firmware['job']['running']) ? (string)($firmware['job']['current']['uuid'] ?? '') : '';
         $result = $this->searchBase('aps.ap', null, 'name');
         foreach ($result['rows'] as &$row) {
             $s = Controller::apStatus($status, $row['uuid']);
             $row['online'] = $s === null ? '' : ($s['online'] ? '1' : '0');
             $row['model'] = $s['model'] ?? '';
             $row['firmware'] = isset($s['release']) ? 'OpenWrt ' . $s['release'] : '';
+            $fw = $firmware['aps'][$row['uuid']] ?? [];
+            $row['fw_state'] = (string)($fw['state'] ?? '');
+            $row['fw_available'] = (string)($fw['available'] ?? '');
+            $row['fw_reason'] = (string)($fw['reason'] ?? '');
+            $row['fw_upgrade'] = $fw['upgrade'] ?? null;
+            $row['fw_running'] = $fwRunning === $row['uuid'];
             $row['clients'] = $s === null ? '' : (string)count($s['clients'] ?? []);
             $row['uptime'] = $s['uptime'] ?? '';
             $row['status_message'] = $s['message'] ?? '';
@@ -130,7 +138,7 @@ class ApsController extends ApiMutableModelControllerBase
 
     protected function autoApplyPattern(): string
     {
-        return '/^(set(?!Planning)|toggle)/i';
+        return '/^(set(?!Planning|Firmware)|toggle)/i';
     }
 
     protected function autoApplyRun(): array
@@ -351,6 +359,110 @@ class ApsController extends ApiMutableModelControllerBase
         }
         $this->throwReadOnly();
         return Controller::planNow();
+    }
+
+    /**
+     * access point firmware: per access point the installed and available OpenWrt release, how it is upgraded,
+     * the last check, the running or last upgrade run, recent events and the firmware settings
+     */
+    public function firmwareAction()
+    {
+        $mdl = $this->getModel();
+        $data = Controller::firmware();
+        $names = [];
+        foreach ($mdl->aps->ap->iterateItems() as $uuid => $ap) {
+            $names[$uuid] = ['name' => (string)$ap->name, 'address' => (string)$ap->address,
+                'enabled' => (string)$ap->enabled, 'adopted' => (string)$ap->hostkey !== ''];
+        }
+        $rows = [];
+        foreach ($names as $uuid => $ap) {
+            $fw = $data['aps'][$uuid] ?? [];
+            $rows[] = array_merge($ap, [
+                'uuid' => $uuid, 'state' => (string)($fw['state'] ?? ''), 'reason' => (string)($fw['reason'] ?? ''),
+                'current' => (string)($fw['current'] ?? ''), 'available' => (string)($fw['available'] ?? ''),
+                'newest' => (string)($fw['newest'] ?? ''), 'owut' => !empty($fw['owut']),
+                'model' => (string)($fw['model'] ?? ''), 'target' => (string)($fw['target'] ?? ''),
+                'checked' => $fw['checked'] ?? null, 'reachable' => $fw['reachable'] ?? null,
+                'upgrade' => $fw['upgrade'] ?? null,
+            ]);
+        }
+        $general = $mdl->general;
+        return [
+            'rows' => $rows, 'checked' => $data['checked'] ?? null, 'error' => (string)($data['error'] ?? ''),
+            'releases' => $data['releases'] ?? (object)[], 'job' => empty($data['job']) ? null : $data['job'],
+            'events' => array_reverse(array_slice($data['events'] ?? [], -50)),
+            'available' => count(array_filter($rows, fn($r) => $r['state'] === 'available' && $r['enabled'] === '1')),
+            'settings' => [
+                'fw_series' => (string)$general->fw_series, 'fw_auto' => (string)$general->fw_auto,
+                'fw_days' => (string)$general->fw_days, 'fw_start' => (string)$general->fw_start,
+                'fw_end' => (string)$general->fw_end,
+            ],
+        ];
+    }
+
+    /**
+     * check the firmware of all (or one) access points now
+     */
+    public function firmwareCheckAction($uuid = 'all')
+    {
+        if (!$this->request->isPost()) {
+            return ['status' => 'failed'];
+        }
+        $which = preg_match('/^[0-9a-f-]{36}$/', (string)$uuid) ? (string)$uuid : 'all';
+        return Controller::firmwareCheck($which, $this->getModel());
+    }
+
+    /**
+     * upgrade one access point, or all with an available release one after the other ("all"), in the
+     * background; the progress is in firmware
+     */
+    public function upgradeAction($uuid = 'all')
+    {
+        if (!$this->request->isPost()) {
+            return ['status' => 'failed'];
+        }
+        $this->throwReadOnly();
+        $which = preg_match('/^[0-9a-f-]{36}$/', (string)$uuid) ? (string)$uuid : 'all';
+        if ($which !== 'all' && $this->getModel()->getNodeByReference('aps.ap.' . $which) === null) {
+            return ['status' => 'failed', 'message' => gettext('Unknown access point.')];
+        }
+        $result = Controller::firmwareUpgrade($which, 'manual', '', $this->getModel());
+        if (($result['status'] ?? '') === 'busy') {
+            $result['message'] = gettext('An access point upgrade is already running.');
+        }
+        return $result;
+    }
+
+    /**
+     * firmware settings: release series and automatic upgrades in a maintenance window
+     * (POST general[fw_series|fw_auto|fw_days|fw_start|fw_end])
+     */
+    public function setFirmwareAction()
+    {
+        if (!$this->request->isPost()) {
+            return ['result' => 'failed'];
+        }
+        $this->throwReadOnly();
+        $mdl = $this->getModel();
+        $post = $this->request->getPost('general');
+        $fields = ['fw_series', 'fw_auto', 'fw_days', 'fw_start', 'fw_end'];
+        $mdl->general->setNodes(array_intersect_key(is_array($post) ? $post : [], array_flip($fields)));
+        $validations = [];
+        foreach ($mdl->performValidation() as $msg) {
+            if (str_starts_with($msg->getField(), 'general.')) {
+                $validations[$msg->getField()] = $msg->getMessage();
+            }
+        }
+        if ((string)$mdl->general->fw_auto === '1' && (string)$mdl->general->fw_start === (string)$mdl->general->fw_end) {
+            $validations['general.fw_end'] = gettext('The window must end after it starts.');
+        }
+        if (!empty($validations)) {
+            return ['result' => 'failed', 'validations' => $validations];
+        }
+        $mdl->serializeToConfig();
+        Config::getInstance()->save();
+        (new \OPNsense\Core\Backend())->configdRun('cron restart');
+        return ['result' => 'saved'];
     }
 
     /**

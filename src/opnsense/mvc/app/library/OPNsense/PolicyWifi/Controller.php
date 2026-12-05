@@ -301,6 +301,42 @@ class Controller
     }
 
     /**
+     * access point firmware: installed / available release per access point, last check, upgrade run, events
+     * (scripts/policy_wifi/apfirmware.py)
+     * @return array
+     */
+    public static function firmware(): array
+    {
+        $data = self::backend('fwstatus', [], 30);
+        return isset($data['status']) && $data['status'] === 'failed' ? ['aps' => [], 'error' => $data['message'] ?? ''] : $data;
+    }
+
+    /**
+     * check the access points' firmware now (installed release over SSH, available releases from the OpenWrt
+     * upgrade server)
+     * @param string $which access point uuid or "all"
+     */
+    public static function firmwareCheck(string $which = 'all', ?PolicyWifi $mdl = null): array
+    {
+        $mdl = $mdl ?? new PolicyWifi();
+        self::export($mdl);
+        return self::backend('fwcheck', [$which, (string)$mdl->general->fw_series], 180);
+    }
+
+    /**
+     * start an upgrade run in the background (one access point, or rolling over all with an available release)
+     * @param string $which access point uuid or "all"
+     * @param string $trigger manual | schedule
+     * @param string $until end of the maintenance window (HH:MM) or ''
+     */
+    public static function firmwareUpgrade(string $which, string $trigger = 'manual', string $until = '', ?PolicyWifi $mdl = null): array
+    {
+        $mdl = $mdl ?? new PolicyWifi();
+        self::export($mdl);
+        return self::backend('fwupgrade', [$which, $trigger, (string)$mdl->general->fw_series, $until], 60);
+    }
+
+    /**
      * status row of an access point by uuid
      */
     public static function apStatus(array $status, string $uuid): ?array

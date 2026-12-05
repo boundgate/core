@@ -1,6 +1,6 @@
 <model>
     <mount>//OPNsense/PolicyWifi</mount>
-    <version>1.0.1</version>
+    <version>1.0.2</version>
     <description>WiFi controller: managed access points (OpenWrt), SSIDs, AP profiles and personal keys</description>
     <items>
         <general>
@@ -26,6 +26,47 @@
                 <MinimumValue>1</MinimumValue>
                 <MaximumValue>24</MaximumValue>
             </plan_hours>
+            <!-- access point firmware (scripts/policy_wifi/apfirmware.py): which release counts as available, and
+                 automatic upgrades in a maintenance window (off by default) -->
+            <fw_series type="OptionField">
+                <Required>Y</Required>
+                <Default>release</Default>
+                <OptionValues>
+                    <release>Newest release of the installed series</release>
+                    <newest>Newest release series</newest>
+                </OptionValues>
+            </fw_series>
+            <fw_auto type="BooleanField">
+                <Required>Y</Required>
+                <Default>0</Default>
+            </fw_auto>
+            <fw_days type="OptionField">
+                <Required>Y</Required>
+                <Multiple>Y</Multiple>
+                <Default>0,1,2,3,4,5,6</Default>
+                <OptionValues>
+                    <option1 value="1">Monday</option1>
+                    <option2 value="2">Tuesday</option2>
+                    <option3 value="3">Wednesday</option3>
+                    <option4 value="4">Thursday</option4>
+                    <option5 value="5">Friday</option5>
+                    <option6 value="6">Saturday</option6>
+                    <option0 value="0">Sunday</option0>
+                </OptionValues>
+                <ValidationMessage>Select at least one day.</ValidationMessage>
+            </fw_days>
+            <fw_start type="TextField">
+                <Required>Y</Required>
+                <Default>02:00</Default>
+                <Mask>/^([01][0-9]|2[0-3]):[0-5][0-9]$/</Mask>
+                <ValidationMessage>Enter a time as HH:MM, e.g. 02:00.</ValidationMessage>
+            </fw_start>
+            <fw_end type="TextField">
+                <Required>Y</Required>
+                <Default>05:00</Default>
+                <Mask>/^([01][0-9]|2[0-3]):[0-5][0-9]$/</Mask>
+                <ValidationMessage>Enter a time as HH:MM, e.g. 05:00.</ValidationMessage>
+            </fw_end>
         </general>
         <profiles>
             <!-- AP profile: radio settings shared by a group of access points (reference: AP profile) -->

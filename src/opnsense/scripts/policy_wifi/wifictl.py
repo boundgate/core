@@ -39,9 +39,15 @@
         push <uuid|all>              apply the desired configuration
         status                       status and clients of all access points, also written to STATUS
         kick <uuid> <mac> <seconds>  disconnect a client, refuse it for <seconds> (0: disconnect only)
+        fwcheck <uuid|all> <series>  firmware: installed and available OpenWrt release of the access points
+        fwupgrade <uuid|all> <trigger> <series> [HH:MM]
+                                     firmware upgrade in the background (rolling, one access point at a time;
+                                     HH:MM: end of the maintenance window), see apfirmware.py
+        fwstatus                     firmware state, last check, running or last upgrade run and events
 """
 
 import base64
+import fcntl
 import hashlib
 import ipaddress
 import json
@@ -54,6 +60,8 @@ import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
+
+import apfirmware
 
 KEY_DIR = '/conf/ospolicy_wifi'
 KEY = KEY_DIR + '/id_ed25519'
@@ -799,6 +807,259 @@ echo "@@kicked $n"
     out({'status': 'ok' if int(m.group(1)) > 0 else 'not_found'})
 
 
+# -- firmware (apfirmware.py holds the logic) ------------------------------------------------------------------------
+
+HARDEN_SCRIPT = r'''
+# an upgrade installs the image's service defaults again: the access point's web interface stays off
+if [ -x /etc/init.d/uhttpd ]; then /etc/init.d/uhttpd disable; /etc/init.d/uhttpd stop; fi
+uci -q get dropbear.@dropbear[0].PasswordAuth | grep -qx off || { uci -q set dropbear.@dropbear[0].PasswordAuth=off; uci -q set dropbear.@dropbear[0].RootPasswordAuth=off; uci commit dropbear; /etc/init.d/dropbear reload; }
+echo @@done
+'''
+
+SSIDS_SCRIPT = r'''
+echo @@uci; uci -q show wireless
+echo @@status; ubus call network.wireless status
+echo @@end
+'''
+
+
+def ssids_state(text):
+    """
+    controller SSIDs of an access point that are not broadcast: wifi-iface sections osp_* without an interface
+    on a running radio
+    :return: (ok, detail)
+    """
+    s = sections(text)
+    if 'end' not in s:
+        return False, 'not reachable'
+    expected = set()
+    disabled = set()
+    for line in s.get('uci', '').splitlines():
+        m = re.match(r"^wireless\.(%s[^.=]+)=wifi-iface$" % SECTION_PREFIX, line)
+        if m:
+            expected.add(m.group(1))
+        m = re.match(r"^wireless\.(%s[^.=]+)\.disabled='?1'?$" % SECTION_PREFIX, line)
+        if m:
+            disabled.add(m.group(1))
+    expected -= disabled
+    running = set()
+    for radio in (as_json(s.get('status'), {}) or {}).values():
+        if isinstance(radio, dict) and radio.get('up'):
+            for entry in radio.get('interfaces', []):
+                if entry.get('ifname') and entry.get('section'):
+                    running.add(entry['section'])
+    missing = sorted(expected - running)
+    if missing:
+        return False, '%d of %d SSID interfaces not up (%s)' % (len(missing), len(expected), ', '.join(missing))
+    return True, '%d SSID interfaces up' % len(expected)
+
+
+def upload_ssh(ap, path, remote, timeout=300):
+    """ copy a file to the access point (stdin of "cat", pinned host key, controller key) """
+    kh = known_hosts_file(ap['uuid'], ap['address'], ap['hostkey'])
+    cmd = [SSH, '-i', KEY, '-o', 'IdentitiesOnly=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'UserKnownHostsFile=' + kh,
+           '-o', 'GlobalKnownHostsFile=/dev/null', '-o', 'ConnectTimeout=6', '-o', 'ServerAliveInterval=5',
+           '-o', 'LogLevel=ERROR', '-o', 'HostKeyAlgorithms=' + ap['hostkey'].split()[0], '-o', 'BatchMode=yes',
+           '-o', 'PreferredAuthentications=publickey', 'root@' + ap['address'], 'cat > ' + q(remote)]
+    try:
+        with open(path, 'rb') as f:
+            proc = subprocess.run(cmd, stdin=f, capture_output=True, timeout=timeout)
+        return proc.returncode, proc.stderr.decode(errors='replace').strip()
+    except subprocess.TimeoutExpired:
+        return 255, 'timeout'
+
+
+def fw_event(ap, event, message):
+    """ syslog (Log & Report > Events) and the event list of the firmware state """
+    subprocess.run(['/usr/bin/logger', '-t', 'policy_wifi', 'access point %s firmware %s: %s' % (ap['name'], event, message)],
+                   check=False)
+
+    def change(state):
+        state.setdefault('events', []).append({'time': int(time.time()), 'uuid': ap['uuid'], 'name': ap['name'],
+                                               'event': event, 'message': message})
+        state['events'] = state['events'][-apfirmware.MAX_EVENTS:]
+        row = state.setdefault('aps', {}).setdefault(ap['uuid'], {})
+        row['upgrade'] = {'state': {'online': 'ok', 'failed': 'failed'}.get(event, 'upgrading'), 'time': int(time.time()),
+                          'message': message}
+    apfirmware.update_state(change)
+
+
+class FirmwareOps:
+    """ transport of apfirmware.Runner: SSH to the access points, configuration push, state file """
+
+    def facts(self, ap):
+        rc, out, err = run_ssh(ap, apfirmware.FW_FACTS_SCRIPT, timeout=30)
+        return apfirmware.parse_fw_facts(out) if rc == 0 else None
+
+    def run(self, ap, script, timeout):
+        return run_ssh(ap, script, timeout=timeout)
+
+    def upload(self, ap, path, remote):
+        return upload_ssh(ap, path, remote)
+
+    def push(self, ap):
+        run_ssh(ap, HARDEN_SCRIPT, timeout=30)
+        # the configuration as it is now (it may have been changed during the upgrade)
+        current = [a for a in load_desired().get('aps', []) if a['uuid'] == ap['uuid'] and a.get('hostkey')]
+        return push_one(current[0] if current else ap)
+
+    def ssids_up(self, ap):
+        rc, out, err = run_ssh(ap, SSIDS_SCRIPT, timeout=30)
+        return ssids_state(out) if rc == 0 else (False, err or 'not reachable')
+
+    def event(self, ap, event, message):
+        fw_event(ap, event, message)
+
+    def progress(self, ap, phase, message):
+        def change(state):
+            job = state.get('job') or {}
+            job['current'] = {'uuid': ap['uuid'], 'name': ap['name'], 'phase': phase, 'message': str(message)[:300],
+                              'since': int(time.time())}
+            state['job'] = job
+        apfirmware.update_state(change)
+
+    def now(self):
+        return time.time()
+
+    def sleep(self, seconds):
+        time.sleep(seconds)
+
+
+def fw_check(aps, series):
+    """ facts of every access point + the ASU overview -> firmware state per access point """
+    error = ''
+    try:
+        overview = apfirmware.fetch_overview()
+    except RuntimeError as exc:
+        overview, error = None, str(exc)
+    ops = FirmwareOps()
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        facts = dict(zip([ap['uuid'] for ap in aps], pool.map(ops.facts, aps)))
+    rows = {}
+    for ap in aps:
+        f = facts.get(ap['uuid'])
+        if not f or not f.get('complete'):
+            rows[ap['uuid']] = {'state': 'unknown', 'reason': 'unreachable', 'name': ap['name']}
+            continue
+        row = apfirmware.classify(f, overview, series)
+        row.update({'name': ap['name'], 'model': f.get('model', ''), 'revision': f.get('revision', ''),
+                    'pm': f.get('pm', '')})
+        rows[ap['uuid']] = row
+    now = int(time.time())
+
+    def change(state):
+        old = state.get('aps') or {}
+        state['aps'] = {}
+        for uuid, row in rows.items():
+            previous = old.get(uuid) or {}
+            if row['state'] == 'unknown' and previous.get('current'):
+                # not reachable now: keep what is known, the next check updates it
+                row = dict(previous, reachable=False)
+            else:
+                row['reachable'] = True
+                row['checked'] = now
+            if previous.get('upgrade'):
+                row['upgrade'] = previous['upgrade']
+            state['aps'][uuid] = row
+        state.update({'checked': now, 'error': error, 'series': series,
+                      'releases': apfirmware.branches(overview) if overview else state.get('releases', {})})
+    return apfirmware.update_state(change), overview
+
+
+def job_running():
+    """ :return: True while an upgrade run holds the job lock """
+    os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
+    with open(apfirmware.JOB_LOCK, 'a') as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(f, fcntl.LOCK_UN)
+            return False
+        except OSError:
+            return True
+
+
+def cmd_fwstatus():
+    state = apfirmware.load_state()
+    job = state.get('job') or {}
+    if job.get('running') and not job_running():
+        job.update({'running': False, 'status': 'interrupted'})
+    state['job'] = job
+    out(state)
+
+
+def cmd_fwcheck(which, series):
+    aps = [ap for ap in load_desired().get('aps', []) if ap.get('hostkey') and which in ('all', ap['uuid'])]
+    if aps:
+        ensure_key()
+    state, overview = fw_check(aps, series)
+    out({'status': 'failed' if state.get('error') else 'ok', 'message': state.get('error', ''),
+         'checked': state.get('checked'), 'aps': state.get('aps', {})})
+
+
+def cmd_fwupgrade(which, trigger, series, until):
+    desired = [ap for ap in load_desired().get('aps', []) if ap.get('hostkey') and which in ('all', ap['uuid'])]
+    if not desired:
+        out({'status': 'failed', 'message': 'no managed access point to upgrade'})
+    os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
+    lock = open(apfirmware.JOB_LOCK, 'a')
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        out({'status': 'busy', 'message': 'an access point upgrade is already running'})
+    deadline = None
+    if until:
+        hour, minute = (int(x) for x in until.split(':'))
+        end = time.localtime()
+        deadline = time.mktime(end[:3] + (hour, minute, 0) + end[6:])
+        if deadline < time.time():
+            deadline += 86400
+    started = int(time.time())
+
+    def begin(state):
+        state['job'] = {'id': started, 'started': started, 'trigger': trigger, 'which': which, 'running': True,
+                        'status': 'running', 'results': [], 'current': None, 'queue': [ap['name'] for ap in desired]}
+    apfirmware.update_state(begin)
+    # the run takes minutes per access point: configd gets its answer now, the run continues detached and keeps
+    # the job lock (inherited file descriptor) until it ends
+    sys.stdout.write(json.dumps({'status': 'started', 'id': started}) + '\n')
+    sys.stdout.flush()
+    if os.fork() > 0:
+        os._exit(0)
+    os.setsid()
+    if os.fork() > 0:
+        os._exit(0)
+    devnull = os.open(os.devnull, os.O_RDWR)
+    for fd in (0, 1, 2):
+        os.dup2(devnull, fd)
+    results = []
+    status = 'failed'
+    try:
+        ensure_key()
+        state, overview = fw_check(desired, series)
+        if overview is None:
+            raise RuntimeError(state.get('error') or 'the OpenWrt upgrade server did not answer')
+        if which == 'all':
+            # rolling over every access point with an available release; manual and unreachable ones are left out
+            aps = [ap for ap in desired if (state['aps'].get(ap['uuid']) or {}).get('state') == 'available']
+        else:
+            aps = desired
+        apfirmware.update_state(lambda s: s['job'].update({'queue': [ap['name'] for ap in aps]}))
+        runner = apfirmware.Runner(FirmwareOps(), overview=overview, series=series, deadline=deadline)
+        results = runner.run(aps)
+        status = 'failed' if any(r['status'] == 'failed' for r in results) else 'ok'
+        if aps and status == 'ok':
+            fw_check(desired, series)
+    except Exception as exc:
+        results.append({'uuid': '', 'name': '', 'status': 'failed', 'message': str(exc)})
+        subprocess.run(['/usr/bin/logger', '-t', 'policy_wifi', 'access point firmware run failed: %s' % exc], check=False)
+
+    def finish(state):
+        state['job'].update({'running': False, 'status': status, 'results': results, 'finished': int(time.time()),
+                             'current': None})
+    apfirmware.update_state(finish)
+    os._exit(0)
+
+
 def main(argv):
     os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
     os.umask(0o077)
@@ -821,6 +1082,15 @@ def main(argv):
         cmd_plan(argv[2] if len(argv) > 2 and argv[2] in ('auto', 'manual', 'schedule') else 'manual')
     elif cmd == 'kick' and len(argv) > 4:
         cmd_kick(argv[2], argv[3], argv[4])
+    elif cmd == 'fwstatus':
+        cmd_fwstatus()
+    elif cmd in ('fwcheck', 'fwupgrade') and len(argv) > 2 and (argv[2] == 'all' or UUID_RE.match(argv[2])):
+        series = 'newest' if 'newest' in argv[3:5] else 'release'
+        if cmd == 'fwcheck':
+            cmd_fwcheck(argv[2], series)
+        trigger = argv[3] if len(argv) > 3 and argv[3] in ('manual', 'schedule') else 'manual'
+        until = argv[5] if len(argv) > 5 and re.match(r'^([01][0-9]|2[0-3]):[0-5][0-9]$', argv[5]) else ''
+        cmd_fwupgrade(argv[2], trigger, series, until)
     out({'status': 'failed', 'message': 'unknown command'})
 
 

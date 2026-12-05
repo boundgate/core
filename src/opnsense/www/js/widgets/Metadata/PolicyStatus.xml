@@ -50,6 +50,12 @@
             <next>next run %s</next>
             <fwlink>Firmware</fwlink>
             <seclink>Security updates</seclink>
+            <aps>Access points</aps>
+            <apsavail>OpenWrt update for %s of %s</apsavail>
+            <apscurrent>%s up to date</apscurrent>
+            <apsrunning>Upgrade running</apsrunning>
+            <apsfailed>Upgrade failed</apsfailed>
+            <apslink>Access points</apslink>
         </translations>
     </pdupdates>
     <pdports>

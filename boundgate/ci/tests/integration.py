@@ -233,6 +233,7 @@ API_SMOKE = [
     ("OpenVPN", "POST", "/api/policy_ovpn/instances/search_instance", "rows"),
     ("Wi-Fi", "POST", "/api/policy_wifi/aps/search_ap", "rows"),
     ("Wi-Fi", "POST", "/api/policy_wifi/ssids/search_ssid", "rows"),
+    ("Wi-Fi", "GET", "/api/policy_wifi/aps/firmware", "rows"),
     ("users", "POST", "/api/policy_user/users/search", "rows"),
     ("users", "POST", "/api/policy_user/groups/search", "rows"),
     ("addresses", "GET", "/api/policy/address/names", None),

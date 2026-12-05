@@ -29,6 +29,7 @@
  # opens the discover / adopt panel; full page editor (#edit=<uuid>) with the profile, SSIDs and per-radio overrides.
  #}
 {{ partial('OPNsense/PolicyWifi/wifi_assets') }}
+{{ partial('OPNsense/PolicyWifi/firmware_assets') }}
 
 <script>
     $(document).ready(function() {
@@ -74,6 +75,7 @@
             adoptFailed: "{{ lang._('The access point was not adopted.') }}", noProfile: "{{ lang._('Create an AP profile first (WiFi Controller > AP Profiles).') }}",
             noKey: "{{ lang._('No SSH host key received.') }}",
             optimise: "{{ lang._('Optimise channels') }}", planning: "{{ lang._('Channel planning') }}",
+            firmwarePanel: "{{ lang._('Firmware') }}", upgradeTo: "{{ lang._('Upgrade to OpenWrt %s') }}",
             planningSub: "{{ lang._('Profiles with several channels per band') }}",
             planningHelp: "{{ lang._('The access points scan for other networks, then the firewall gives neighbouring access points different channels from their AP profile\'s list and pushes the change. Scanning takes a few seconds per radio; clients may notice a short pause.') }}",
             schedule: "{{ lang._('Schedule') }}", daily: "{{ lang._('Daily') }}", interval: "{{ lang._('Every few hours') }}",
@@ -116,8 +118,9 @@
                 {id: 'profile', title: tr.profile, minWidth: 110, grow: 0.9, priority: 1,
                     render: (r) => L.chip(r['%profile'] || '', 'fa-sliders', {ref: {edit: '/ui/policy_wifi/profiles#edit=' + encodeURIComponent(r.profile)}}),
                     text: (r) => r['%profile'] || ''},
+                {id: 'firmware', title: tr.firmware, minWidth: 150, grow: 1, priority: 1, render: (r) => OSPolicyWifiFirmware.cell(r),
+                    text: (r) => r.firmware + (r.fw_state === 'available' ? ' (' + r.fw_available + ')' : '')},
                 {id: 'model', title: tr.model, minWidth: 130, grow: 1, priority: 2, text: (r) => r.model},
-                {id: 'firmware', title: tr.firmware, minWidth: 110, grow: 0.8, priority: 2, text: (r) => r.firmware},
                 {id: 'mac', title: tr.mac, minWidth: 130, grow: 0.8, priority: 3, visible: false, text: (r) => r.mac},
                 {id: 'uptime', title: tr.uptime, minWidth: 80, grow: 0.5, priority: 3, visible: false, text: (r) => W.duration(r.uptime)},
                 {id: 'description', title: tr.comments, minWidth: 120, grow: 1, priority: 3, visible: false, text: (r) => r.description || ''}
@@ -140,6 +143,7 @@
                     {icon: 'fa-refresh', label: tr.refresh, onClick: (lst) => lst.reload()},
                     {icon: 'fa-magic', label: tr.optimise, write: true, area: 'network', onClick: (lst) => optimise(lst)},
                     {icon: 'fa-clock-o', label: tr.planning, onClick: (lst) => planningPanel(lst)},
+                    {icon: 'fa-arrow-circle-up', label: tr.firmwarePanel, onClick: (lst) => OSPolicyWifiFirmware.openPanel(() => lst.reload())},
                     {icon: 'fa-upload', label: tr.push, write: true, area: 'network', onClick: (lst) => {
                         W.post(endpoint + 'push').then((data) => {
                             autoApply.handleData(data);
@@ -147,6 +151,8 @@
                         });
                     }}
                 ],
+                menuExtra: (row) => (row.fw_state === 'available' && OSPolicy.mayWriteArea('network') && !OSPolicy.isReadOnly() ? [
+                    {icon: 'fa-arrow-circle-up', label: W.fmt(tr.upgradeTo, row.fw_available), onClick: () => OSPolicyWifiFirmware.upgrade(row.uuid)}] : []),
                 actions: {
                     create: () => discover(),
                     edit: (row) => O.go('edit', '', row.uuid),

@@ -1016,6 +1016,7 @@
 /usr/local/opnsense/mvc/app/library/OPNsense/System/Status/PolicyIpsStatus.php
 /usr/local/opnsense/mvc/app/library/OPNsense/System/Status/PolicyLocalInRollbackStatus.php
 /usr/local/opnsense/mvc/app/library/OPNsense/System/Status/PolicyUpdatesStatus.php
+/usr/local/opnsense/mvc/app/library/OPNsense/System/Status/PolicyWifiFirmwareStatus.php
 /usr/local/opnsense/mvc/app/library/OPNsense/System/Status/ResolvConfOverrideStatus.php
 /usr/local/opnsense/mvc/app/library/OPNsense/System/Status/RootLockStatus.php
 /usr/local/opnsense/mvc/app/library/OPNsense/System/Status/SystemBootingStatus.php
@@ -1765,6 +1766,7 @@
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyVpn/monitor.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyWifi/aps.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyWifi/clients.volt
+/usr/local/opnsense/mvc/app/views/OPNsense/PolicyWifi/firmware_assets.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyWifi/profiles.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyWifi/ssids.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyWifi/wifi_assets.volt
@@ -2240,6 +2242,8 @@
 /usr/local/opnsense/scripts/policy_vpn/dialup_auth.php
 /usr/local/opnsense/scripts/policy_vpn/tunnelctl.py
 /usr/local/opnsense/scripts/policy_vpn/updown.sh
+/usr/local/opnsense/scripts/policy_wifi/apfirmware.py
+/usr/local/opnsense/scripts/policy_wifi/firmware.php
 /usr/local/opnsense/scripts/policy_wifi/plan.php
 /usr/local/opnsense/scripts/policy_wifi/regdb.json
 /usr/local/opnsense/scripts/policy_wifi/wifictl.py
@@ -3195,6 +3199,7 @@
 /usr/local/opnsense/www/css/policy_vpn_map.css
 /usr/local/opnsense/www/css/policy_vpn_monitor.css
 /usr/local/opnsense/www/css/policy_wifi.css
+/usr/local/opnsense/www/css/policy_wifi_firmware.css
 /usr/local/opnsense/www/css/policy_wireguard.css
 /usr/local/opnsense/www/css/policycli/console.css
 /usr/local/opnsense/www/css/tabulator.min.css
@@ -3303,6 +3308,7 @@
 /usr/local/opnsense/www/js/policy_vpn/monitor.js
 /usr/local/opnsense/www/js/policy_vpn/tunnels.js
 /usr/local/opnsense/www/js/policy_vpn/worldmap_data.js
+/usr/local/opnsense/www/js/policy_wifi/firmware.js
 /usr/local/opnsense/www/js/policy_wifi/wifi.js
 /usr/local/opnsense/www/js/policy_wireguard/jsQR.LICENSE
 /usr/local/opnsense/www/js/policy_wireguard/jsQR.js

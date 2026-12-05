@@ -27,7 +27,9 @@
  */
 
 /**
- * WiFi controller: scheduled channel planning (model OPNsense\PolicyWifi\PolicyWifi, general.plan_*)
+ * WiFi controller: scheduled channel planning (model OPNsense\PolicyWifi\PolicyWifi, general.plan_*), the daily
+ * check of the access points' firmware and, when switched on, automatic firmware upgrades at the start of the
+ * maintenance window (general.fw_*)
  * @return array cron jobs
  */
 function policy_wifi_cron()
@@ -49,6 +51,13 @@ function policy_wifi_cron()
     } elseif ($mode === 'interval') {
         $hours = max(1, min(24, (int)(string)$mdl->general->plan_hours));
         $jobs[]['autocron'] = [$cmd, '7', $hours === 24 ? '3' : '*/' . $hours];
+    }
+    $fw = '/usr/local/opnsense/scripts/policy_wifi/firmware.php';
+    $jobs[]['autocron'] = [$fw . ' check', '41', '4'];
+    if ((string)$mdl->general->fw_auto === '1') {
+        [$hour, $minute] = array_map('intval', explode(':', (string)$mdl->general->fw_start . ':0'));
+        $days = (string)$mdl->general->fw_days;
+        $jobs[]['autocron'] = [$fw . ' auto', (string)$minute, (string)$hour, '*', '*', $days !== '' ? $days : '*'];
     }
     return $jobs;
 }

@@ -1,0 +1,146 @@
+/*
+ * Copyright (C) 2026 Boundgate contributors
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+ * AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+ * OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+
+/* WiFi controller: access point firmware (www/js/policy_wifi/firmware.js), on System > Firmware & Updates and in
+   the Firmware panel of WiFi Controller > Managed APs */
+
+.wfw {
+    --wfw-ok: var(--osp-accept, #2E8B57);
+    --wfw-bad: var(--osp-deny, #C0392B);
+    --wfw-warn: var(--osp-warn, #D39E00);
+    --wfw-run: #2C7BB6;
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    font-size: .875rem;
+}
+.wfw-muted { opacity: .65; }
+.wfw-help { font-size: .8rem; opacity: .7; margin: 0; }
+.wfw-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
+.wfw-buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
+.wfw-buttons .btn .fa, .wfw-act .btn .fa { margin-right: .15rem; }
+
+.wfw-chip, .wfw-cell .wfw-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    max-width: 100%;
+    padding: .1rem .55rem;
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    background: var(--osp-soft, rgba(0, 0, 0, .05));
+}
+.wfw-chip--ok { color: var(--wfw-ok, #2E8B57); background: color-mix(in srgb, var(--wfw-ok, #2E8B57) 12%, transparent); }
+.wfw-chip--warn { color: #8a6500; background: color-mix(in srgb, var(--wfw-warn, #D39E00) 18%, transparent); }
+.wfw-chip--bad { color: var(--wfw-bad, #C0392B); background: color-mix(in srgb, var(--wfw-bad, #C0392B) 12%, transparent); }
+.wfw-chip--run { color: var(--wfw-run, #2C7BB6); background: color-mix(in srgb, var(--wfw-run, #2C7BB6) 12%, transparent); }
+.wfw-chip--off { opacity: .8; }
+.wfw-cell { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.wfw-doc { margin-left: .5rem; font-size: .8rem; white-space: nowrap; }
+
+.wfw-notice, .wfw-job {
+    display: flex;
+    align-items: baseline;
+    gap: .45rem;
+    padding: .5rem .75rem;
+    border: 1px solid var(--osp-border, #ddd);
+    border-radius: 4px;
+    overflow-wrap: anywhere;
+}
+.wfw-notice--bad, .wfw-job--bad { border-color: color-mix(in srgb, var(--wfw-bad) 35%, transparent); background: color-mix(in srgb, var(--wfw-bad) 7%, transparent); }
+.wfw-notice--ok, .wfw-job--ok { border-color: color-mix(in srgb, var(--wfw-ok) 35%, transparent); background: color-mix(in srgb, var(--wfw-ok) 7%, transparent); }
+.wfw-job--run { border-color: color-mix(in srgb, var(--wfw-run) 35%, transparent); background: color-mix(in srgb, var(--wfw-run) 7%, transparent); }
+
+.wfw-table-wrap { max-width: 100%; overflow-x: auto; }
+.wfw-table { width: 100%; border-collapse: collapse; }
+.wfw-table th, .wfw-table td { padding: .45rem .6rem; border-bottom: 1px solid var(--osp-border, #ddd); text-align: left; vertical-align: middle; }
+.wfw-table th { font-weight: 600; white-space: nowrap; background: var(--osp-soft, rgba(0, 0, 0, .04)); }
+.wfw-table .wfw-act { text-align: right; white-space: nowrap; }
+.wfw-table tr.wfw-disabled td { opacity: .55; }
+
+/* narrow: one card per access point, labels in front of the values */
+@container (max-width: 44rem) {
+    .wfw-table thead { display: none; }
+    .wfw-table, .wfw-table tbody, .wfw-table tr, .wfw-table td { display: block; width: 100%; }
+    .wfw-table tr { padding: .4rem 0; border-bottom: 1px solid var(--osp-border, #ddd); }
+    .wfw-table td { border: 0; padding: .15rem .6rem; }
+    .wfw-table td[data-label]::before { content: attr(data-label); display: inline-block; min-width: 8rem; font-weight: 600; opacity: .75; }
+    .wfw-table .wfw-act { text-align: left; }
+}
+
+.wfw-events summary, .wfw-settings summary { cursor: pointer; font-weight: 600; padding: .3rem 0; list-style: none; }
+.wfw-events summary::-webkit-details-marker, .wfw-settings summary::-webkit-details-marker { display: none; }
+.wfw-events summary::before, .wfw-settings summary::before {
+    content: "";
+    display: inline-block;
+    width: .45rem;
+    height: .45rem;
+    margin: 0 .55rem .1rem .1rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform .15s;
+}
+.wfw-events[open] summary::before, .wfw-settings[open] summary::before { transform: rotate(45deg); }
+.wfw-events ul { list-style: none; margin: .3rem 0 0; padding: 0; }
+.wfw-ev { padding: .2rem 0; border-bottom: 1px solid var(--osp-border, #eee); overflow-wrap: anywhere; }
+.wfw-ev--failed { color: var(--wfw-bad); }
+
+.wfw-form {
+    display: grid;
+    grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr);
+    gap: .7rem 1.2rem;
+    align-items: start;
+    padding: .6rem 0;
+}
+@container (max-width: 40rem) {
+    .wfw-form { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
+}
+.wfw-form > label { font-weight: 600; padding-top: .35rem; }
+.wfw-input { max-width: 22rem; }
+.wfw-time { display: inline-block; width: auto; }
+.wfw-check { font-weight: normal; display: inline-flex; align-items: center; gap: .3rem; margin: .35rem 0; }
+.wfw-window[hidden] { display: none; }
+.wfw-window { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: .3rem 0; }
+.wfw-times { display: inline-flex; align-items: center; gap: .3rem; }
+.wfw-days { display: inline-flex; flex-wrap: wrap; gap: .25rem; }
+.wfw-day {
+    min-width: 2.6rem;
+    padding: .2rem .45rem;
+    border: 1px solid var(--osp-border, #ccc);
+    border-radius: 999px;
+    background: transparent;
+    font-size: .8rem;
+}
+.wfw-day.is-on { border-color: var(--osp-accent, #2C7BB6); background: color-mix(in srgb, var(--osp-accent, #2C7BB6) 14%, transparent); font-weight: 600; }
+.wfw-form-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.wfw-ov { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+
+/* System > Firmware & Updates, overview: the access point card spans the row */
+.opu-ov-card--aps { grid-column: 1 / -1; }

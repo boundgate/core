@@ -160,6 +160,12 @@ PATTERNS = [
       r'^Update source blocked by Geo Blocking: (?P<object>\S+) \((?P<country>[^)]*)\)',
       action='update', status='blocked', desc='Update source blocked by Geo Blocking ({country})'),
     E('debug', 'debug', 'update', 'debug', 'policy_updates', r''),
+    # WiFi controller: access point firmware upgrades (scripts/policy_wifi/wifictl.py fw_event)
+    E('system', 'wifi', None, {'': 'notice', 'failed': 'error'}, 'policy_wifi',
+      r'^access point (?P<object>\S+) firmware (?P<subtype>upgrading|rebooting|online|failed): (?P<reason>.*)$',
+      action='firmware', status='{subtype}', desc='Access point firmware: {subtype}'),
+    E('system', 'wifi', 'failed', 'error', 'policy_wifi', r'^access point firmware run failed: (?P<reason>.*)$',
+      action='firmware', status='failed', desc='Access point firmware: failed'),
     E('system', 'service', 'crash', 'error', 'kernel',
       r'pid \d+ \((?P<object>[^)]+)\), jid \d+, uid \d+: exited on signal \d+',
       action='crash', status='failed', desc='Process crashed'),

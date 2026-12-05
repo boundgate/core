@@ -27,8 +27,9 @@
 {#
  # System > Firmware & Updates: Overview (firmware, security & data summary), Updates (every signature, list and
  # database: "Update all now", details / schedule per item), Firmware / Plugins / Packages (stock firmware API, see
- # firmware_view.js) and Update Settings (global schedule, source keys and providers, firmware mirror / release type).
- # Tabs by hash: (none) #firmware (#firmware-plugins, #firmware-packages) #security #settings (#settings-geoip,
+ # firmware_view.js), Access Points (OpenWrt releases of the managed access points, policy_wifi/firmware.js) and
+ # Update Settings (global schedule, source keys and providers, firmware mirror / release type).
+ # Tabs by hash: (none) #firmware (#firmware-plugins, #firmware-packages) #access-points #security #settings (#settings-geoip,
  # #settings-av, #settings-firmware); the old #updates, #plugins and #packages still lead to their place.
  #}
 
@@ -39,6 +40,7 @@
 <script src="{{ asset.url('/ui/js/ospolicy/ospolicy_pagetabs.js') }}"></script>
 <script src="{{ asset.url('/ui/js/ospolicy/firmware_view.js') }}"></script>
 <script src="{{ asset.url('/ui/js/ospolicy/updates_view.js') }}"></script>
+{{ partial('OPNsense/PolicyWifi/firmware_assets') }}
 <script>
     $(function () {
         OSPolicyUpdates.init({strings: {
@@ -421,6 +423,7 @@
     <ul class="ospl-pagetabs opu-tabs" id="opu_tabs" role="tablist" aria-label="{{ lang._('Firmware & Updates') }}">
         <li class="active" role="presentation"><a href="#" data-tab="overview" role="tab" aria-selected="true" aria-controls="opu_tab_overview">{{ lang._('Overview') }}</a></li>
         <li role="presentation"><a href="#firmware" data-tab="firmware" role="tab" aria-selected="false" aria-controls="opu_tab_firmware">{{ lang._('Firmware') }}</a></li>
+        <li role="presentation"><a href="#access-points" data-tab="aps" role="tab" aria-selected="false" aria-controls="opu_tab_aps">{{ lang._('Access Points') }}</a></li>
         <li role="presentation"><a href="#security" data-tab="security" role="tab" aria-selected="false" aria-controls="opu_tab_security">{{ lang._('Security Updates') }}</a></li>
         <li role="presentation"><a href="#settings" data-tab="settings" role="tab" aria-selected="false" aria-controls="opu_tab_settings">{{ lang._('Update Settings') }}</a></li>
     </ul>
@@ -429,6 +432,7 @@
         <div class="opu-ov-cards">
             <section id="opu_ov_fw" class="content-box opu-ov-card"></section>
             <section id="opu_ov_data" class="content-box opu-ov-card"></section>
+            <section id="opu_ov_aps" class="content-box opu-ov-card opu-ov-card--aps" hidden></section>
         </div>
         <section id="opu_ov_attention" class="content-box opu-main opu-ov-attention"></section>
     </div>
@@ -442,6 +446,10 @@
         <div id="opu_fw_updates"></div>
         <div id="opu_fw_plugins" hidden></div>
         <div id="opu_fw_packages" hidden></div>
+    </div>
+
+    <div id="opu_tab_aps" class="opu-tab" role="tabpanel" hidden>
+        <section id="opu_aps" class="content-box opu-main"></section>
     </div>
 
     <div id="opu_tab_security" class="opu-tab" role="tabpanel" hidden>

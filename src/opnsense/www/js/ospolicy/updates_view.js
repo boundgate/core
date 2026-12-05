@@ -1365,7 +1365,7 @@
 
     /* ---------------------------------------------------------------------------------- tabs */
 
-    const TABS = ['overview', 'firmware', 'security', 'settings'];
+    const TABS = ['overview', 'firmware', 'aps', 'security', 'settings'];
     const FW_SECTIONS = ['updates', 'plugins', 'packages'];
     const rendered = {};
 
@@ -1394,6 +1394,9 @@
         }
         if (base === 'settings') {
             return ['settings', '#' + key];
+        }
+        if (key === 'access-points') {
+            return ['aps', '#access-points'];
         }
         return ['overview', ''];
     }
@@ -1446,6 +1449,10 @@
             list.redraw();
         } else if (tab === 'firmware') {
             showFirmwareSection(hash.indexOf('#firmware-') === 0 ? hash.slice(10) : 'updates');
+        } else if (tab === 'aps' && window.OSPolicyWifiFirmware && !rendered.aps) {
+            /* firmware of the managed access points (WiFi controller, policy_wifi/firmware.js) */
+            rendered.aps = true;
+            window.OSPolicyWifiFirmware.render(document.getElementById('opu_aps'));
         }
     }
 
@@ -1469,6 +1476,9 @@
         if (window.OSPolicyFirmware) {
             window.OSPolicyFirmware.on(() => paintOverview(lastProgress));
             window.OSPolicyFirmware.renderOverview(document.getElementById('opu_ov_fw'));
+        }
+        if (window.OSPolicyWifiFirmware) {
+            window.OSPolicyWifiFirmware.renderOverview(document.getElementById('opu_ov_aps'));
         }
         buildList();
         firstLoad = load();

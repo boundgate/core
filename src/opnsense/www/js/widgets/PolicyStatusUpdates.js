@@ -92,6 +92,29 @@ export default class PolicyStatusUpdates extends PolicyStatusWidget {
         ]);
     }
 
+    /* managed WiFi access points: OpenWrt updates found by the daily check (hidden without access points or
+       without access to the WiFi controller) */
+    accessPoints(fwap) {
+        const rows = (fwap && fwap.rows) || [];
+        if (!rows.length) {
+            return null;
+        }
+        const avail = rows.filter((r) => r.enabled === '1' && r.state === 'available');
+        const failed = rows.filter((r) => r.upgrade && r.upgrade.state === 'failed' && r.state === 'available');
+        let chip = statusChip('good', fmt(this.t('apscurrent', '%s up to date'), rows.length));
+        if (fwap.job && fwap.job.running) {
+            chip = statusChip('busy', this.t('apsrunning', 'Upgrade running'));
+        } else if (failed.length) {
+            chip = statusChip('critical', this.t('apsfailed', 'Upgrade failed'));
+        } else if (avail.length) {
+            chip = statusChip('warning', fmt(this.t('apsavail', 'OpenWrt update for %s of %s'), avail.length, rows.length));
+        }
+        return el('a', {class: 'pd-fw', href: '/ui/policy_updates#access-points'}, [
+            el('div', {class: 'pd-fw__title'}, [icon('fa-wifi'), el('span', {text: this.t('aps', 'Access points')})]),
+            el('div', {class: 'pd-fw__state'}, [chip])
+        ]);
+    }
+
     /* no firmware check since boot: start the stock background check once (throttled on the firewall), then
        look again every 15 s until the result is there */
     async ensureChecked(fw) {
@@ -143,9 +166,10 @@ export default class PolicyStatusUpdates extends PolicyStatusWidget {
     }
 
     async onWidgetTick() {
-        const [fw, items] = await Promise.all([
+        const [fw, items, fwap] = await Promise.all([
             fetchJSON('/api/core/firmware/status', {maxAge: this.checking ? 10000 : 60000}).catch(() => ({})),
-            fetchJSON('/api/policy_updates/items/list', {maxAge: 60000}).catch(() => ({rows: []}))
+            fetchJSON('/api/policy_updates/items/list', {maxAge: 60000}).catch(() => ({rows: []})),
+            fetchJSON('/api/policy_wifi/aps/firmware', {maxAge: 60000}).catch(() => ({rows: []}))
         ]);
         await this.ensureChecked(fw);
         const rows = items.rows || [];
@@ -170,6 +194,7 @@ export default class PolicyStatusUpdates extends PolicyStatusWidget {
         const summary = items.summary || {};
         this.root.replaceChildren(el('div', {}, [
             this.firmware(fw),
+            this.accessPoints(fwap),
             security.length ? tiles : el('div', {class: 'pd-empty', text: this.t('noitems', 'No security services installed')}),
             others.length ? el('div', {class: 'pd-subline'}, [
                 statusChip(othersOk === others.length ? 'good' : 'warning',
@@ -179,6 +204,7 @@ export default class PolicyStatusUpdates extends PolicyStatusWidget {
             ]) : null,
             el('div', {class: 'pd-footer'}, [
                 link('/ui/policy_updates#firmware', this.t('fwlink', 'Firmware')),
+                (fwap.rows || []).length ? link('/ui/policy_updates#access-points', this.t('apslink', 'Access points')) : null,
                 link('/ui/policy_updates#security', this.t('seclink', 'Security updates'))
             ])
         ]));
