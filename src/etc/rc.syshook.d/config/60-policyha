@@ -1,0 +1,5 @@
+#!/bin/sh
+
+# High Availability: a saved configuration is synchronised to the cluster members by the primary's daemon
+[ -d /var/run/policyha ] && touch /var/run/policyha/push.trigger
+exit 0

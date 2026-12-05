@@ -1,0 +1,20 @@
+<model>
+    <mount>//OPNsense/PolicyHaLocal</mount>
+    <version>1.0.0</version>
+    <description>System > High Availability: settings of this member only (never synchronised)</description>
+    <items>
+        <!-- higher wins (reference firewall: 0-255, default 128) -->
+        <priority type="IntegerField">
+            <Default>128</Default>
+            <Required>Y</Required>
+            <MinimumValue>0</MinimumValue>
+            <MaximumValue>255</MaximumValue>
+            <ValidationMessage>Enter a priority between 0 and 255.</ValidationMessage>
+        </priority>
+        <!-- reserved management interface of this unit: own address and gateway, never shared, never failed over -->
+        <mgmt_interface type="InterfaceField">
+            <AllowDynamic>N</AllowDynamic>
+            <BlankDesc>None</BlankDesc>
+        </mgmt_interface>
+    </items>
+</model>

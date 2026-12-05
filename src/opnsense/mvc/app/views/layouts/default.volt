@@ -48,6 +48,8 @@
       window.OSPolicyAccess = {{ ospAccess|default('null') }};
       /* IP versions (System > Settings): an IP version turned off hides its fields (OSPolicy.ipFamilyOn) */
       window.OSPolicyIpVersions = {{ ospIpVersions|default('null') }};
+      /* High Availability (System > High Availability): cluster role, interface addresses are cluster addresses */
+      window.OSPolicyCluster = {{ ospCluster|default('null') }};
       (function (v, d) {
         if (v && v.inet === false) { d.documentElement.classList.add('osp-no-inet'); }
         if (v && v.inet6 === false) { d.documentElement.classList.add('osp-no-inet6'); }

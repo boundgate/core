@@ -1019,7 +1019,9 @@
                     labels: {static: e.manual, dhcp: 'DHCP', none: e.none, keep: e.keep},
                     options: (fs, model) => model.filter((o) => o.value !== 'keep' || fs.record.ipv4_mode && OSP.model.selected(fs.record.ipv4_mode)[0] === 'keep')
                         .filter((o) => !isLoopback(fs.values) || LOOPBACK_V4.indexOf(o.value) !== -1)},
-                {id: 'ipv4_address', required: true, ip: 'prefix', visibleWhen: [{field: 'ipv4_mode', is: 'static'}, {field: 'kind', is: ADDRESSABLE}], clearWhenHidden: true},
+                /* High Availability: the address is the cluster address, shared by every member (no own address) */
+                Object.assign({id: 'ipv4_address', required: true, ip: 'prefix'}, window.OSPolicyCluster && window.OSPolicyCluster.mgmt !== opts.id
+                    ? {label: e.clusterIpv4, help: e.clusterAddressHelp} : {}, {visibleWhen: [{field: 'ipv4_mode', is: 'static'}, {field: 'kind', is: ADDRESSABLE}], clearWhenHidden: true}),
                 {id: 'secondary', type: 'hidden'},
                 {id: 'sec4_on', type: 'switch', local: true, label: e.secondaryIp, default: '0',
                     visibleWhen: (v) => addressable(v) && v.ipv4_mode === 'static' && !isNew},

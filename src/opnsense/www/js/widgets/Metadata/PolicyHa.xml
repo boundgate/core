@@ -1,0 +1,28 @@
+<metadata>
+    <!-- HA Status (System > High Availability, module PolicyHa) -->
+    <pdha>
+        <filename>PolicyStatusHa.js</filename>
+        <link>/ui/policy_ha</link>
+        <endpoints>
+            <endpoint>/api/policy_ha/settings/status</endpoint>
+        </endpoints>
+        <translations>
+            <title>HA Status</title>
+            <standalone>Standalone (no cluster)</standalone>
+            <configure>High Availability</configure>
+            <primary>Primary</primary>
+            <secondary>Secondary</secondary>
+            <unreachable>not reachable</unreachable>
+            <starting>starting</starting>
+            <modeAp>Active-Passive</modeAp>
+            <members>%s of %s members reachable</members>
+            <heartbeat>heartbeat %s of %s ports up</heartbeat>
+            <member>Member</member>
+            <role>Role</role>
+            <priority>Priority</priority>
+            <sessions>Sessions</sessions>
+            <insync>in sync</insync>
+            <syncing>synchronising</syncing>
+        </translations>
+    </pdha>
+</metadata>

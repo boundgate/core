@@ -1,0 +1,56 @@
+/* System > High Availability (policy_ha/ha.js) */
+.pha-top {
+    margin-bottom: 1.5em;
+}
+.pha-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em 1.5em;
+    padding: 0.75em 0;
+}
+.pha-actions {
+    margin-left: auto;
+    display: flex;
+    gap: 0.5em;
+}
+.pha-role {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0.15em 0.6em;
+    border-radius: 3px;
+    font-weight: 600;
+}
+.pha-primary {
+    background: #e3f4e8;
+    color: #1f7a3d;
+}
+.pha-secondary {
+    background: #e8eef7;
+    color: #2b5a9e;
+}
+.pha-init {
+    background: #f0f0f0;
+    color: #555;
+}
+.pha-down {
+    background: #fbe6e6;
+    color: #b42318;
+}
+.pha-port {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25em;
+    margin-right: 0.75em;
+}
+.pha-port.pha-up {
+    color: #1f7a3d;
+}
+.pha-port.pha-down {
+    color: #b42318;
+    background: none;
+}
+.pha-notices .alert {
+    margin: 0.5em 0;
+}

@@ -465,7 +465,11 @@ class KeaDhcpv4 extends BaseModel
         if ($expiredLeasesConfig !== null) {
             $cnf['Dhcp4']['expired-leases-processing'] = $expiredLeasesConfig;
         }
-        if (!$this->ha->enabled->isEmpty()) {
+        /* Boundgate: on a High Availability cluster (PolicyHa) the lease synchronisation follows the cluster */
+        $clusterHa = class_exists('OPNsense\\PolicyHa\\Cluster') ? \OPNsense\PolicyHa\Cluster::keaHaRecord() : null;
+        if ($clusterHa !== null) {
+            $cnf['Dhcp4']['hooks-libraries'][] = $clusterHa;
+        } elseif (!$this->ha->enabled->isEmpty()) {
             $record = [
                 'library' => '/usr/local/lib/kea/hooks/libdhcp_ha.so',
                 'parameters' => [

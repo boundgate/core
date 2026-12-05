@@ -285,6 +285,10 @@ class LocalInCompiler
     public static function implicitRules(array $ifmap, array $env): array
     {
         $devices = PolicyCompiler::setDevices($ifmap);
+        /* High Availability heartbeat (System > High Availability): an unassigned lagg, addressed here as ha_heartbeat */
+        if (!empty($env['ha_heartbeat'])) {
+            $devices['ha_heartbeat'] = $env['ha_heartbeat'];
+        }
         $tagged = 'tagged ' . self::TAG;
         $result = [];
         $replyto = $env['replyto'] ?? [];
@@ -462,6 +466,32 @@ class LocalInCompiler
         }
         if (!empty($env['carp'])) {
             $add('system', '', '', 'CARP', gettext('CARP (high availability)'), 'proto carp from any to any', false, false, 'CARP', 'CARP');
+        }
+        if (!empty($env['carp'])) {
+            /*
+             * outgoing CARP advertisements must leave unrouted: the gateway rules of an interface with a gateway
+             * ("route-to (if gw) from (if)") would send them through the gateway and decrement the TTL, and carp(4)
+             * drops advertisements with a TTL other than 255 (the backup then takes over on that segment)
+             */
+            $result[] = [
+                'section' => 'system',
+                'interface' => '',
+                'family' => '',
+                'service' => 'CARP-OUT',
+                'description' => gettext('CARP advertisements sent by this firewall'),
+                'early' => false,
+                'port' => 'CARP',
+                'proto' => 'CARP',
+                'label' => PolicyCompiler::label(self::ANCHOR . ':system:any:carp_out'),
+                'pf' => 'pass out quick proto carp all no state label "' . PolicyCompiler::label(self::ANCHOR . ':system:any:carp_out') . '"',
+            ];
+        }
+        if (!empty($env['ha_heartbeat'])) {
+            /* cluster communication on the heartbeat only, link-local: discovery (CARP), session sync, cluster SSH */
+            $add('system', 'ha_heartbeat', 'inet6', 'HA-HEARTBEAT', gettext('High Availability heartbeat (discovery, session sync)'),
+                'proto { carp pfsync } from fe80::/10 to any', false, false, 'CARP/PFSYNC', 'CARP/PFSYNC');
+            $add('system', 'ha_heartbeat', 'inet6', 'HA-CLUSTER', gettext('High Availability cluster communication'),
+                'proto tcp from fe80::/10 to any port { 703 8001 }', true, false, '703, 8001', 'TCP');
         }
         if (!empty($env['pfsync'])) {
             $add('system', $env['pfsync'], '', 'PFSYNC', gettext('State synchronisation (high availability)'), 'proto pfsync from any to any', false, false, 'PFSYNC', 'PFSYNC');
@@ -885,6 +915,11 @@ class LocalInCompiler
         }
         foreach ($cfg->xpath('/opnsense/virtualip/vip') ?: [] as $vip) {
             $env['carp'] = $env['carp'] || (string)$vip->mode == 'carp';
+        }
+        /* High Availability cluster (PolicyHa): CARP on the shared addresses, heartbeat traffic on hb0 */
+        if (class_exists('\\OPNsense\\PolicyHa\\Cluster') && \OPNsense\PolicyHa\Cluster::enabled()) {
+            $env['carp'] = true;
+            $env['ha_heartbeat'] = \OPNsense\PolicyHa\Cluster::HB_DEV;
         }
         $pfsync = $xp('/opnsense/hasync/pfsyncinterface');
         $env['pfsync'] = $pfsync !== '' && isset($ifmap[$pfsync]) ? $pfsync : '';

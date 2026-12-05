@@ -1396,6 +1396,11 @@ function interfaces_pfsync_configure()
 {
     global $config;
 
+    /* Boundgate: a High Availability cluster (PolicyHa) manages pfsync on its heartbeat */
+    if (function_exists('policy_ha_pfsync_configure') && policy_ha_pfsync_configure()) {
+        return;
+    }
+
     if (!empty($config['hasync']['pfsyncinterface'])) {
         /*
          * We are just checking the actual attached interface here as get_real_interface()
@@ -2202,12 +2207,28 @@ function interface_static_configure($interface, $wancfg)
         return;
     }
 
+    /* Boundgate: on a High Availability cluster the interface address is a shared (CARP) address */
+    $carp = function_exists('policy_ha_carp_for') ? policy_ha_carp_for($interface) : null;
+    if (!empty($carp)) {
+        mwexecf('/sbin/ifconfig %s vhid %s advbase 1 advskew %s pass %s', [$wancfg['if'], $carp[0], $carp[1], $carp[2]]);
+        mwexecf('/sbin/ifconfig %s inet %s/%s alias vhid %s', [$wancfg['if'], $wancfg['ipaddr'], $wancfg['subnet'], $carp[0]]);
+        return;
+    }
+
     mwexecf('/sbin/ifconfig %s inet %s/%s', [$wancfg['if'], $wancfg['ipaddr'], $wancfg['subnet']]);
 }
 
 function interface_static6_configure($interface, $wancfg)
 {
     if (empty($wancfg['ipaddrv6']) || !is_ipaddrv6($wancfg['ipaddrv6']) || $wancfg['subnetv6'] == '') {
+        return;
+    }
+
+    /* Boundgate: on a High Availability cluster the interface address is a shared (CARP) address */
+    $carp = function_exists('policy_ha_carp_for') ? policy_ha_carp_for($interface) : null;
+    if (!empty($carp)) {
+        mwexecf('/sbin/ifconfig %s vhid %s advbase 1 advskew %s pass %s', [$wancfg['if'], $carp[0], $carp[1], $carp[2]]);
+        mwexecf('/sbin/ifconfig %s inet6 %s prefixlen %s alias vhid %s', [$wancfg['if'], $wancfg['ipaddrv6'], $wancfg['subnetv6'], $carp[0]]);
         return;
     }
 

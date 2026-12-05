@@ -481,6 +481,12 @@ class ControllerBase extends ControllerRoot
             JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
         ) : 'null';
 
+        // Boundgate High Availability: cluster flags for the pages (window.OSPolicyCluster: role, "cluster address" labels)
+        $this->view->ospCluster = class_exists('OPNsense\\PolicyHa\\Cluster') ? json_encode(
+            \OPNsense\PolicyHa\Cluster::client(),
+            JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+        ) : 'null';
+
         // Boundgate IP versions (System > Settings): turned off families for the pages (window.OSPolicyIpVersions)
         $ipVersions = class_exists('OPNsense\\Policy\\IpVersions') ? \OPNsense\Policy\IpVersions::client() : null;
         if ($ipVersions !== null) {

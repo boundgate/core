@@ -1,0 +1,39 @@
+#!/bin/sh
+# High Availability console commands (System > High Availability), also in the web console:
+#   ha status                      this unit's role and the members
+#   ha manage <member> [<user>]    SSH session to another member over the heartbeat link (log in with your own
+#                                  administrator credentials there); <member>: host name or member number (ha status)
+STATE=/var/db/policyha
+usage() { sed -n 2,5p "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+members() {
+    /usr/local/bin/python3 -c '
+import json, sys
+m = json.load(open("/var/db/policyha/members.json")) if __import__("os").path.exists("/var/db/policyha/members.json") else {}
+for i, (h, e) in enumerate(sorted(m.items(), key=lambda x: x[1].get("hostname", "")), 1):
+    print(i, e.get("hostname", "?"), e.get("ll", ""))
+'
+}
+case "$1" in
+status)
+    /usr/local/sbin/configctl policy_ha status | /usr/local/bin/python3 -c '
+import json, sys
+s = json.load(sys.stdin)
+if not s.get("enabled"):
+    print("High Availability: standalone"); sys.exit(0)
+print("This unit: %s, %s, priority %s, demotion %s" % (s["hostname"], s["role"], s["priority"], s["demotion"]))
+for i, m in enumerate(sorted(s.get("members", []), key=lambda x: x.get("hostname") or ""), 1):
+    print("  %d  %-30s %-12s priority %-4s %s" % (i, m.get("hostname"), m.get("role"), m.get("priority"), m.get("version") or ""))
+for x in s.get("issues", []):
+    print("  ! %s" % x.get("reason"))
+'
+    ;;
+manage)
+    [ -n "$2" ] || usage
+    target=$(members | awk -v w="$2" '$1 == w || $2 == w || $2 ~ "^" w "\\." {print $3; exit}')
+    [ -n "$target" ] || { echo "ha: no member '$2' (see: ha status)" >&2; exit 1; }
+    user=${3:-$(id -un)}
+    exec /usr/local/bin/ssh -p 703 -o UserKnownHostsFile=$STATE/known_hosts_manage -o StrictHostKeyChecking=accept-new \
+        "$user@$target%hb0"
+    ;;
+*) usage ;;
+esac

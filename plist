@@ -5,6 +5,7 @@
 /usr/local/bin/python3
 /usr/local/etc/devd/carp.conf
 /usr/local/etc/devd/ifnet.conf
+/usr/local/etc/devd/policyha.conf
 /usr/local/etc/dnsmasq.conf.d/README
 /usr/local/etc/inc/IPv6.inc
 /usr/local/etc/inc/XMLRPC_Client.inc
@@ -44,6 +45,7 @@
 /usr/local/etc/inc/plugins.inc.d/policy_addresses.inc
 /usr/local/etc/inc/plugins.inc.d/policy_cert.inc
 /usr/local/etc/inc/plugins.inc.d/policy_geo.inc
+/usr/local/etc/inc/plugins.inc.d/policy_ha.inc
 /usr/local/etc/inc/plugins.inc.d/policy_ips.inc
 /usr/local/etc/inc/plugins.inc.d/policy_isdb.inc
 /usr/local/etc/inc/plugins.inc.d/policy_lb.inc
@@ -152,6 +154,7 @@
 /usr/local/etc/rc.syshook.d/carp/20-ppp
 /usr/local/etc/rc.syshook.d/carp/20-wireguard
 /usr/local/etc/rc.syshook.d/config/51-policynet-dns
+/usr/local/etc/rc.syshook.d/config/60-policyha
 /usr/local/etc/rc.syshook.d/early/05-upgrade
 /usr/local/etc/rc.syshook.d/early/10-configd
 /usr/local/etc/rc.syshook.d/early/15-templates
@@ -554,6 +557,8 @@
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyGeo/Api/ProfilesController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyGeo/ProfileController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyGeo/forms/dialogProfile.xml
+/usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyHa/Api/SettingsController.php
+/usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyHa/IndexController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyIps/Api/CertificateController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyIps/Api/IpsController.php
 /usr/local/opnsense/mvc/app/controllers/OPNsense/PolicyIps/Api/ServiceController.php
@@ -886,6 +891,8 @@
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyDns/Catalog.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyGeo/Filter.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyGeo/SecurityProfiles.php
+/usr/local/opnsense/mvc/app/library/OPNsense/PolicyHa/Cluster.php
+/usr/local/opnsense/mvc/app/library/OPNsense/PolicyHa/Runtime.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyIps/Engine.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyIps/References.php
 /usr/local/opnsense/mvc/app/library/OPNsense/PolicyIps/SecurityProfiles.php
@@ -1400,6 +1407,12 @@
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyGeo/Migrations/M1_0_1.php
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyGeo/PolicyGeo.php
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyGeo/PolicyGeo.xml
+/usr/local/opnsense/mvc/app/models/OPNsense/PolicyHa/ACL/ACL.xml
+/usr/local/opnsense/mvc/app/models/OPNsense/PolicyHa/Local.php
+/usr/local/opnsense/mvc/app/models/OPNsense/PolicyHa/Local.xml
+/usr/local/opnsense/mvc/app/models/OPNsense/PolicyHa/Menu/Menu.xml
+/usr/local/opnsense/mvc/app/models/OPNsense/PolicyHa/PolicyHa.php
+/usr/local/opnsense/mvc/app/models/OPNsense/PolicyHa/PolicyHa.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyIps/ACL/ACL.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyIps/Menu/Menu.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/PolicyIps/Migrations/M1_0_0.php
@@ -1711,6 +1724,7 @@
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyDns/profile.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyDns/recording_assets.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyGeo/profile.volt
+/usr/local/opnsense/mvc/app/views/OPNsense/PolicyHa/index.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyIps/ips.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyIsdb/database.volt
 /usr/local/opnsense/mvc/app/views/OPNsense/PolicyLb/health_check.volt
@@ -2136,6 +2150,18 @@
 /usr/local/opnsense/scripts/policy_dns/update.sh
 /usr/local/opnsense/scripts/policy_geo/geo.py
 /usr/local/opnsense/scripts/policy_geocity/geocity.py
+/usr/local/opnsense/scripts/policy_ha/askpass.sh
+/usr/local/opnsense/scripts/policy_ha/carp_event.php
+/usr/local/opnsense/scripts/policy_ha/demote.php
+/usr/local/opnsense/scripts/policy_ha/dispatch.sh
+/usr/local/opnsense/scripts/policy_ha/hacontrol.py
+/usr/local/opnsense/scripts/policy_ha/join.sh
+/usr/local/opnsense/scripts/policy_ha/link_event.php
+/usr/local/opnsense/scripts/policy_ha/receive.php
+/usr/local/opnsense/scripts/policy_ha/remove.php
+/usr/local/opnsense/scripts/policy_ha/setup.php
+/usr/local/opnsense/scripts/policy_ha/status.php
+/usr/local/opnsense/scripts/policy_ha/stop.php
 /usr/local/opnsense/scripts/policy_ips/configure.py
 /usr/local/opnsense/scripts/policy_ips/events.py
 /usr/local/opnsense/scripts/policy_ips/export_config.php
@@ -2370,6 +2396,7 @@
 /usr/local/opnsense/service/conf/actions.d/actions_policy_dns.conf
 /usr/local/opnsense/service/conf/actions.d/actions_policy_geo.conf
 /usr/local/opnsense/service/conf/actions.d/actions_policy_geocity.conf
+/usr/local/opnsense/service/conf/actions.d/actions_policy_ha.conf
 /usr/local/opnsense/service/conf/actions.d/actions_policy_ips.conf
 /usr/local/opnsense/service/conf/actions.d/actions_policy_isdb.conf
 /usr/local/opnsense/service/conf/actions.d/actions_policy_lb.conf
@@ -3147,6 +3174,7 @@
 /usr/local/opnsense/www/css/policy_diag.css
 /usr/local/opnsense/www/css/policy_dns.css
 /usr/local/opnsense/www/css/policy_geo.css
+/usr/local/opnsense/www/css/policy_ha.css
 /usr/local/opnsense/www/css/policy_ips.css
 /usr/local/opnsense/www/css/policy_isdb.css
 /usr/local/opnsense/www/css/policy_lb.css
@@ -3241,6 +3269,7 @@
 /usr/local/opnsense/www/js/policy_diag/diag.js
 /usr/local/opnsense/www/js/policy_dns.js
 /usr/local/opnsense/www/js/policy_geo.js
+/usr/local/opnsense/www/js/policy_ha/ha.js
 /usr/local/opnsense/www/js/policy_ips.js
 /usr/local/opnsense/www/js/policy_isdb/isdb.js
 /usr/local/opnsense/www/js/policy_lb/lb.js
@@ -3316,6 +3345,7 @@
 /usr/local/opnsense/www/js/widgets/Mbuf.js
 /usr/local/opnsense/www/js/widgets/Memory.js
 /usr/local/opnsense/www/js/widgets/Metadata/Core.xml
+/usr/local/opnsense/www/js/widgets/Metadata/PolicyHa.xml
 /usr/local/opnsense/www/js/widgets/Metadata/PolicyStatus.xml
 /usr/local/opnsense/www/js/widgets/Metadata/PolicyVpn.xml
 /usr/local/opnsense/www/js/widgets/Monit.js
@@ -3328,6 +3358,7 @@
 /usr/local/opnsense/www/js/widgets/PolicyStatusClients.js
 /usr/local/opnsense/www/js/widgets/PolicyStatusCpu.js
 /usr/local/opnsense/www/js/widgets/PolicyStatusDisk.js
+/usr/local/opnsense/www/js/widgets/PolicyStatusHa.js
 /usr/local/opnsense/www/js/widgets/PolicyStatusIpsec.js
 /usr/local/opnsense/www/js/widgets/PolicyStatusLib.js
 /usr/local/opnsense/www/js/widgets/PolicyStatusMemory.js
@@ -3715,6 +3746,7 @@
 /usr/local/opnsense/www/themes/slate/build/js/theme.js
 /usr/local/sbin/carp_service_status
 /usr/local/sbin/configctl
+/usr/local/sbin/ha
 /usr/local/sbin/ifctl
 /usr/local/sbin/opnsense-beep
 /usr/local/sbin/opnsense-crypt

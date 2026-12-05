@@ -61,7 +61,7 @@ class Menu extends MenuContainer
         'Lobby.Dashboard',
         /* System.Settings.* moved to To Sort: our System > Settings page replaces General / Administration */
         /* System.Firmware moved to To Sort: System > Firmware & Updates (PolicyUpdates) replaces it */
-        'System.HighAvailability',
+        /* System.HighAvailability: System > High Availability (PolicyHa) replaces it, marked "(replaced)" */
         /* System.Trust: merged into System > Certificates (PolicyCert), removed from the menu in Menu.xml */
     ];
 
@@ -101,6 +101,8 @@ class Menu extends MenuContainer
         'trust' => ['paths' => ['System.Trust']],
         /* Policy & Objects > Virtual Servers / Health Check, Dashboard > Load Balance Monitor (module PolicyLb, os-haproxy) */
         'load_balancer' => ['paths' => ['Services.HAProxy']],
+        /* System > High Availability (module PolicyHa: cluster with heartbeat, config and session sync) */
+        'high_availability' => ['paths' => ['System.HighAvailability']],
         /* System > SNMP (module PolicySnmp, os-net-snmp) */
         'snmp' => ['paths' => ['Services.Net-SNMP']],
         /* Network > Diagnostics (capture, debug flow, ping / traceroute / DNS, route lookup, sessions) */
@@ -150,7 +152,7 @@ class Menu extends MenuContainer
         ],
         'System' => [
             ['Administrators', 'AdminProfiles', 'SystemUpdates', 'SettingsPage'],
-            ['HighAvailability', 'SNMP'],
+            ['HA', 'SNMP'],
             ['Certificates'],
         ],
         'LogReport' => [

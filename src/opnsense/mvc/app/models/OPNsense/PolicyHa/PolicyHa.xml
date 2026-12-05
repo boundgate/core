@@ -1,0 +1,82 @@
+<model>
+    <mount>//OPNsense/PolicyHa</mount>
+    <version>1.0.0</version>
+    <description>System > High Availability: cluster settings shared by all members (synchronised)</description>
+    <items>
+        <general>
+            <mode type="OptionField">
+                <Default>standalone</Default>
+                <Required>Y</Required>
+                <OptionValues>
+                    <standalone>Standalone</standalone>
+                    <ap>Active-Passive</ap>
+                </OptionValues>
+            </mode>
+            <!-- 1-255: CARP vhid of the discovery group on the heartbeat and of every shared address group -->
+            <group_id type="IntegerField">
+                <Default>1</Default>
+                <Required>Y</Required>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>255</MaximumValue>
+                <ValidationMessage>Enter a group ID between 1 and 255.</ValidationMessage>
+            </group_id>
+            <group_name type="TextField">
+                <Mask>/^[A-Za-z0-9._-]{1,32}$/</Mask>
+                <ValidationMessage>Enter 1 to 32 letters, digits, dots, dashes or underscores.</ValidationMessage>
+            </group_name>
+            <!--
+                key derived from the HA password (PBKDF2-HMAC-SHA256, salt = group ID, see PolicyHa\Cluster::deriveSecret);
+                the password itself is never stored. The CARP pass and the join account password are derived from it.
+            -->
+            <secret type="TextField">
+                <Mask>/^([0-9a-f]{64})?$/</Mask>
+            </secret>
+            <override type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </override>
+            <session_sync type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </session_sync>
+            <!-- physical ports of the heartbeat bundle (device names, the same on every member), comma separated -->
+            <hb_ports type="TextField">
+                <Mask>/^([a-z][a-z0-9_]{0,14}[0-9](,[a-z][a-z0-9_]{0,14}[0-9])*)?$/</Mask>
+                <ValidationMessage>Select the heartbeat ports.</ValidationMessage>
+            </hb_ports>
+            <!-- lagg protocol of the heartbeat bundle: direct cables (load balance), switch with LACP, switch without -->
+            <hb_bundle type="OptionField">
+                <Default>direct</Default>
+                <Required>Y</Required>
+                <OptionValues>
+                    <direct>Direct cables (load balance)</direct>
+                    <lacp>Switch with LACP</lacp>
+                    <failover>Switch without LACP (failover in port order)</failover>
+                </OptionValues>
+            </hb_bundle>
+            <!-- remote link monitors: ping targets (one per row), the primary hands over when all fail threshold times -->
+            <linkmon_targets type="NetworkField">
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <AsList>Y</AsList>
+                <FieldSeparator>,</FieldSeparator>
+            </linkmon_targets>
+            <linkmon_threshold type="IntegerField">
+                <Default>3</Default>
+                <Required>Y</Required>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>60</MaximumValue>
+            </linkmon_threshold>
+            <!-- minutes a failover caused by the link monitors blocks the next one (reference: flip timeout) -->
+            <linkmon_flip type="IntegerField">
+                <Default>60</Default>
+                <Required>Y</Required>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>1440</MaximumValue>
+            </linkmon_flip>
+            <monitored type="InterfaceField">
+                <Multiple>Y</Multiple>
+                <AllowDynamic>N</AllowDynamic>
+            </monitored>
+        </general>
+    </items>
+</model>

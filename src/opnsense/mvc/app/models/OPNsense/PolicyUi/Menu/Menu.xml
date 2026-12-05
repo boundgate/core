@@ -23,7 +23,7 @@
         <!-- reference grouping: Firmware & Updates, Settings | High Availability | Certificates. The stock Trust
              section (Authorities, Certificates, Revocation, Settings) is merged into System > Certificates
              (PolicyCert): removed from the menu, its pages redirect there -->
-        <HighAvailability order="30"/>
+        <!-- stock High Availability: replaced by System > High Availability (PolicyHa, order 31), listed in To Sort -->
         <Trust visibility="delete"/>
     </System>
     <LogReport order="80"/>

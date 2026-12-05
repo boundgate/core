@@ -1,0 +1,8 @@
+<menu>
+    <!-- System > High Availability (reference firewall: System > HA); the stock page moves to To Sort as "(replaced)" -->
+    <System>
+        <HA order="31" VisibleName="High Availability" url="/ui/policy_ha" cssClass="fa fa-clone fa-fw">
+            <Hash url="/ui/policy_ha#*" visibility="hidden"/>
+        </HA>
+    </System>
+</menu>

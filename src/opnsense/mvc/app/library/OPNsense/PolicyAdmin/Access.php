@@ -269,6 +269,10 @@ class Access
         if ($retired !== null) {
             return $retired;
         }
+        $secondary = self::clusterSecondaryDenied($uri, $action, $controller);
+        if ($secondary !== null) {
+            return $secondary;
+        }
         if (self::restricted($username) === null || !self::isWriteAction($action, $controller)) {
             return null;
         }
@@ -345,12 +349,39 @@ class Access
      * page hook: flags for the layout (JSON for window.OSPolicyAccess)
      * @return array [readOnly, profile, areas]
      */
+    /**
+     * High Availability: a secondary takes its configuration from the primary, so its pages are read only (except
+     * System > High Availability with this unit's own settings) and the API refuses writes (ha-design 3.6).
+     */
+    private static function clusterSecondary(string $uri): bool
+    {
+        return class_exists('OPNsense\\PolicyHa\\Cluster') && \OPNsense\PolicyHa\Cluster::isSecondary() &&
+            !preg_match('#^/(ui|api)/policy_ha(/|$)#', $uri) && !preg_match('#^/api/core/(dashboard|system|menu)/#', $uri);
+    }
+
+    public static function clusterSecondaryDenied(string $uri, string $action, $controller = null): ?string
+    {
+        if (!self::clusterSecondary($uri) || !self::isWriteAction($action, $controller)) {
+            return null;
+        }
+        $primary = \OPNsense\PolicyHa\Cluster::primaryName();
+        return $primary !== '' ? sprintf(
+            gettext('This unit is a secondary of a High Availability cluster: make changes on the primary (%s).'),
+            $primary
+        ) : gettext('This unit is a secondary of a High Availability cluster: make changes on the primary.');
+    }
+
     public static function pageFlags(?string $username, string $uri): array
     {
         $assets = [];
         foreach (['/ui/css/ospolicy_readonly.css', '/ui/js/ospolicy/ospolicy_readonly.js'] as $url) {
             $file = '/usr/local/opnsense/www/' . substr($url, strlen('/ui/'));
             $assets[] = $url . '?v=' . (@filemtime($file) ?: '0');
+        }
+        if (self::clusterSecondary($uri)) {
+            $plain = self::record($username);
+            return ['readOnly' => true, 'profile' => $plain['profile'] ?? ($username === 'root' ? self::SUPER : ''),
+                'areas' => null, 'assets' => $assets, 'cluster' => 'secondary'];
         }
         $rec = self::restricted($username);
         if ($rec === null) {

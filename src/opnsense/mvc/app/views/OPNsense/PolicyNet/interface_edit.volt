@@ -89,6 +89,8 @@
             exemptionsHelp: "{{ lang._('Traffic of these sources, to these destinations or with these services passes without signing in (the policies still apply).') }}",
             portalApplyFailed: "{{ lang._('The captive portal was saved, applying it reported:') }}",
             secAddress: "{{ lang._('Address') }}",
+            clusterIpv4: "{{ lang._('Cluster Address') }}",
+            clusterAddressHelp: "{{ lang._('High Availability: this address is shared by the cluster. The primary answers for it with a virtual MAC address, another unit takes it over when the primary fails; the units have no own addresses on this interface.') }}",
             advanced: "{{ lang._('Advanced options') }}",
             lldpRx: "{{ lang._('Receive LLDP') }}",
             lldpTx: "{{ lang._('Transmit LLDP') }}",

@@ -1,0 +1,9 @@
+<acl>
+    <page-policy-ha>
+        <name>System: High Availability</name>
+        <patterns>
+            <pattern>ui/policy_ha/*</pattern>
+            <pattern>api/policy_ha/*</pattern>
+        </patterns>
+    </page-policy-ha>
+</acl>

@@ -102,11 +102,15 @@
         }
         const span = document.createElement('span');
         span.className = 'osp-ro-badge';
-        span.title = OSP.i18n.readOnlyNote || 'Read only: your administrator profile allows viewing, not changing.';
+        /* High Availability secondary: the configuration comes from the primary (window.OSPolicyAccess.cluster) */
+        const cluster = window.OSPolicyAccess && window.OSPolicyAccess.cluster === 'secondary';
+        span.title = cluster ? (OSP.i18n.readOnlyCluster || 'Read only: this unit is a secondary of a High Availability cluster, make changes on the primary.')
+            : (OSP.i18n.readOnlyNote || 'Read only: your administrator profile allows viewing, not changing.');
         const icon = document.createElement('i');
         icon.className = 'fa fa-eye';
         span.appendChild(icon);
-        span.appendChild(document.createTextNode(' ' + (OSP.i18n.readOnly || 'Read only')));
+        span.appendChild(document.createTextNode(' ' + (cluster ? (OSP.i18n.readOnlySecondary || 'Read only (HA secondary)')
+            : (OSP.i18n.readOnly || 'Read only'))));
         (title.querySelector('h1') || title).appendChild(span);
     }
 
