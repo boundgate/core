@@ -7,6 +7,7 @@ Files that only Boundgate adds (our modules, `boundgate/`, the slate theme) are 
 
 | File | Change | Inventory |
 |---|---|---|
+| `README.md` | replaced by the Boundgate README (product, downloads, documentation, licence and credit) | - |
 | `Mk/defaults.mk` | `CORE_REPOSITORY` (default `OPNsense`) and `CORE_UPSTREAM_VERSION` (default: the upstream tag) added to the replacements | V9, F6 |
 | `src/opnsense/version/core.in` | keys `product_repository`, `product_upstream_version` (and their `CORE_*` twins) | V9, F6 |
 | `LICENSE` | regenerated (`Scripts/license`): adds our copyright holder and the notices of bundled libraries in our files | section 11 |

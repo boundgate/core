@@ -49,7 +49,14 @@ else
 fi
 
 echo "merging upstream ${TARGET} (${SOURCE})"
-if ! git merge --no-ff --no-commit "${COMMIT}"; then
+# files that are entirely Boundgate's: the upstream version never replaces them (also on a conflict)
+KEEP_OURS="README.md"
+MERGED=1
+git merge --no-ff --no-commit "${COMMIT}" || MERGED=0
+for F in ${KEEP_OURS}; do
+	git checkout -q HEAD -- "${F}" 2> /dev/null && git add "${F}"
+done
+if [ "${MERGED}" = 0 ] && [ -n "$(git diff --name-only --diff-filter=U)" ]; then
 	FILES=$(git diff --name-only --diff-filter=U)
 	git merge --abort
 	TITLE="Merge conflict with upstream ${TARGET}"

@@ -1,118 +1,64 @@
-OPNsense GUI and system management
-==================================
+Boundgate
+=========
 
-The OPNsense project invites developers to start contributing to
-the code base.  For your own purposes or – even better – to join us in
-creating the best open source firewall available.
+**Boundgate is a free, open-source NGFW (next-generation firewall) built on FreeBSD.**
 
-The build process has been designed to make it easy for anyone to
-build and write code.  The main outline of the new codebase is
-available at:
+It is organised around ordered firewall policies between interfaces, with security profiles, SD-WAN and
+VPN attached to those policies, and it is managed entirely from its web interface.
 
-https://docs.opnsense.org/development/architecture.html
+- Website: <https://boundgate.org>
+- Download: <https://boundgate.org/download/>
+- Documentation: <https://docs.boundgate.org>
+- Package repository: <https://pkg.boundgate.org>
 
-Our aim is to gradually evolve to a new codebase instead of using a
-big bang approach into something new.
+Features
+--------
 
-<a href="https://scan.coverity.com/projects/opnsense-core">
-  <img alt="Coverity Scan Build Status"
-       src="https://scan.coverity.com/projects/26974/badge.svg"/>
-</a>
+- **Firewall policies** with incoming and outgoing interfaces, zones, address and service objects,
+  schedules, users and groups, and an Implicit Deny; per-policy NAT or Central SNAT; Local-In policies for
+  traffic to the firewall itself.
+- **Security profiles:** web filter, DNS filter, application control, intrusion prevention, antivirus,
+  file filter, Geo Blocking, scan protection, threat feeds and SSL/SSH inspection.
+- **SD-WAN** with performance SLAs, rules and load balancing; static and policy routes; traffic shaping;
+  server load balancing.
+- **VPN:** IPsec (site-to-site and remote access, IKEv1/IKEv2), WireGuard and OpenVPN, with monitors and a
+  VPN map.
+- **Users and authentication:** local users, LDAP/Active Directory and RADIUS, firewall user identity and a
+  captive portal.
+- **WiFi controller** for OpenWrt-based access points.
+- **IPv4 and IPv6** throughout; dashboards, logs and reports.
 
-Build tools
-===========
+Getting started
+---------------
 
-To create working software like OPNsense you need the sources and the
-tools to build it.  The build tools for OPNsense are freely available.
+Download an installer image from <https://boundgate.org/download/>, verify it against `SHA256SUMS`, write it
+to a USB stick or boot it in a virtual machine and install. The default login is `root` / `boundgate`; the
+setup wizard on the first login sets a new password and the basic network settings. See the
+[documentation](https://docs.boundgate.org) for every feature.
 
-Notes on how to build OPNsense can be found in the tools repository:
+Existing firewalls update from **System > Firmware**. Releases are signed and published automatically on
+<https://github.com/boundgate/core/releases> and in the package repository.
 
-https://github.com/opnsense/tools
+Building
+--------
 
-Contribute
-==========
+This repository is the core of Boundgate: the web interface, the configuration and the system scripts. The
+Boundgate additions (packaging, extra packages, build and test pipeline, release tooling) live in
+[`boundgate/`](boundgate/README.md). Installer images can be built on a Linux host with KVM with
+[`boundgate/ci/image/make-iso.sh`](boundgate/ci/image/make-iso.sh).
 
-You can contribute to the project in many ways, e.g. testing
-functionality, sending in bug reports or creating pull requests
-directly via GitHub.  Any help is always very welcome!
+Reporting problems
+------------------
 
-You can learn more about contributing on [CONTRIBUTING.md](./CONTRIBUTING.md).
+- Bugs and feature requests: <https://github.com/boundgate/core/issues> (the firewall's **Help > Report a
+  problem** prepares a report for you).
+- Security issues: please use private vulnerability reporting, see the [security policy](SECURITY.md).
 
-License
-=======
+Licence
+-------
 
-OPNsense is and will always be available under the 2-Clause BSD license:
+Boundgate is open source under the BSD 2-Clause licence, see [LICENSE](LICENSE). It is based on OPNsense®
+and FreeBSD, whose copyright notices are kept in the source and the product.
 
-https://opensource.org/licenses/BSD-2-Clause
-
-Every contribution made to the project must be licensed under the
-same conditions in order to keep OPNsense truly free and accessible
-for everybody.
-
-Makefile targets
-================
-
-The repository offers a couple of targets that either tie into
-tools.git build processes or are aimed at fast development.
-
-make package
-------------
-
-A package of the current state of the repository can be created using
-this target.  It may require several packages to be installed.  The
-target will try to assist in case of failure, e.g. when a missing file
-needs to be fetched from an external location.
-
-Several OPTIONS exist to customise the package, e.g.:
-
-* CORE_DEPENDS: a list of required dependencies for the package
-* CORE_DEPENDS_ARCH: a list of special <ARCH>-required packages
-* CORE_ORIGIN: sets a FreeBSD compatible package/ports origin
-* CORE_COMMENT: a short description of the package
-* CORE_MAINTAINER: email of the package maintainer
-* CORE_WWW: web url of the package
-* CORE_NAME: sets a package name
-
-Options are passed in the following form:
-
-    # make package CORE_NAME=my_new_name
-
-In general, options are either set to sane defaults or automatically
-detected at runtime.
-
-make update
------------
-
-Update will pull the latest commits from the current branch from the
-upstream repository.
-
-make upgrade
-------------
-
-Upgrade will run the package build and replace the currently installed
-package in the system.
-
-make collect
-------------
-
-Fetch changes from the running system for all known files.
-
-make lint
----------
-
-Run several syntax checks on the repository.  This is recommended
-before issuing a pull request on GitHub.
-
-make style
-----------
-
-Run the PSR12 and PEP8 style checks on MVC PHP code and Python,
-respectively.
-
-For easier development you may want to use an OPNsense VM and install
-the `os-debug` plugin that will offer the necessary tools.
-
-make sweep
-----------
-
-Run several automatic sanitizers on the code base.
+OPNsense® is a registered trademark of Deciso B.V. Boundgate is an independent project and is not affiliated
+with or endorsed by Deciso B.V.
