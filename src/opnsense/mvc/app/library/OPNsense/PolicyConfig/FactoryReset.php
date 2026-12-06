@@ -91,11 +91,14 @@ class FactoryReset
      */
     private static function samplePath(): string
     {
-        return (string)(new AppConfig())->application->configDefault;
+        /* the packaged factory configuration; configDefault (/usr/local/etc/config.xml) is only created from it
+           on the first install and can be older than the installed product */
+        $sample = '/usr/local/etc/config.xml.sample';
+        return is_readable($sample) ? $sample : (string)(new AppConfig())->application->configDefault;
     }
 
     /**
-     * @return array factory LAN address and prefix length of the factory configuration, ['192.0.2.1', '24']
+     * @return array factory LAN address and prefix length of the factory configuration, ['192.168.1.1', '24']
      */
     public static function factoryLan(): array
     {
@@ -103,7 +106,7 @@ class FactoryReset
         if ($xml !== false && !empty((string)$xml->interfaces->lan->ipaddr)) {
             return [(string)$xml->interfaces->lan->ipaddr, (string)$xml->interfaces->lan->subnet];
         }
-        return ['192.0.2.1', '24'];
+        return ['192.168.1.1', '24'];
     }
 
     /**

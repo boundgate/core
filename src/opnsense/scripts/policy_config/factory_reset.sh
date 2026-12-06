@@ -65,6 +65,8 @@ full)
 	clean_ospolicy
 	# as system.inc reset_factory_defaults()
 	rm -fr /conf/* /var/log/* /root/.history
+	# the next boot loads /usr/local/etc/config.xml: the packaged factory configuration, not an older copy
+	[ -r /usr/local/etc/config.xml.sample ] && cp /usr/local/etc/config.xml.sample /usr/local/etc/config.xml
 	/usr/local/sbin/opnsense-beep stop
 	/sbin/shutdown -or now
 	while :; do sleep 1; done

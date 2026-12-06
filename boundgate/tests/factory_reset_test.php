@@ -15,7 +15,7 @@ if (is_file($tree . '/opnsense/mvc/app/library/OPNsense/PolicyConfig/FactoryRese
     $sample = file_get_contents($tree . '/etc/config.xml.sample');
 } else {
     require_once '/usr/local/opnsense/mvc/script/load_phalcon.php';
-    $sample = file_get_contents('/usr/local/etc/config.xml');
+    $sample = file_get_contents(is_readable('/usr/local/etc/config.xml.sample') ? '/usr/local/etc/config.xml.sample' : '/usr/local/etc/config.xml');
 }
 
 use OPNsense\PolicyConfig\FactoryReset;
