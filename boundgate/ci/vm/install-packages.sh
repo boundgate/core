@@ -47,6 +47,14 @@ install)
 		pkg set -y -v 0 opnsense
 	fi
 	pkg install -y boundgate
+	if ! pkg info -e boundgate; then
+		# the upstream core is newer than the one these packages were built on (an upstream release came
+		# out after the previous Boundgate release): pkg keeps the newer upstream core, so it is removed
+		# first, the way an installed Boundgate core has replaced it on a firewall that switched earlier
+		echo "==> upstream core newer than the packages' base: removing it before the install"
+		pkg delete -fy opnsense
+		pkg install -y boundgate
+	fi
 	pkg set -y -v 1 boundgate
 	;;
 upgrade)
