@@ -93,13 +93,22 @@ def main(spec_file, out):
                 raise SystemExit('ttyd needs %s: not on the build host and not in its repositories' % name)
             origin, ver = found[0].split()
             deps[name] = {'origin': origin, 'version': ver}
+        # the shared libraries of the packages it links against (e.g. libwebsockets.so.22): pkg reinstalls ttyd
+        # when a newer build needs others, after an upstream release changed a library version
+        shlibs = []
+        for row in subprocess.run(['ldd', binary], capture_output=True, text=True, check=True).stdout.splitlines():
+            parts = row.split()
+            if len(parts) >= 3 and parts[1] == '=>' and parts[2].startswith(PREFIX + '/'):
+                shlibs.append(parts[0])
+        if not any(s.startswith('libwebsockets.so') for s in shlibs):
+            raise SystemExit('ttyd: libwebsockets not found among the linked libraries %r' % shlibs)
         abi = subprocess.run(['pkg', 'config', 'abi'], capture_output=True, text=True, check=True).stdout.strip()
         manifest = {
             'name': spec['name'], 'origin': spec['origin'], 'version': spec['version'],
             'comment': spec['comment_short'], 'desc': spec['comment'], 'www': spec['www'],
             'maintainer': '363544201+boundgate@users.noreply.github.com', 'prefix': PREFIX, 'abi': abi,
             'licenselogic': 'single', 'licenses': [spec['license']], 'categories': ['sysutils'],
-            'deps': deps, 'files': manifest_files,
+            'deps': deps, 'shlibs_required': sorted(shlibs), 'files': manifest_files,
             'annotations': {'built_by': 'boundgate/ports/ttyd'},
         }
         mf = os.path.join(work, '+MANIFEST')
