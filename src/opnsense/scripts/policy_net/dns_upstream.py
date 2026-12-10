@@ -465,8 +465,11 @@ def proxy_start():
         user = ['-u', PROXY_USER]
     except KeyError:
         pass
-    subprocess.run(['/usr/sbin/daemon', '-r', '-S', '-T', 'ospolicy-doh', '-P', PROXY_PID, '-p', PROXY_CHILD_PID]
-                   + user + [PROXY_BIN, '-config', PROXY_CONF], check=False)
+    # -f and DEVNULL: the supervisor must not keep the caller's stdout / stderr open, or a caller reading our
+    # output through a pipe (the boot script) waits forever for end of file
+    subprocess.run(['/usr/sbin/daemon', '-f', '-r', '-S', '-T', 'ospolicy-doh', '-P', PROXY_PID, '-p', PROXY_CHILD_PID]
+                   + user + [PROXY_BIN, '-config', PROXY_CONF],
+                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     return True
 
 
