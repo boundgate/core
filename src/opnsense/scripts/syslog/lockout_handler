@@ -2,6 +2,7 @@
 
 """
     Copyright (c) 2020 Ad Schellevis <ad@opnsense.org>
+    Copyright (c) 2026 Deciso B.V.
     All rights reserved.
 
     Redistribution and use in source and binary forms, with or without
@@ -33,6 +34,7 @@ import ipaddress
 import syslog
 import subprocess
 import time
+import json
 from select import select
 
 # os-policy: settings, never-lock-out list and lock details of System > Settings (scripts/policy/lockout.py).
@@ -43,17 +45,19 @@ try:
 except Exception:
     policy_lockout = None
 
-# pattern => False (failed login), True (successful login, resets the counter); service of the failed logins
-all_rules = {
-    '.*Web GUI authentication error.*': False,
-    '.*Invalid user.*': False,
-    '.*Illegal user.*': False,
-    '.*Postponed keyboard-interactive for invalid user.*': False,
-    '.*authentication error for illegal user.*': False,
-    '.*Authentication error for .*': False,
-    '.*Successful login.*': True,
-    '.*Accepted.*': True
-}
+# failed logins ('Web GUI' rules count for the GUI, the others for SSH); a successful login resets the counter of
+# its peer only when the whole message matches (no reset by crafted log text)
+all_failures = [
+    '.*Web GUI authentication error.*',
+    '.*Invalid user.*',
+    '.*Illegal user.*',
+    '.*Postponed keyboard-interactive for invalid user.*',
+    '.*authentication error for illegal user.*',
+    '.*Authentication error for .*',
+]
+
+gui_success = re.compile(r"/index\.php: Successful login for user '[^\r\n]+' from: (?P<peer>\S*)")
+ssh_success = re.compile(r"Accepted \S+ for \S+ from (?P<peer>\S+) port [0-9]+ ssh2.*")
 user_patterns = [re.compile(r"(?:[Ii]nvalid|[Ii]llegal) user '?([^'\s]+)"), re.compile(r"(?:error for|for user) '?([^'\s]+)")]
 
 
@@ -98,14 +102,36 @@ if __name__ == '__main__':
             if line == '':
                 break
 
+            try:
+                record = json.loads(line)
+                program = record["program"]
+                message = record["message"]
+                timestamp = int(record["timestamp"])
+            except (ValueError, KeyError, TypeError):
+                continue
+
+            success = None
             ip = None
-            for part in line.split():
-                # collect last IP address from line (which matches from XXXX)
-                if re.match('^[0-9.]+$', part) or re.match('^[a-fA-F0-9:]+$', part):
-                    try:
-                        ip = ipaddress.ip_address(part)
-                    except ValueError:
-                        ip = None
+
+            if program == "audit":
+                success = gui_success.fullmatch(message)
+            elif program.startswith("sshd"):
+                success = ssh_success.fullmatch(message)
+
+            if not success:
+                for part in message.split():
+                    # collect the last IP address observed
+                    if re.fullmatch(r"[a-fA-F0-9:.]+", part):
+                        try:
+                            ip = ipaddress.ip_address(part)
+                        except ValueError:
+                            pass
+            else:
+                try:
+                    ip = ipaddress.ip_address(success["peer"])
+                except ValueError:
+                    pass
+
             if ip:
                 now = time.time()
                 attempts, window, cfg = current_settings(inputargs)
@@ -117,11 +143,15 @@ if __name__ == '__main__':
                         details.pop(cleanup_ip, None)
 
                 allowed = None
-                for rule in all_rules:
-                    if re.match(rule, line):
-                        allowed = all_rules[rule]
-                        service = 'gui' if 'Web GUI' in rule else 'ssh'
-                        break
+                service = 'ssh'
+                if success:
+                    allowed = True
+                else:
+                    for rule in all_failures:
+                        if re.match(rule, message):
+                            allowed = False
+                            service = 'gui' if 'Web GUI' in rule else 'ssh'
+                            break
 
                 if allowed is True:
                     # reset counter when login was successful
@@ -130,16 +160,16 @@ if __name__ == '__main__':
                 elif allowed is False:
                     unlocked = last_unlock(ip)
                     times = [t for t in suspects.get(ip, []) if t > unlocked]
-                    if len(times) == 0 or now - times[-1] > 2:
+                    if len(times) == 0 or abs(timestamp - times[-1]) >= 2:
                         # a single attempt can lead to multiple log entries, suppress likely duplicates
-                        times.append(now)
+                        times.append(timestamp)
                     suspects[ip] = times
                     info = details.setdefault(ip, {'services': [], 'users': []})
                     if service not in info['services']:
                         info['services'].append(service)
                     user = None
                     for pattern in user_patterns:
-                        match = pattern.search(line)
+                        match = pattern.search(message)
                         if match:
                             user = match.group(1)
                             break

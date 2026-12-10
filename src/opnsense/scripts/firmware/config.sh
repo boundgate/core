@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# Copyright (C) 2024-2025 Franco Fichtner <franco@opnsense.org>
+# Copyright (C) 2024-2026 Franco Fichtner <franco@opnsense.org>
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
@@ -66,6 +66,7 @@ update
 upgrade
 "
 
+# print the header for a firmware action to the output log
 output_request()
 {
 	: > ${LOCKFILE}
@@ -77,10 +78,10 @@ output_request()
 	echo "Currently running $(opnsense-version) at $(date)" >> ${LOCKFILE}
 }
 
+# print text to the output log
 output_txt()
 {
-	DO_OPT=
-	DO_OUT=
+	local OPT OPTIND=1 DO_OPT= DO_OUT=
 
 	while getopts no: OPT; do
 		case ${OPT} in
@@ -101,10 +102,10 @@ output_txt()
 	echo ${DO_OPT} "${1}" | ${TEE} ${LOCKFILE} ${DO_OUT}
 }
 
+# print command run to the output log
 output_cmd()
 {
-	DO_CMD=
-	DO_OUT=
+	local OPT OPTIND=1 DO_CMD= DO_OUT=
 
 	while getopts o: OPT; do
 		case ${OPT} in
@@ -140,6 +141,7 @@ output_cmd()
 	eval "(${DO_CMD}) 2>&1" > ${PIPEFILE}
 }
 
+# print done marker to the output log
 output_done()
 {
 	KEEP_LOG=${1}
@@ -153,6 +155,7 @@ output_done()
 	exit 0
 }
 
+# print reboot marker to the output log
 output_reboot()
 {
 	KEEP_LOG=${1}
@@ -171,6 +174,44 @@ output_reboot()
 if [ -n "${REQUEST}" ]; then
 	output_request "${REQUEST}"
 fi
+
+# check if a package given is an update candidate on the remote
+update_candidate()
+{
+	local OPT OPTIND=1 DO_PRINT= DO_FORCE=
+
+	while getopts fp OPT; do
+		case ${OPT} in
+		f)
+			DO_FORCE="-f"
+			;;
+		p)
+			DO_PRINT="-p"
+			;;
+		*)
+			# ignore unknown
+			;;
+		esac
+	done
+
+	shift $((OPTIND - 1))
+
+	local RQUERY=$(${PKG} rquery -Ur "${PRODUCT}" %v ${1} 2> /dev/null)
+	local LQUERY=0
+
+	[ -z "${DO_FORCE}" ] && LQUERY=$(${PKG} query %v ${1} 2> /dev/null)
+
+	if [ -n "${LQUERY}" -a -n "${RQUERY}" ] &&
+	    [ "$(${PKG} version -t "${LQUERY}" "${RQUERY}")" = "<" ]; then
+		if [ -n "${DO_PRINT}" ]; then
+			echo ${RQUERY}
+		fi
+
+		return 0
+	fi
+
+	return 1
+}
 
 # initialize environment to operate in
 env_init()
