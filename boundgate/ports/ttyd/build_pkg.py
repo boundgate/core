@@ -100,11 +100,16 @@ def main(spec_file, out):
             parts = row.split()
             if len(parts) >= 3 and parts[1] == '=>' and parts[2].startswith(PREFIX + '/'):
                 shlibs.append(parts[0])
-        if not any(s.startswith('libwebsockets.so') for s in shlibs):
+        lws = [s for s in shlibs if s.startswith('libwebsockets.so.')]
+        if not lws:
             raise SystemExit('ttyd: libwebsockets not found among the linked libraries %r' % shlibs)
+        # package revision = the libwebsockets library version (only ever grows): a new libwebsockets library
+        # gives a new ttyd version, so every firewall upgrades ttyd with it (pkg does not reinstall a package
+        # of the same version for changed required libraries)
+        pkg_version = '%s_%s' % (spec['version'], lws[0].split('.so.')[1].split('.')[0])
         abi = subprocess.run(['pkg', 'config', 'abi'], capture_output=True, text=True, check=True).stdout.strip()
         manifest = {
-            'name': spec['name'], 'origin': spec['origin'], 'version': spec['version'],
+            'name': spec['name'], 'origin': spec['origin'], 'version': pkg_version,
             'comment': spec['comment_short'], 'desc': spec['comment'], 'www': spec['www'],
             'maintainer': '363544201+boundgate@users.noreply.github.com', 'prefix': PREFIX, 'abi': abi,
             'licenselogic': 'single', 'licenses': [spec['license']], 'categories': ['sysutils'],
@@ -114,7 +119,7 @@ def main(spec_file, out):
         mf = os.path.join(work, '+MANIFEST')
         json.dump(manifest, open(mf, 'w'), indent=1, sort_keys=True)
         subprocess.run(['pkg', 'create', '-M', mf, '-r', stage, '-o', out], check=True)
-        print('built %s-%s (%s)' % (spec['name'], spec['version'], version))
+        print('built %s-%s (%s)' % (spec['name'], pkg_version, version))
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
