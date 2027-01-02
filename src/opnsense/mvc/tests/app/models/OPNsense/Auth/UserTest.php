@@ -32,7 +32,6 @@ use OPNsense\Core\AppConfig;
 use OPNsense\Core\Config;
 use OPNsense\Auth\User;
 
-
 class UserTest extends \PHPUnit\Framework\TestCase
 {
     protected function setUp(): void
